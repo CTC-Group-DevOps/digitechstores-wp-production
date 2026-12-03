@@ -29,7 +29,7 @@ if ( ! function_exists( 'vc_toggle_form_field' ) ) :
 			'settings' => $settings,
 			'value' => $value,
 			'param_id' => $param_id,
-			'class' => isset( $settings['class'] ) ? $settings['class'] : '',
+			'class' => $settings['class'] ?? '',
 			'is_checked' => $is_checked,
 			'checked_value' => $checked_value,
 		] );

@@ -27,11 +27,11 @@ class WPB_Lean_Map_Hooks {
 			add_action( 'admin_print_scripts-post.php', [
 				Vc_Shortcodes_Manager::getInstance(),
 				'buildShortcodesAssets',
-			], 1 );
+			], 1000 );
 			add_action( 'admin_print_scripts-post-new.php', [
 				Vc_Shortcodes_Manager::getInstance(),
 				'buildShortcodesAssets',
-			], 1 );
+			], 1000 );
 			add_action( 'vc-render-templates-preview-template', [
 				Vc_Shortcodes_Manager::getInstance(),
 				'buildShortcodesAssets',

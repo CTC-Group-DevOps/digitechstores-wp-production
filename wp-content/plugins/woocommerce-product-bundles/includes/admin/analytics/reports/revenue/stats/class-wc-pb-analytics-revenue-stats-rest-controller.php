@@ -18,7 +18,7 @@ use Automattic\WooCommerce\Admin\API\Reports\ParameterException;
 /**
  * WC_PB_Analytics_Revenue_Stats_REST_Controller class.
  *
- * @version 8.5.16
+ * @version 8.5.17
  */
 class WC_PB_Analytics_Revenue_Stats_REST_Controller extends WC_REST_Reports_Controller {
 
@@ -81,8 +81,9 @@ class WC_PB_Analytics_Revenue_Stats_REST_Controller extends WC_REST_Reports_Cont
 			return new WP_Error( $e->getErrorCode(), $e->getMessage(), array( 'status' => $e->getCode() ) );
 		}
 
+		$totals   = $report_data->totals;
 		$out_data = array(
-			'totals'    => get_object_vars( $report_data->totals ),
+			'totals'    => $totals ? get_object_vars( $totals ) : null,
 			'intervals' => array(),
 		);
 
@@ -162,7 +163,7 @@ class WC_PB_Analytics_Revenue_Stats_REST_Controller extends WC_REST_Reports_Cont
 				'indicator'   => true,
 			),
 			'bundled_items_sold' => array(
-				'title'       => __( 'Bundled Items Sold', 'woocommerce' ),
+				'title'       => __( 'Bundled Items Sold', 'woocommerce-product-bundles' ),
 				'description' => __( 'Number of items sold.', 'woocommerce' ),
 				'type'        => 'integer',
 				'context'     => array( 'view', 'edit' ),

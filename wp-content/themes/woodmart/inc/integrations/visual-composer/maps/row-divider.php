@@ -35,10 +35,10 @@ if ( ! function_exists( 'woodmart_get_vc_map_row_divider' ) ) {
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
-					'type' => 'woodmart_image_select',
-					'heading' => esc_html__( 'Button style', 'woodmart' ),
-					'param_name' => 'style',
-					'value' => array(
+					'type'             => 'woodmart_image_select',
+					'heading'          => esc_html__( 'Button style', 'woodmart' ),
+					'param_name'       => 'style',
+					'value'            => array(
 						esc_html__( 'Waves Small', 'woodmart' ) => 'waves-small',
 						esc_html__( 'Waves Wide', 'woodmart' ) => 'waves-wide',
 						esc_html__( 'Curved Line', 'woodmart' ) => 'curved-line',
@@ -50,7 +50,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_row_divider' ) ) {
 						esc_html__( 'Paint Stroke', 'woodmart' ) => 'paint-stroke',
 						esc_html__( 'Sweet wave', 'woodmart' ) => 'sweet-wave'
 					),
-					'images_value' => array(
+					'images_value'     => array(
 						'waves-small' => WOODMART_ASSETS_IMAGES . '/settings/dividers/waves-small.png',
 						'waves-wide' => WOODMART_ASSETS_IMAGES . '/settings/dividers/waves-wide.png',
 						'curved-line' => WOODMART_ASSETS_IMAGES . '/settings/dividers/curved-line.png',
@@ -62,8 +62,8 @@ if ( ! function_exists( 'woodmart_get_vc_map_row_divider' ) ) {
 						'paint-stroke' => WOODMART_ASSETS_IMAGES . '/settings/dividers/paint-stroke.png',
 						'sweet-wave' => WOODMART_ASSETS_IMAGES . '/settings/dividers/sweet-wave.png',
 					),
-					'wood_tooltip' => true,
-					'std' => 'waves-small',
+					'wood_tooltip'     => true,
+					'settings'         => array( 'default' => 'waves-small' ),
 					'edit_field_class' => 'vc_col-xs-12 vc_column divider',
 				),
 				array(

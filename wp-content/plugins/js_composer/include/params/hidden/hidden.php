@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function vc_hidden_form_field( $settings, $value ) {
 	$value = is_string( $value ) ? $value : '';
-	$value = htmlspecialchars( $value );
+	$value = htmlspecialchars( $value, ENT_COMPAT );
 
 	return WPB_Form_Field_Hidden::get([
 		'name' => $settings['param_name'],

@@ -25,14 +25,18 @@ $params = [
 			esc_html__( 'List', 'js_composer' ) => 'list',
 			esc_html__( 'Dropdown', 'js_composer' ) => 'dropdown',
 		],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 	],
 	[
 		'type' => 'toggle',
 		'heading' => esc_html__( 'Show post count', 'js_composer' ),
 		'param_name' => 'count',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 	],
 	[
@@ -40,10 +44,13 @@ $params = [
 		'heading' => esc_html__( 'Show hierarchy', 'js_composer' ),
 		'param_name' => 'hierarchical',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => 'WP ' . esc_html__( 'categories' ),

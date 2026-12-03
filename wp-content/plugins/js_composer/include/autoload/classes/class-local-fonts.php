@@ -23,7 +23,7 @@ class LocalFonts {
 	/**
 	 * Flag to check if all fonts should be downloaded.
 	 *
-	 * @var bool
+	 * @var bool|null
 	 */
 	public static $downloadAllFonts;
 
@@ -94,8 +94,7 @@ class LocalFonts {
 			return false;
 		}
 		// finally check the nonce.
-        // phpcs:ignore
-		if ( ! isset( $_POST['wpb_js_google_fonts_save_nonce'] ) || ! wp_verify_nonce( $_POST['wpb_js_google_fonts_save_nonce'], 'wpb_js_google_fonts_save' ) ) {
+		if ( ! isset( $_POST['wpb_js_google_fonts_save_nonce'] ) || ! wp_verify_nonce( $_POST['wpb_js_google_fonts_save_nonce'], 'wpb_js_google_fonts_save' ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			return false;
 		}
 
@@ -165,7 +164,7 @@ class LocalFonts {
 	/**
 	 * Get WP file system.
 	 *
-	 * @return WP_Filesystem_Base|\WP_Filesystem_Direct
+	 * @return WP_Filesystem_Base|WP_Filesystem_Direct|null
 	 */
 	protected function getFileSystem() {
 		global $wp_filesystem;
@@ -208,8 +207,6 @@ class LocalFonts {
 		// check if file exists in uploads/fonts.
 		$fontFile = $wpUploadDir['basedir'] . '/wpb-fonts/' . $slugOfBaseUrl . '/' . $srcChecksum . '.css';
 		// use wp filesystem to check if file exists.
-		// include wp-admin/includes/.php.
-		// @var WP_Filesystem_Base $filesystem.
 		$filesystem = $this->getFileSystem();
 		if ( ! is_object( $filesystem ) ) {
 			return $src;

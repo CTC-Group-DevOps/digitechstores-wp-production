@@ -1,8 +1,11 @@
 <?php
 
 use function WCML\functions\isStandAlone;
+use function WCML\functions\mayShowTranslationToShopper;
 
 class WCML_Cart {
+
+	const PRIORITY_RECALCULATE = 100;
 	private $woocommerce_wpml;
 	private $sitepress;
 	private $woocommerce;
@@ -18,11 +21,10 @@ class WCML_Cart {
 		if ( ! isStandAlone() ) {
 			add_filter( 'woocommerce_cart_fragment_name', [ $this, 'add_scope_to_cart_fragment_name' ] );
 			add_filter( 'woocommerce_cart_hash_key', [ $this, 'add_scope_to_cart_hash_key' ] );
+			add_filter( 'woocommerce_cart_item_data_to_validate', [ $this, 'validate_cart_item_data' ], 10, 2 );
 		}
 
 		if ( $this->is_clean_cart_enabled() ) {
-
-			$this->enqueue_dialog_ui();
 
 			add_action( 'wcml_removed_cart_items', [ $this, 'wcml_removed_cart_items_widget' ] );
 			\WCML\Request\Ajax::register( 'wcml_cart_clear_removed_items', [ 'public' => 'clears the requester\'s own WooCommerce session keys (removed cart items); session-scoped, no principal or object targeted', 'nonce' => [ 'wcml_clear_removed_items', 'wcml_nonce' ] ], [ $this, 'wcml_cart_clear_removed_items' ] );
@@ -39,7 +41,9 @@ class WCML_Cart {
 					2
 				);
 			}
-		} else {
+		}
+
+		if ( ! $this->is_clean_cart_enabled_for_language_switch() ) {
 			\WCML\Request\Ajax::listen( 'woocommerce_get_refreshed_fragments', [ $this, 'wcml_refresh_fragments' ], 'WooCommerce cart fragments (incl. anonymous): recalculates the requester\'s own cart totals; session-scoped, WooCommerce owns the request', 0, 1, true );
 			\WCML\Request\Ajax::listen( 'woocommerce_add_to_cart', [ $this, 'wcml_refresh_fragments' ], 'WooCommerce add-to-cart (incl. anonymous): recalculates the requester\'s own cart totals; session-scoped, WooCommerce owns the request', 0, 1, true );
 
@@ -47,8 +51,8 @@ class WCML_Cart {
 
 			if ( ! isStandAlone() ) {
 				add_action( 'woocommerce_load_cart_from_session', [ $this, 'prefetchProductTranslations' ] );
-			    add_action( 'woocommerce_before_calculate_totals', [ $this, 'woocommerce_calculate_totals' ], 100 );
-			    add_filter( 'woocommerce_cart_item_data_to_validate', [ $this, 'validate_cart_item_data' ], 10, 2 );
+				add_action( 'woocommerce_load_cart_from_session', [ $this, 'primeTranslatedProducts' ], 11 );
+			    add_action( 'woocommerce_before_calculate_totals', [ $this, 'woocommerce_calculate_totals' ], self::PRIORITY_RECALCULATE );
 			    add_filter( 'woocommerce_cart_item_product', [ $this, 'adjust_cart_item_product_name' ] );
 			    add_filter( 'woocommerce_cart_item_permalink', [ $this, 'cart_item_permalink' ], 10, 2 );
 			    add_filter( 'woocommerce_paypal_args', [ $this, 'filter_paypal_args' ] );
@@ -68,24 +72,20 @@ class WCML_Cart {
 	}
 
 	public function is_clean_cart_enabled() {
+		return $this->is_clean_cart_enabled_for_language_switch()
+			|| (
+				$this->is_clean_cart_enabled_for_currency_switch()
+				&& $this->woocommerce_wpml->settings['enable_multi_currency'] === $this->sitepress->get_wp_api()->constant( 'WCML_MULTI_CURRENCIES_INDEPENDENT' )
+			);
+	}
+
+	private function is_clean_cart_enabled_for_language_switch() {
 
 		$cart_sync_settings   = $this->woocommerce_wpml->settings['cart_sync'];
 		$wpml_cookies_enabled = $this->sitepress->get_setting( $this->sitepress->get_wp_api()->constant( 'WPML_Cookie_Setting::COOKIE_SETTING_FIELD' ) );
 
-		if (
-			$wpml_cookies_enabled &&
-			(
-				(
-					$this->woocommerce_wpml->settings['enable_multi_currency'] === $this->sitepress->get_wp_api()->constant( 'WCML_MULTI_CURRENCIES_INDEPENDENT' ) &&
-					$cart_sync_settings['currency_switch'] === $this->sitepress->get_wp_api()->constant( 'WCML_CART_CLEAR' )
-				) ||
-				$cart_sync_settings['lang_switch'] === $this->sitepress->get_wp_api()->constant( 'WCML_CART_CLEAR' )
-			)
-		) {
-			return true;
-		}
-
-		return false;
+		return $wpml_cookies_enabled
+			&& $cart_sync_settings['lang_switch'] === $this->sitepress->get_wp_api()->constant( 'WCML_CART_CLEAR' );
 	}
 
 	private function is_clean_cart_enabled_for_currency_switch() {
@@ -134,7 +134,10 @@ class WCML_Cart {
 	public function empty_cart_if_needed( $switching_type ) {
 
 		if ( $this->woocommerce_wpml->settings['cart_sync'][ $switching_type ] == $this->sitepress->get_wp_api()->constant( 'WCML_CART_CLEAR' ) ) {
-			$removed_products = $this->woocommerce->session->get( 'wcml_removed_items' ) ? maybe_unserialize( $this->woocommerce->session->get( 'wcml_removed_items' ) ) : [];
+			$removed_products = \WCML\Utilities\SerializedMeta::decodeWithoutObjects( $this->woocommerce->session->get( 'wcml_removed_items' ) );
+			if ( ! is_array( $removed_products ) ) {
+				$removed_products = [];
+			}
 
 			foreach ( WC()->cart->get_cart_for_session() as $item_key => $cart ) {
 				if ( ! in_array( $cart['product_id'], $removed_products ) ) {
@@ -334,18 +337,51 @@ class WCML_Cart {
 		if ( $ids ) {
 			$this->sitepress->post_translations()->prefetch_ids( $ids );
 		}
+
+		$this->prefetchAttributeTermLookups( $cart );
+	}
+
+	private function prefetchAttributeTermLookups( array $cart ): void {
+		$slugsByTaxonomy = [];
+		$productIds      = [];
+		foreach ( $cart as $item ) {
+			foreach ( (array) ( $item['variation'] ?? [] ) as $attrKey => $slug ) {
+				$taxonomy = $this->remove_attribute_prefix( $attrKey );
+				if ( ! empty( $slug ) && taxonomy_exists( $taxonomy ) && $this->woocommerce_wpml->attributes->is_translatable_attribute( $taxonomy ) ) {
+					$slugsByTaxonomy[ $taxonomy ][] = $slug;
+					$productIds[]                   = (int) ( $item['product_id'] ?? 0 );
+				}
+			}
+		}
+		if ( ! $slugsByTaxonomy ) {
+			return;
+		}
+
+		$languages = [ $this->sitepress->get_current_language() ];
+		foreach ( array_unique( array_filter( $productIds ) ) as $productId ) {
+			$languages[] = $this->sitepress->get_language_for_element( $productId, 'post_product' );
+		}
+		$languages = array_values( array_unique( array_filter( $languages ) ) );
+
+		foreach ( $slugsByTaxonomy as $taxonomy => $slugs ) {
+			$this->woocommerce_wpml->terms->prefetchTermLookups( $taxonomy, $slugs, $languages );
+		}
 	}
 
 	public function woocommerce_calculate_totals( $cart, $currency = false ) {
+
+		if ( function_exists( 'is_404' ) && is_404() ) {
+			return;
+		}
 
 		$current_language = $this->sitepress->get_current_language();
 		$new_cart_data    = [];
 
 		foreach ( $cart->cart_contents as $key => $cart_item ) {
-			$tr_product_id = apply_filters( 'wpml_object_id', $cart_item['product_id'], 'product', false, $current_language );
+			$tr_product_id = $this->get_translation_shown_to_shopper( $cart_item['product_id'], 'product', $current_language );
 			$tr_variation_id = null;
 			if ( isset( $cart_item['variation'] ) && is_array( $cart_item['variation'] ) ) {
-				$tr_variation_id = apply_filters( 'wpml_object_id', $cart_item['variation_id'], 'product_variation', false, $current_language );
+				$tr_variation_id = $this->get_translation_shown_to_shopper( $cart_item['variation_id'], 'product_variation', $current_language );
 				foreach ( $cart_item['variation'] as $attr_key => $attribute ) {
 					$cart->cart_contents[ $key ]['variation'][ $attr_key ] = $this->get_cart_attribute_translation(
 						$attr_key,
@@ -379,12 +415,14 @@ class WCML_Cart {
 					$parent_data          = $cart->cart_contents[ $key ]['data']->get_parent_data();
 					$parent_data['title'] = get_the_title( $tr_product_id );
 					$cart->cart_contents[ $key ]['data']->set_parent_data( $parent_data );
+					$this->copyTranslatedContent( $cart->cart_contents[ $key ]['data'], (int) $tr_variation_id );
 				}
 			} else {
 				if ( ! is_null( $tr_product_id ) ) {
 					$cart->cart_contents[ $key ]['product_id'] = intval( $tr_product_id );
 					$cart->cart_contents[ $key ]['data']->set_id( intval( $tr_product_id ) );
 					$cart->cart_contents[ $key ]['data']->set_name( get_the_title( $tr_product_id ) );
+					$this->copyTranslatedContent( $cart->cart_contents[ $key ]['data'], (int) $tr_product_id );
 				}
 			}
 
@@ -400,8 +438,71 @@ class WCML_Cart {
 			}
 		}
 
-		$cart->cart_contents              = $this->wcml_check_on_duplicate_products_in_cart( $new_cart_data );
-		$this->woocommerce->session->cart = $cart->cart_contents;
+		$cart->cart_contents = $this->wcml_check_on_duplicate_products_in_cart( $new_cart_data );
+	}
+
+	private function get_translation_shown_to_shopper( $id, $type, $language ) {
+		$translated_id = apply_filters( 'wpml_object_id', $id, $type, false, $language );
+
+		return mayShowTranslationToShopper( $id, $translated_id ) ? $translated_id : null;
+	}
+
+	public function copyTranslatedContent( $product, int $translatedId ): void {
+		$translatedProduct = wc_get_product( $translatedId );
+		if ( ! $translatedProduct ) {
+			return;
+		}
+
+		$product->set_description( $translatedProduct->get_description( 'edit' ) );
+		$product->set_short_description( $translatedProduct->get_short_description( 'edit' ) );
+		$product->set_slug( $translatedProduct->get_slug( 'edit' ) );
+		$product->set_image_id( $translatedProduct->get_image_id( 'edit' ) );
+		$product->set_gallery_image_ids( $translatedProduct->get_gallery_image_ids( 'edit' ) );
+		$product->set_purchase_note( $translatedProduct->get_purchase_note( 'edit' ) );
+
+		if ( $product instanceof \WC_Product_Variation && $translatedProduct instanceof \WC_Product_Variation ) {
+			$this->copyTranslatedParentContent( $product, $translatedProduct );
+		}
+	}
+
+	private function copyTranslatedParentContent( \WC_Product_Variation $variation, \WC_Product_Variation $translatedVariation ): void {
+		$parentData           = $variation->get_parent_data();
+		$translatedParentData = $translatedVariation->get_parent_data();
+
+		$parentData['image_id']      = $translatedParentData['image_id'] ?? $parentData['image_id'];
+		$parentData['purchase_note'] = $translatedParentData['purchase_note'] ?? $parentData['purchase_note'];
+
+		$variation->set_parent_data( $parentData );
+	}
+
+	public function primeTranslatedProducts(): void {
+		$cart = WC()->session->get( 'cart', null );
+
+		if ( ! is_array( $cart ) ) {
+			return;
+		}
+
+		$language = $this->sitepress->get_current_language();
+		$ids      = [];
+		foreach ( $cart as $item ) {
+			$itemIds = [ 'product' => (int) ( $item['product_id'] ?? 0 ) ];
+			if ( ! empty( $item['variation_id'] ) ) {
+				$itemIds['product_variation'] = (int) $item['variation_id'];
+			}
+
+			foreach ( $itemIds as $type => $id ) {
+				$translatedId = (int) apply_filters( 'wpml_object_id', $id, $type, false, $language );
+				if ( $translatedId && $translatedId !== $id ) {
+					$ids[] = $translatedId;
+				}
+			}
+		}
+
+		$ids = array_values( array_unique( $ids ) );
+
+		if ( $ids ) {
+			_prime_post_caches( $ids, true, true );
+		}
 	}
 
 	public function get_data_cart_hash( $cart_item ) {
@@ -437,7 +538,7 @@ class WCML_Cart {
 	public function wcml_check_on_duplicate_products_in_cart( $cart_contents ) {
 
 		$exists_products = [];
-		remove_action( 'woocommerce_before_calculate_totals', [ $this, 'woocommerce_calculate_totals' ], 100 );
+		remove_action( 'woocommerce_before_calculate_totals', [ $this, 'woocommerce_calculate_totals' ], self::PRIORITY_RECALCULATE );
 
 		foreach ( $cart_contents as $key => $cart_content ) {
 			$cart_contents = apply_filters( 'wcml_check_on_duplicated_products_in_cart', $cart_contents, $key, $cart_content );
@@ -457,7 +558,7 @@ class WCML_Cart {
 			}
 		}
 
-		add_action( 'woocommerce_before_calculate_totals', [ $this, 'woocommerce_calculate_totals' ], 100 );
+		add_action( 'woocommerce_before_calculate_totals', [ $this, 'woocommerce_calculate_totals' ], self::PRIORITY_RECALCULATE );
 
 		return $cart_contents;
 	}
@@ -651,7 +752,7 @@ class WCML_Cart {
 
 		$current_product_id = wpml_object_id_filter( $product_id, get_post_type( $product_id ) );
 
-		if ( $current_product_id ) {
+		if ( $current_product_id && mayShowTranslationToShopper( $product_id, $current_product_id ) ) {
 			$product->set_name( wc_get_product( $current_product_id )->get_name() );
 		}
 

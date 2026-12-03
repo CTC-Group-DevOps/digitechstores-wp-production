@@ -2,12 +2,9 @@
 
 class WCML_gravityforms implements \IWPML_Action {
 
-	private $sitepress;
-
 	private $woocommerce_wpml;
 
-	public function __construct( SitePress $sitepress, woocommerce_wpml $woocommerce_wpml ) {
-		$this->sitepress        = $sitepress;
+	public function __construct( woocommerce_wpml $woocommerce_wpml ) {
 		$this->woocommerce_wpml = $woocommerce_wpml;
 	}
 
@@ -20,14 +17,14 @@ class WCML_gravityforms implements \IWPML_Action {
 			$wcml_settings      = get_option( '_wcml_settings' );
 			$is_using_tm_editor = $wcml_settings['trnsl_interface'];
 		} else {
-			$is_using_tm_editor = WPML_TM_Post_Edit_TM_Editor_Mode::is_using_tm_editor( $this->sitepress, $original_product_id );
+			$is_using_tm_editor = ! \WCML\TranslationPolicy\Loader::productEditor()->usesNativeEditor( (int) $original_product_id );
 		}
 
 		if ( $is_using_tm_editor ) {
-			$orig_gf = maybe_unserialize( get_post_meta( $original_product_id, '_gravity_form_data', true ) );
+			$orig_gf = $this->get_gf_data( $original_product_id );
 
 			if ( $orig_gf ) {
-				$trnsl_gf = maybe_unserialize( get_post_meta( $trnsl_product_id, '_gravity_form_data', true ) );
+				$trnsl_gf = $this->get_gf_data( $trnsl_product_id );
 
 				if ( ! $trnsl_gf ) {
 					update_post_meta( $trnsl_product_id, '_gravity_form_data', $orig_gf );
@@ -46,5 +43,11 @@ class WCML_gravityforms implements \IWPML_Action {
 				}
 			}
 		}
+	}
+
+	private function get_gf_data( $product_id ) {
+		$gf_data = \WCML\Utilities\SerializedMeta::decodeWithoutObjects( get_post_meta( $product_id, '_gravity_form_data', true ) );
+
+		return is_array( $gf_data ) ? $gf_data : [];
 	}
 }

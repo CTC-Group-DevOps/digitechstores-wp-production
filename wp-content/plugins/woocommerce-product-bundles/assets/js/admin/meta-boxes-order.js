@@ -169,10 +169,27 @@ jQuery( function ( $ ) {
 				function ( response ) {
 					if ( response.result && response.result === 'success' ) {
 						view.$el.find( 'form' ).html( response.html );
+
 						functions.unblock(
 							view.$el.find( '.wc-backbone-modal-content' )
 						);
 						$order_items.trigger( 'wc_pb_populate_form', view );
+						view.$el
+							.find(
+								'.bundled_item_cart_content[data-product_variations]'
+							)
+							.each( function () {
+								const $form = $( this );
+								// Keep the order parser's existing attribute matching.
+								$form
+									.find( 'input.variation_id' )
+									.prop( 'disabled', true );
+								// Fetch stock without pruning saved order attributes.
+								$form
+									.addClass( 'variations_form' )
+									.data( 'product_variations', false )
+									.wc_variation_form();
+							} );
 					} else {
 						// eslint-disable-next-line no-alert -- Keep the existing administrator-facing error fallback.
 						window.alert(

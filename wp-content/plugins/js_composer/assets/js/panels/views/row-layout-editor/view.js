@@ -94,7 +94,7 @@
 				const columns = cells.replace( /\s/g, '' ).split( '+' );
 				this.setActivePreset( columns );
 			} else {
-				window.alert( window.i18nLocale.wrong_cells_layout );
+				window.wpbNotifications.show( window.i18nLocale.wrong_cells_layout, { type: 'error' });
 			}
 			this._isUpdating = false;
 		},

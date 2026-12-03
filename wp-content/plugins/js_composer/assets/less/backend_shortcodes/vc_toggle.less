@@ -1,25 +1,45 @@
-/* FAQ, Toggle
+/* FAQ Toggle
 ---------------------------------------------------------- */
 .wpb_vc_toggle {
   .wpb_element_wrapper {
-    min-height: 1px;
+    flex-direction: column;
 
     .vc_toggle_title {
       font-size: 1em;
       margin: 0 !important;
       line-height: inherit;
       cursor: pointer;
+      display: flex;
+      align-items: center;
 
-      background: url(@vc_plus_image_path) left 3px no-repeat;
-      padding-left: 20px !important;
-    }
-    .vc_toggle_title_active {
-      background-image: url(@vc_minus_image_path);
+      p {
+        margin: 0;
+        .wpb_param_label_text(@wpb_font-size-sm);
+      }
+
+      .vc_toggle_icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 8px;
+        margin-right: 13px;
+        flex-shrink: 0;
+
+        svg {
+          display: block;
+          width: 100%;
+          height: auto;
+
+          g {
+            fill: @textGray;
+          }
+        }
+      }
     }
 
     .vc_toggle_content {
       display: none;
-      margin-top: 0.8em;
+      margin-left: 21px;
     }
   }
   .vc_admin_label {

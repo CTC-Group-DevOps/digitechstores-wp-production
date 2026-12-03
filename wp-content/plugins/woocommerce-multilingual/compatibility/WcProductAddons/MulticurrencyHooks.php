@@ -5,7 +5,8 @@ namespace WCML\Compatibility\WcProductAddons;
 use WC_Product_Booking;
 use WCML_Product_Addons;
 use woocommerce_wpml;
-use WPML_Twig_Template_Loader;
+use WCML\Templates\PhpTemplate;
+use WCML\Utilities\Resources;
 
 class MulticurrencyHooks implements \IWPML_Action {
 	const ADDON_FIELD_TYPE_INPUT_MULTIPLIER = 'input_multiplier';
@@ -17,9 +18,9 @@ class MulticurrencyHooks implements \IWPML_Action {
 		self::ADDON_PRICE_TYPE_FLAT_FEE,
 	];
 
-	const TEMPLATE_FOLDER   = '/templates/compatibility/';
-	const DIALOG_TEMPLATE   = 'product-addons-prices-dialog.twig';
-	const SETTINGS_TEMPLATE = 'product-addons-prices-settings.twig';
+	const TEMPLATE_FOLDER   = SharedHooks::TEMPLATE_FOLDER;
+	const DIALOG_TEMPLATE   = 'product-addons-prices-dialog.php';
+	const SETTINGS_TEMPLATE = 'product-addons-prices-settings.php';
 	const PRICE_OPTION_KEY  = '_product_addon_prices';
 
 	private $woocommerce_wpml;
@@ -163,7 +164,7 @@ class MulticurrencyHooks implements \IWPML_Action {
 	}
 
 	public function load_dialog_resources() {
-		wp_enqueue_script( 'wcml-dialogs', WCML_PLUGIN_URL . '/res/js/dialogs' . WCML_JS_MIN . '.js', [ 'jquery-ui-dialog', 'underscore' ], WCML_VERSION );
+		wp_enqueue_script( 'wcml-dialogs', WCML_PLUGIN_URL . '/res/js/dialogs' . WCML_JS_MIN . '.js', [ 'jquery-ui-dialog', 'underscore' ], Resources::getAssetVersion( '/res/js/dialogs' . WCML_JS_MIN . '.js' ) );
 	}
 
 	public function dialog_button_after_option_row( $product, $productAddons, $loop, $option ) {
@@ -227,15 +228,15 @@ class MulticurrencyHooks implements \IWPML_Action {
 	}
 
 	public function custom_prices_settings_block() {
-		echo $this->getTwigLoader()->get_template()->show( $this->getCustomPricesSettingsModel(), self::SETTINGS_TEMPLATE );
+		$this->printTemplate( self::SETTINGS_TEMPLATE, $this->getCustomPricesSettingsModel() );
 	}
 
 	private function renderEditPriceElement( $model ) {
-		echo $this->getTwigLoader()->get_template()->show( $model, self::DIALOG_TEMPLATE );
+		$this->printTemplate( self::DIALOG_TEMPLATE, $model );
 	}
 
-	private function getTwigLoader() {
-		return new WPML_Twig_Template_Loader( [ WCML_PLUGIN_PATH . SharedHooks::TEMPLATE_FOLDER ] );
+	private function printTemplate( string $template, array $model ): void {
+		echo PhpTemplate::render( $template, $model, [ WCML_PLUGIN_PATH . SharedHooks::TEMPLATE_FOLDER ] );
 	}
 
 	private function getCustomPricesSettingsModel() {
@@ -255,7 +256,13 @@ class MulticurrencyHooks implements \IWPML_Action {
 
 	private function getPricesDialogModel( $productAddons, $option, $loop, $customPricesOn ) {
 
-		$label = isset( $option['label'] ) ? $option['label'] : $option['name'];
+		$label            = isset( $option['label'] ) ? $option['label'] : $option['name'];
+		$activeCurrencies = $this->woocommerce_wpml->multi_currency->get_currencies();
+
+		$optionDetails = $option + [ 'price' => '' ];
+		foreach ( array_keys( $activeCurrencies ) as $code ) {
+			$optionDetails += [ 'price_' . strtoupper( $code ) => '' ];
+		}
 
 		return [
 			'strings'           => [
@@ -272,9 +279,9 @@ class MulticurrencyHooks implements \IWPML_Action {
 			'dialog_id'         => '_product_addon_option_' . md5( uniqid( $loop . $label ) ),
 			'option_id'         => isset( $productAddons[ $loop ]['options'] ) ? array_search( $option, $productAddons[ $loop ]['options'] ) : '',
 			'addon_id'          => $loop,
-			'option_details'    => $option,
+			'option_details'    => $optionDetails,
 			'default_currency'  => wcml_get_woocommerce_currency_option(),
-			'active_currencies' => $this->woocommerce_wpml->multi_currency->get_currencies(),
+			'active_currencies' => $activeCurrencies,
 		];
 	}
 

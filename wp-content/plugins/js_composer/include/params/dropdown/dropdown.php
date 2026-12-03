@@ -20,7 +20,7 @@ class WpbParamDropdown {
 	 * Render param's HTML.
 	 *
 	 * @param array $settings Param settings.
-	 * @param string $value Param value.
+	 * @param string|array $value Param value.
 	 * @param string $tag WPBakery shortcode tag.
 	 * @param string $param_id Param ID.
 	 *

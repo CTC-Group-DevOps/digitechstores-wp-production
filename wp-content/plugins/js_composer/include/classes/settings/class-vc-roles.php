@@ -114,7 +114,6 @@ class Vc_Roles {
 		if ( function_exists( 'wp_roles' ) ) {
 			return $wp_roles;
 		} elseif ( ! isset( $wp_roles ) ) {
-				// @codingStandardsIgnoreLine
 				$wp_roles = new WP_Roles();
 		}
 

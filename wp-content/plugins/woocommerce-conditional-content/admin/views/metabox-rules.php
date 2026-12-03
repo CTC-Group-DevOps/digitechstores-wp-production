@@ -6,19 +6,13 @@ global $post;
 // vars
 $groups = get_post_meta( $post->ID, 'wccc_rule', true );
 
+// A condition set names conditions; a content block applies content to them.
+$is_condition_set = isset( $post->post_type ) && WCCC_Condition_Sets::POST_TYPE === $post->post_type;
+
 
 // at lease 1 location rule
 if ( empty( $groups ) ) {
-	$default_rule_id = 'rule' . uniqid();
-	$groups          = [
-		'group0' => [
-			$default_rule_id => [
-				'rule_type' => 'general_always',
-				'operator'  => '==',
-				'condition' => '',
-			]
-		]
-	];
+	$groups = WCCC_Condition_Sets::default_rules();
 }
 ?>
 
@@ -26,7 +20,7 @@ if ( empty( $groups ) ) {
 
     <div class="label">
         <h4><?php esc_html_e( "Rules", 'wc_conditional_content' ); ?></h4>
-        <p class="description"><?php esc_html_e( "Create a set of rules to determine when the content defined above will be displayed.", 'wc_conditional_content' ); ?></p>
+        <p class="description"><?php echo esc_html( $is_condition_set ? __( 'Create the rules this set matches.', 'wc_conditional_content' ) : __( "Create a set of rules to determine when the content defined above will be displayed.", 'wc_conditional_content' ) ); ?></p>
     </div>
 
     <div id="wccc-rules-groups">
@@ -43,9 +37,9 @@ if ( empty( $groups ) ) {
                 <div class="wccc-rule-group-container" data-groupid="<?php echo esc_attr($group_id); ?>">
                     <div class="wccc-rule-group-header">
 						<?php if ( $group_counter == 0 ): ?>
-                            <h4><?php esc_html_e( 'Apply this content when these conditions are matched:', 'wc_conditional_content' ); ?></h4>
+                            <h4><?php echo esc_html( $is_condition_set ? __( 'This set matches when these conditions are met:', 'wc_conditional_content' ) : __( 'Apply this content when these conditions are matched:', 'wc_conditional_content' ) ); ?></h4>
 						<?php else: ?>
-                            <h4><?php esc_html_e( "or", 'wc_conditional_content' ); ?></h4>
+                            <h4><?php esc_html_e( 'or when these conditions are matched', 'wc_conditional_content' ); ?></h4>
 						<?php endif; ?>
                         <a href="#"
                            class="wccc-remove-rule-group button"><?php esc_html_e( 'Remove', 'wc_conditional_content' ); ?></a>
@@ -61,8 +55,15 @@ if ( empty( $groups ) ) {
 								?>
                                 <tr data-ruleid="<?php echo esc_attr($rule_id); ?>" class="wccc-rule">
                                     <td class="rule-type"><?php
-										// allow custom location rules
-										$types = apply_filters( 'wc_conditional_content_get_rule_types', [] );
+										// allow custom location rules; a set keeps a hidden type only on a row that uses it
+										$types = WCCC_Condition_Sets::rule_types_for( $post->post_type, $rule['rule_type'] ?? '' );
+
+										// a stored type that is not available stays selected, so a save keeps the rule
+										$stored_type = $rule['rule_type'] ?? '';
+										if ( is_string( $stored_type ) && preg_match( '/^[A-Za-z0-9_]+$/', $stored_type ) && ! WC_Conditional_Content_Admin_Controller::rule_type_is_available( $stored_type ) ) {
+											/* translators: %s: rule type slug */
+											$types = array( '' => array( $stored_type => esc_html( sprintf( __( '%s (unavailable)', 'wc_conditional_content' ), $stored_type ) ) ) ) + $types;
+										}
 
 										// create field
 										$args = [
@@ -107,8 +108,6 @@ if ( empty( $groups ) ) {
 			<?php endforeach; ?>
         </div>
 
-        <h4 class="or"
-            style="<?php echo( $group_counter > 1 ? 'display:block;' : 'display:none' ); ?>"><?php esc_html_e( 'or when these conditions are matched', 'wc_conditional_content' ); ?></h4>
         <button class="button button-primary wccc-add-rule-group"
                 title="<?php esc_attr_e( 'Add a set of conditions', 'wc_conditional_content' ); ?>"><?php esc_html_e( "Add Rule Set", 'wc_conditional_content' ); ?></button>
 		<?php endif; ?>

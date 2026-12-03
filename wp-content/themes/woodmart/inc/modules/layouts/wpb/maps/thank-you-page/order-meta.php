@@ -48,7 +48,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_tp_order_meta' ) ) {
 						esc_html__( 'Shipping method', 'woodmart' ) => 'shipping_method',
 						esc_html__( 'Custom', 'woodmart' ) => 'custom',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 

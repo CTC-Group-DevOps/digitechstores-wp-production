@@ -1,38 +1,122 @@
 <?php
 
 use PHPUnit\Framework\ExpectationFailedException;
+use WCML\Email\LanguageResolver;
+use WCML\TranslationGroup\Equivalence;
+use WCML\TranslationGroup\MetaRead;
+use WCML\TranslationGroup\ReadContext;
+use WCML\User\Language;
 
 class WCML_WC_Memberships implements \IWPML_Action {
 
 	const SAVED_POST_PARENT = 'wcml_memberships_post_parent';
-	private $wp_api;
+	const PLAN_POST_TYPE    = 'wc_membership_plan';
+	const PLAN_PRODUCT_IDS  = '_product_ids';
 
-	public function __construct( WPML_WP_API $wp_api ) {
-		$this->wp_api = $wp_api;
-	}
+	const USER_MEMBERSHIP_POST_TYPE = 'wc_user_membership';
 
 	public function add_hooks() {
 		add_filter( 'wcml_endpoint_keys_to_options', [ $this, 'endpoint_keys_to_options' ] );
 		add_filter( 'wcml_register_endpoints_store_urls', [ $this, 'register_endpoints_store_urls' ] );
 		add_filter( 'wcml_endpoints_translation_controls', [ $this, 'register_translation_controls' ] );
-		add_filter( 'wc_memberships_members_area_my-memberships_actions', [ $this, 'filter_actions_links' ] );
 		add_filter( 'wpml_pre_parse_query', [ $this, 'save_post_parent' ] );
 		add_filter( 'wpml_post_parse_query', [ $this, 'restore_post_parent' ] );
-		add_filter( 'wc_memberships_rule_object_ids', [ $this, 'add_translated_object_ids' ] );
-		add_action( 'wp_enqueue_scripts', [ $this, 'load_assets' ] );
-
-		add_filter( 'woocommerce_order_get__wc_memberships_access_granted', [ $this, 'orderMemberships' ] );
+		add_filter( 'wc_memberships_rule_object_ids', [ $this, 'add_translated_object_ids' ], 10, 2 );
+		add_filter( 'get_post_metadata', [ $this, 'expand_plan_product_ids' ], 10, 3 );
+		add_filter( 'wc_memberships_products_that_grant_access', [ $this, 'products_in_current_language' ] );
+		add_filter( LanguageResolver::FILTER_OBJECT_LANGUAGE, [ $this, 'user_membership_email_language' ], 10, 2 );
+		add_filter( \WCML_Emails::FILTER_ACTION_LANGUAGES, [ $this, 'email_action_languages' ] );
+		add_filter( 'wcml_email_text_domain', [ $this, 'email_text_domain' ], 10, 2 );
 	}
 
-	public function filter_actions_links( $actions ) {
-		foreach ( $actions as $key => $action ) {
-			if ( 'view' === $key ) {
-				$membership_endpoints   = $this->get_members_area_endpoint();
-				$actions[ $key ]['url'] = str_replace( $membership_endpoints['original'], $membership_endpoints['translated'], $action['url'] );
-			}
+	private function email_classes() {
+		return [
+			'WC_Memberships_User_Membership_Activated_Email',
+			'WC_Memberships_User_Membership_Ending_Soon_Email',
+			'WC_Memberships_User_Membership_Ended_Email',
+			'WC_Memberships_User_Membership_Renewal_Reminder_Email',
+			'WC_Memberships_User_Membership_Note_Email',
+		];
+	}
+
+	public function email_action_languages( $actions ) {
+		if ( ! is_array( $actions ) ) {
+			return $actions;
+		}
+
+		$declarations = [
+			'transition_post_status'                          => [ $this, 'activated_member_language' ],
+			'wc_memberships_user_membership_expiry'           => [ $this, 'member_language' ],
+			'wc_memberships_user_membership_expiring_soon'    => [ $this, 'member_language' ],
+			'wc_memberships_user_membership_renewal_reminder' => [ $this, 'member_language' ],
+			'wc_memberships_new_user_membership_note'         => [ $this, 'note_member_language' ],
+		];
+
+		foreach ( $declarations as $action => $resolve ) {
+			$actions = \WCML_Emails::addActionLanguage( $actions, $action, $resolve );
 		}
 
 		return $actions;
+	}
+
+	public function activated_member_language( $newStatus, $oldStatus, $post ) {
+		if ( ! is_object( $post ) || self::USER_MEMBERSHIP_POST_TYPE !== ( $post->post_type ?? null ) ) {
+			return null;
+		}
+
+		$prefixed = (array) wc_memberships_get_user_membership_statuses( false, true );
+		$short    = (array) wc_memberships_get_user_membership_statuses( false, false );
+		if ( count( $prefixed ) !== count( $short ) ) {
+			return null;
+		}
+		$shortStatuses = array_combine( $prefixed, $short );
+
+		if ( 'active' !== ( $shortStatuses[ $newStatus ] ?? null ) || 'delayed' !== ( $shortStatuses[ $oldStatus ] ?? null ) ) {
+			return null;
+		}
+
+		return Language::of( (int) $post->post_author );
+	}
+
+	public function note_member_language( $args ) {
+		if ( ! is_array( $args ) || true !== ( $args['notify'] ?? false ) ) {
+			return null;
+		}
+
+		return $this->member_language( $args );
+	}
+
+	public function member_language( $args ) {
+		$userMembershipId = is_array( $args ) ? (int) ( $args['user_membership_id'] ?? 0 ) : (int) $args;
+		$membership       = $userMembershipId ? wc_memberships_get_user_membership( $userMembershipId ) : null;
+
+		return $membership ? Language::of( (int) $membership->get_user_id() ) : null;
+	}
+
+	public function email_text_domain( $domain, $email ) {
+		return in_array( $email->id, $this->email_classes(), true ) ? 'woocommerce-memberships' : $domain;
+	}
+
+	public function user_membership_email_language( $language, $emailObject ) {
+		return $emailObject instanceof \WC_Memberships_User_Membership ? Language::of( (int) $emailObject->get_user_id() ) : $language;
+	}
+
+	public function products_in_current_language( $products ) {
+		if ( ! is_array( $products ) ) {
+			return $products;
+		}
+
+		$language = (string) apply_filters( 'wpml_current_language', null );
+		if ( '' === $language ) {
+			return $products;
+		}
+
+		$inLanguage = [];
+		foreach ( $products as $productId ) {
+			$inLanguage[] = Equivalence::postInLanguage( (int) $productId, $language );
+		}
+
+		return array_values( array_unique( $inLanguage ) );
 	}
 
 	public function save_post_parent( $q ) {
@@ -54,72 +138,43 @@ class WCML_WC_Memberships implements \IWPML_Action {
 		return $q;
 	}
 
-	public function add_translated_object_ids( $object_ids ) {
-		$result = [];
-		foreach ( $object_ids as $object_id ) {
-			$type         = apply_filters( 'wpml_element_type', get_post_type( $object_id ) );
-			$trid         = apply_filters( 'wpml_element_trid', null, $object_id, $type );
-			$translations = array_values( wp_list_pluck(
-				apply_filters( 'wpml_get_element_translations', [], $trid, $type ),
-				'element_id'
-			) );
-
-			$result = array_merge( $result, [ $object_id ], $translations );
+	public function add_translated_object_ids( $object_ids, $rule = null ) {
+		if (
+			! is_array( $object_ids )
+			|| ! is_object( $rule )
+			|| ! method_exists( $rule, 'get_content_type' )
+			|| ! method_exists( $rule, 'get_content_type_name' )
+			|| ReadContext::isEditingScreenFor( self::PLAN_POST_TYPE )
+		) {
+			return $object_ids;
 		}
 
-		return array_values( array_unique( array_map( 'intval', $result ) ) );
+		$contentType     = $rule->get_content_type();
+		$contentTypeName = (string) $rule->get_content_type_name();
+
+		if ( 'post_type' === $contentType ) {
+			return Equivalence::expandPosts( $object_ids );
+		}
+
+		if ( 'taxonomy' === $contentType && '' !== $contentTypeName ) {
+			return Equivalence::expandTerms( $object_ids, $contentTypeName );
+		}
+
+		return $object_ids;
 	}
 
-	public function load_assets() {
-		if ( wc_get_page_id( 'myaccount' ) === get_the_ID() ) {
-			$wcml_plugin_url = $this->wp_api->constant( 'WCML_PLUGIN_URL' );
-			$wcml_version    = $this->wp_api->constant( 'WCML_VERSION' );
-			wp_register_script( 'wcml-members-js', $wcml_plugin_url . '/compatibility/res/js/wcml-members.js', [ 'jquery' ], $wcml_version, true );
-			wp_enqueue_script( 'wcml-members-js' );
-			wp_localize_script( 'wcml-members-js', 'wc_memberships_memebers_area_endpoint', $this->get_members_area_endpoint() );
-		}
-	}
-
-	private function get_members_area_endpoint() {
-		$endpoint            = get_option( 'woocommerce_myaccount_members_area_endpoint', 'members-area' );
-		$string_context      = WCML_Url_Translation::get_endpoints_string_context();
-		$translated_endpoint = apply_filters( 'wpml_translate_single_string', $endpoint, $string_context, 'members_area' );
-
-		return [
-			'original'   => $endpoint,
-			'translated' => $translated_endpoint,
-		];
-	}
-
-	public function orderMemberships( $memberships ) {
-		if ( ! doing_action( 'woocommerce_thankyou' ) || ! is_array( $memberships ) ) {
-			return $memberships;
+	public function expand_plan_product_ids( $check, $objectId, $metaKey ) {
+		if ( self::PLAN_PRODUCT_IDS !== $metaKey ) {
+			return $check;
 		}
 
-		$relevantMemberships = [];
-		$wpmlCurrentLanguage = apply_filters( 'wpml_current_language', null );
-		foreach ( $memberships as $membershipId => $membershipData ) {
-			$userMembership = wc_memberships_get_user_membership( (int) $membershipId );
-			$membershipPlan = $userMembership ? $userMembership->get_plan() : null;
-
-			if ( null === $membershipPlan ) {
-				continue;
-			}
-
-			$membershipPlanLanguageDetails = apply_filters( 'wpml_element_language_details', null, [
-				'element_id'   => $membershipPlan->id,
-				'element_type' => 'wc_membership_plan',
-			] );
-
-			if (
-				null === $membershipPlanLanguageDetails
-				|| $wpmlCurrentLanguage === $membershipPlanLanguageDetails->language_code
-			) {
-				$relevantMemberships[ $membershipId ] = $membershipData;
-			}
-		}
-
-		return $relevantMemberships;
+		return MetaRead::expand(
+			$check,
+			(int) $objectId,
+			$metaKey,
+			self::PLAN_POST_TYPE,
+			[ Equivalence::class, 'expandPosts' ]
+		);
 	}
 
 	public function endpoint_keys_to_options( $endpoint_keys_to_options ) {

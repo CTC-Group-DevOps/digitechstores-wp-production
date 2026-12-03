@@ -20,7 +20,7 @@ class WpbParamAttachImages {
 	 *
 	 * @since 9.0
 	 * @param array $settings Param settings.
-	 * @param string $value Param value.
+	 * @param mixed $value Param value.
 	 * @param string $tag WPBakery shortcode tag.
 	 * @param string $param_id Param ID.
 	 *
@@ -52,7 +52,7 @@ class WpbParamAttachImages {
 	 * @since 9.0
 	 * @param array $images
 	 * @param bool $is_link_icon
-	 * @param string $value
+	 * @param mixed $value
 	 * @return string
 	 */
 	public function get_images_output( $images, $is_link_icon, $value ) {

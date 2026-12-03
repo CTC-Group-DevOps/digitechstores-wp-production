@@ -1,12 +1,15 @@
 <?php
 
+use WCML\Templates\PhpTemplate;
+
 class WCML_Currencies_Dropdown_UI {
 
-	private $template_loader;
-	private $template;
+	const TEMPLATE = 'currencies-dropdown.php';
 
-	public function __construct( WPML_Twig_Template_Loader $template_loader ) {
-		$this->template_loader = $template_loader;
+	private $template_paths;
+
+	public function __construct( array $template_paths ) {
+		$this->template_paths = $template_paths;
 	}
 
 	public function get( $active_currencies, $selected_currency ) {
@@ -15,15 +18,7 @@ class WCML_Currencies_Dropdown_UI {
 			'selected_currency' => $selected_currency,
 		];
 
-		return $this->get_template()->show( $model, 'currencies-dropdown.twig' );
-	}
-
-	private function get_template() {
-		if ( null === $this->template ) {
-			$this->template = $this->template_loader->get_template();
-		}
-
-		return $this->template;
+		return PhpTemplate::render( self::TEMPLATE, $model, $this->template_paths );
 	}
 
 }

@@ -11,12 +11,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $params = [
 	[
+		'type' => 'textfield',
+		'heading' => esc_html__( 'Section title', 'js_composer' ),
+		'param_name' => 'section_title',
+		'description' => esc_html__( 'This title is visible only in the admin area and helps site editors differentiate sections.', 'js_composer' ),
+	],
+	[
 		'type' => 'toggle',
 		'heading' => esc_html__( 'Hide section', 'js_composer' ),
 		'param_name' => 'disable_element',
 		'description' => esc_html__( 'If checked the section won\'t be visible on the public side of your website. You can switch it back any time.', 'js_composer' ),
 		'value' => [ 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 	],
 	[
 		'type' => 'dropdown',
@@ -43,8 +51,15 @@ $params = [
 		'heading' => esc_html__( 'Content position', 'js_composer' ),
 		'param_name' => 'vertical_content_position',
 		'value' => vc_config()->get_vertical_position_param_value( [ '' ] ),
-		'std' => 'top',
+		'settings' => [
+			'default' => 'top',
+		],
 		'description' => esc_html__( 'Select content position within section.', 'js_composer' ),
+	],
+	// Backward compatibility. Since 9.1.
+	[
+		'type' => 'hidden',
+		'param_name' => 'content_placement',
 	],
 	[
 		'type' => 'toggle',
@@ -52,7 +67,9 @@ $params = [
 		'param_name' => 'full_height',
 		'description' => esc_html__( 'If checked section will be set to full height.', 'js_composer' ),
 		'value' => [ 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 	],
 	[
@@ -61,7 +78,9 @@ $params = [
 		'param_name' => 'video_bg',
 		'description' => esc_html__( 'If checked, video will be used as section background.', 'js_composer' ),
 		'value' => [ 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 	],
 	[
@@ -150,6 +169,7 @@ $params = [
 		'edit_field_class' => 'vc_col-xs-4',
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Section', 'js_composer' ),

@@ -301,7 +301,8 @@ class ACUI_WooCommerceSubscriptions{
 					foreach ( $data['custom_user_post_meta'] as $meta_key ) {
 						if ( ! empty( $data[ $meta_key ] ) ) {
 							update_post_meta( $subscription_id, $meta_key, $data[ $meta_key ] );
-							update_user_meta( $user_id, $meta_key, $data[ $meta_key ] );
+							if ( ! ACUIHelper()->is_forbidden_meta_key( $meta_key, $user_id ) )
+								update_user_meta( $user_id, $meta_key, $data[ $meta_key ] );
 						}
 					}
 				}

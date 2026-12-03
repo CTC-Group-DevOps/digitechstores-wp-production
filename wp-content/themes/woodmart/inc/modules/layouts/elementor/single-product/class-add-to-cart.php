@@ -70,6 +70,18 @@ class Add_To_Cart extends Widget_Base {
 	}
 
 	/**
+	 * Retrieve the list of scripts the widget depended on.
+	 *
+	 * The widget markup is rendered via AJAX in the Elementor editor, so the scripts
+	 * enqueued by WooCommerce templates during render are never printed in the preview.
+	 *
+	 * @return array Widget scripts dependencies.
+	 */
+	public function get_script_depends() {
+		return array( 'wc-add-to-cart-variation' );
+	}
+
+	/**
 	 * Register the widget controls.
 	 */
 	protected function register_controls() {

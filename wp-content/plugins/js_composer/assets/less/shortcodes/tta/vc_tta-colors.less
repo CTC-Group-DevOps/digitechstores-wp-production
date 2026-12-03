@@ -48,6 +48,25 @@
       }
     }
   }
+
+  // For side tab positions (Tour) the panels container already draws the card,
+  // so whatever bottom border a style puts on the body is just a stray line
+  // across the middle once the tabs column outgrows the content. Style-agnostic
+  // on purpose; sits after the rules above so it wins on source order.
+  &.vc_tta-tabs-position-left.vc_tta-tabs,
+  &.vc_tta-tabs-position-right.vc_tta-tabs {
+    .vc_non_responsive &,
+    .vc_tta-o-non-responsive & {
+      .vc_tta-panels .vc_tta-panel-body {
+        border-bottom-color: transparent;
+      }
+    }
+    @media (min-width: @vc_tta-breakpoint) {
+      .vc_tta-panels .vc_tta-panel-body {
+        border-bottom-color: transparent;
+      }
+    }
+  }
 }
 
 .vc_tta-color-custom.vc_tta-accordion {

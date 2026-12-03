@@ -2,7 +2,9 @@
 
 namespace WCML\Synchronization\Component;
 
+use WCML\Utilities\CustomFieldPreferences;
 use WCML\Utilities\DB;
+use WCML\Utilities\SerializedMeta;
 
 abstract class SynchronizerForMeta extends Synchronizer {
 
@@ -32,17 +34,17 @@ abstract class SynchronizerForMeta extends Synchronizer {
 	}
 
 	protected function getMeta( $metaKey, $itemIds ) {
-		$storedRawData = $this->wpdb->get_results(
-			$this->wpdb->prepare(
+		$wpdb          = $this->wpdb;
+		$storedRawData = $wpdb->get_results(
+			$wpdb->prepare(
 				"
 				SELECT post_id, meta_value
-				FROM {$this->wpdb->postmeta}
+				FROM {$wpdb->postmeta}
 				WHERE meta_key = %s
-				AND post_id IN (" . DB::prepareIn( $itemIds ) . ")
-				LIMIT %d
-				",
-				$metaKey,
-				count( $itemIds )
+				AND post_id IN (" . implode( ',', array_fill( 0, count( $itemIds ), '%d' ) ) . ')
+				ORDER BY post_id ASC, meta_id ASC
+				',
+				...array_merge( [ $metaKey ], array_values( $itemIds ) )
 			),
 			OBJECT_K
 		);
@@ -52,7 +54,7 @@ abstract class SynchronizerForMeta extends Synchronizer {
 		}
 
 		$storedData = array_map( function( $data ) {
-			return maybe_unserialize( $data->meta_value );
+			return SerializedMeta::decodeWithoutObjects( $data->meta_value );
 		}, $storedRawData );
 
 		return $storedData;
@@ -128,8 +130,15 @@ abstract class SynchronizerForMeta extends Synchronizer {
 	}
 
 	protected function synchronizeMeta( $productId, $translationsIds, $metaKey ) {
-		$productsIds = array_merge( [ $productId ], $translationsIds );
-		$storedMeta  = $this->getMeta( $metaKey, $productsIds );
+		return $this->synchronizeStoredMeta(
+			$productId,
+			$translationsIds,
+			$metaKey,
+			$this->getMeta( $metaKey, array_merge( [ $productId ], $translationsIds ) )
+		);
+	}
+
+	protected function synchronizeStoredMeta( $productId, $translationsIds, $metaKey, $storedMeta ) {
 		$productMeta = $storedMeta[ $productId ] ?? null;
 		if ( null === $productMeta ) {
 			return [];
@@ -179,16 +188,15 @@ abstract class SynchronizerForMeta extends Synchronizer {
 
 		sort( $translationsIds, SORT_NUMERIC );
 
-		$this->wpdb->query(
-			$this->wpdb->prepare(
+		$wpdb = $this->wpdb;
+		$wpdb->query(
+			$wpdb->prepare(
 				"
-				DELETE FROM {$this->wpdb->postmeta}
+				DELETE FROM {$wpdb->postmeta}
 				WHERE meta_key = %s
-				AND post_id IN (" . DB::prepareIn( $translationsIds ) . ")
-				LIMIT %d
-				",
-				$metaKey,
-				count( $translationsIds )
+				AND post_id IN (" . implode( ',', array_fill( 0, count( $translationsIds ), '%d' ) ) . ')
+				',
+				...array_merge( [ $metaKey ], $translationsIds )
 			)
 		);
 	}
@@ -210,11 +218,11 @@ abstract class SynchronizerForMeta extends Synchronizer {
 		$productData = $storedData[ $productId ] ?? [];
 
 		$orphanedMetaIds = [];
-		$settingsFactory = wpml_load_core_tm()->settings_factory();
 		foreach ( $translationsIds as $translationId ) {
 			$translationData = $storedData[ $translationId ] ?? [];
+			$modes = CustomFieldPreferences::modes( array_map( 'strval', array_keys( $translationData ) ) );
 			foreach ( $translationData as $metaKey => $metaId ) {
-				if ( WPML_COPY_CUSTOM_FIELD !== $settingsFactory->post_meta_setting( $metaKey )->status() ) {
+				if ( WPML_COPY_CUSTOM_FIELD !== $modes[ $metaKey ] ) {
 					continue;
 				}
 				if ( ! array_key_exists( $metaKey, $productData ) ) {

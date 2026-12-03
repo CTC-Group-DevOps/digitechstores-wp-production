@@ -134,8 +134,7 @@ class Vc_Vendor_NinjaForms {
 			'(nf-form-errors-)(\d+)()',
 			'(form.id\s*=\s*\')(\d+)(\')',
 		];
-        // phpcs:ignore
-		$time = time() . self::$ninja_count . rand( 100, 999 );
+		$time = time() . self::$ninja_count . rand( 100, 999 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rand_rand
 		foreach ( $patterns as $pattern ) {
 			$output = preg_replace( '/' . $pattern . '/', '${1}' . $time . '${3}', $output );
 		}

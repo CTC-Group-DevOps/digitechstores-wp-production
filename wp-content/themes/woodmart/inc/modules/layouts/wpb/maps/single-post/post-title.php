@@ -105,7 +105,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_post_title' ) ) {
 						'div'  => 'div',
 						'span' => 'span',
 					),
-					'std'        => 'h1',
+					'settings'   => array( 'default' => 'h1' ),
 				),
 
 				array(

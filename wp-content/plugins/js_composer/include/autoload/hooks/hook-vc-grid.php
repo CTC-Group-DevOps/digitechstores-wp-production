@@ -100,9 +100,9 @@ class Vc_Hooks_Vc_Grid {
 		$pattern = $this->getShortcodeRegexForId();
 		$content = stripslashes( $post->post_content );
 		preg_match_all( "/$pattern/", $content, $found ); // fetch only needed shortcodes.
-		if ( is_array( $found ) && ! empty( $found[0] ) ) {
+		if ( ! empty( $found[0] ) ) {
 			$to_save = [];
-			if ( isset( $found[1] ) && is_array( $found[1] ) ) {
+			if ( isset( $found[1] ) ) {
 				foreach ( $found[1] as $key => $parse_able ) {
 					if ( empty( $parse_able ) || '[' !== $parse_able ) {
 						$id_pattern = '/' . $this->grid_id_unique_name . '\:([\w\-_]+)/';
@@ -155,7 +155,6 @@ class Vc_Hooks_Vc_Grid {
 				// WPBakeryShortcode_Vc_Basic_Grid $vc_grid.
 				$vc_grid = $shortcode_fishbone->shortcodeClass();
 				if ( method_exists( $vc_grid, 'isObjectPageable' ) && $vc_grid->isObjectPageable() && method_exists( $vc_grid, 'renderAjax' ) ) {
-					// @codingStandardsIgnoreLine
 					$render_ajax_response = apply_filters( 'vc_get_vc_grid_data_response', $vc_grid->renderAjax( vc_request_param( 'data' ), $tag, $vc_grid ) );
                     // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					wp_die( $render_ajax_response );

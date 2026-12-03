@@ -42,6 +42,10 @@ $params = [
 			'max' => 20,
 		],
 		'edit_field_class' => 'vc_col-xs-6',
+		'dependency' => [
+			'element' => 'type',
+			'value'   => 'user',
+		],
 	],
 	[
 		'type' => 'dropdown',
@@ -54,6 +58,10 @@ $params = [
 		'description' => esc_html__( 'Select photo display order.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
 		'wpb_param_section_end' => true,
+		'dependency' => [
+			'element' => 'type',
+			'value'   => 'user',
+		],
 	],
 	[
 		'type' => 'textfield',

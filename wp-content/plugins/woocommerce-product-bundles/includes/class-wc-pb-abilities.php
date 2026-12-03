@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Registers Product Bundles abilities.
  *
  * @class    WC_PB_Abilities
- * @version  8.5.16
+ * @version  8.7.1
  */
 class WC_PB_Abilities {
 
@@ -26,10 +26,8 @@ class WC_PB_Abilities {
 	 * @return void
 	 */
 	public static function init() {
-		if ( interface_exists( '\\Automattic\\WooCommerce\\Abilities\\AbilityDefinition' ) ) {
-			self::load_ability_definition_classes();
-			add_filter( 'woocommerce_ability_definition_classes', array( __CLASS__, 'add_ability_definition_classes' ) );
-		}
+		self::load_ability_definition_classes();
+		add_filter( 'woocommerce_ability_definition_classes', array( __CLASS__, 'add_ability_definition_classes' ) );
 	}
 
 	/**

@@ -216,6 +216,7 @@
       -ms-flex: 0 0 auto;
       flex: 0 0 auto;
       margin-top: 0;
+      margin-bottom: 0;
       margin-left: 0;
       //.vc_non_responsive must be exactly same as @media below
       .vc_non_responsive &,
@@ -298,6 +299,8 @@
           border-bottom-width: 0;
         }
         &::after {
+          // Stranded mid-card when tabs outgrow the body; .vc_tta-panels rounds it.
+          display: none;
           right: auto;
           top: auto;
           border-top-left-radius: 0;
@@ -348,6 +351,7 @@
       -ms-flex: 0 0 auto;
       flex: 0 0 auto;
       margin-top: 0;
+      margin-bottom: 0;
       margin-right: 0;
       //.vc_non_responsive must be exactly same as @media below
       .vc_non_responsive &,
@@ -430,6 +434,8 @@
           border-bottom-width: 0;
         }
         &::after {
+          // Stranded mid-card when tabs outgrow the body; .vc_tta-panels rounds it.
+          display: none;
           left: auto;
           top: auto;
           border-top-right-radius: 0;

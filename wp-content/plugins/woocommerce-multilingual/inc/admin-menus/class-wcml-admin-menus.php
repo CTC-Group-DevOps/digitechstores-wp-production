@@ -6,6 +6,7 @@ use WCML\AdminNotices\WizardNotice;
 use WCML\StandAlone\UI\AdminMenu;
 use WCML\Utilities\AdminPages;
 use WCML\Utilities\AdminUrl;
+use WCML\Utilities\WcAdminPages;
 use WPML\FP\Fns;
 use WPML\FP\Str;
 
@@ -40,6 +41,8 @@ class WCML_Admin_Menus {
 
 		add_action( 'admin_menu', [ __CLASS__, 'register_menus' ], 80 );
 
+		add_filter( 'wpml_settings_search_index', [ __CLASS__, 'openMultiCurrencySectionToOperators' ], 20 );
+
 		if ( AdminPages::isWcmlSettings() ) {
 			add_action( 'admin_body_class', Str::concat( Fns::__, ' ' . self::SLUG . '-' . AdminPages::getTabToDisplay() ) );
 		}
@@ -72,13 +75,15 @@ class WCML_Admin_Menus {
 		$is_attributes_page       = apply_filters( 'wcml_is_attributes_page', 'product_attributes' === $get_page );
 		$is_order_create_or_edit  = \WCML\Orders\Helper::isOrderCreateAdminScreen() || \WCML\Orders\Helper::isOrderEditAdminScreen();
 		$is_coupon_create_or_edit = \WCML\Coupons\Helper::isCouponCreateAdminScreen() || \WCML\Coupons\Helper::isCouponEditAdminScreen();
+		$is_payment_settings      = WcAdminPages::isPaymentSettings();
 
 		return is_admin() && (
 				$is_page_wpml_wcml ||
 				$is_order_create_or_edit ||
 				$is_coupon_create_or_edit ||
 				$is_shipping_zones ||
-				$is_attributes_page
+				$is_attributes_page ||
+				$is_payment_settings
 			);
 	}
 
@@ -118,6 +123,32 @@ class WCML_Admin_Menus {
 				return;
 			}
 		}
+	}
+
+	public static function openMultiCurrencySectionToOperators( $index ) {
+		if ( ! is_array( $index ) ) {
+			return $index;
+		}
+
+		foreach ( $index as $key => $row ) {
+			if ( is_array( $row ) && self::isMultiCurrencySection( $row ) ) {
+				$index[ $key ]['standalone_capability'] = 'wpml_operate_woocommerce_multilingual';
+			}
+		}
+
+		return $index;
+	}
+
+	private static function isMultiCurrencySection( array $row ): bool {
+		if ( ! isset( $row['href'] ) || ! is_string( $row['href'] ) ) {
+			return false;
+		}
+
+		$args = [];
+		parse_str( (string) wp_parse_url( $row['href'], PHP_URL_QUERY ), $args );
+
+		return AdminPages::BONDED_SETTINGS_PAGE === ( $args['page'] ?? '' )
+			&& AdminPages::TAB_MULTICURRENCY === ( $args['section'] ?? '' );
 	}
 
 	public static function register_menus() {

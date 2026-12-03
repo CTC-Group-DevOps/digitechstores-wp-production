@@ -663,6 +663,8 @@ class Dashboard extends Singleton {
 	public function print_header( $views = false ) {
 		$this->print_template( 'header' );
 
+		do_action( 'xts_dashboard_after_header' );
+
 		return $views;
 	}
 
@@ -683,6 +685,20 @@ class Dashboard extends Singleton {
 	}
 
 	/**
+	 * Whether the current admin page shows the theme dashboard header.
+	 *
+	 * @return bool
+	 */
+	public function is_theme_page() {
+		global $hook_suffix;
+
+		$current_page      = isset( $_GET['page'] ) ? wp_unslash( $_GET['page'] ) : ''; // phpcs:ignore
+		$current_post_type = isset( $_GET['post_type'] ) ? wp_unslash( $_GET['post_type'] ) : ''; // phpcs:ignore
+
+		return in_array( $current_page, $this->get_allowed_pages(), true ) || ( ( 'edit.php' === $hook_suffix || 'edit-tags.php' === $hook_suffix ) && in_array( $current_post_type, $this->get_allowed_post_types(), true ) );
+	}
+
+	/**
 	 * Add custom class to body.
 	 *
 	 * @param string $classes Body classes.
@@ -690,14 +706,12 @@ class Dashboard extends Singleton {
 	 * @return string
 	 */
 	public function admin_body_classes( $classes ) {
-		global $hook_suffix, $post;
+		global $post;
 
-		$current_page      = isset( $_GET['page'] ) ? wp_unslash( $_GET['page'] ) : ''; // phpcs:ignore
-		$current_post_type = isset( $_GET['post_type'] ) ? wp_unslash( $_GET['post_type'] ) : ''; // phpcs:ignore
-		$builder           = 'native' === woodmart_get_opt( 'current_builder' ) ? 'gutenberg' : woodmart_get_current_page_builder();
-		$classes          .= ' xts-builder-' . $builder;
+		$builder  = 'native' === woodmart_get_opt( 'current_builder' ) ? 'gutenberg' : woodmart_get_current_page_builder();
+		$classes .= ' xts-builder-' . $builder;
 
-		if ( in_array( $current_page, $this->get_allowed_pages(), true ) || ( ( 'edit.php' === $hook_suffix || 'edit-tags.php' === $hook_suffix ) && in_array( $current_post_type, $this->get_allowed_post_types(), true ) ) ) {
+		if ( $this->is_theme_page() ) {
 			$classes = wd_add_cssclass( 'xts-pages', $classes );
 		}
 

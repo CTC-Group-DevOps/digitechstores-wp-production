@@ -6,7 +6,7 @@
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
  *
- * @deprecated
+ * @deprecated 4.5
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

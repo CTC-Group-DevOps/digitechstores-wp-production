@@ -1,5 +1,6 @@
 <?php
 
+use WCML\AdminNotices\DefaultCurrencyChanged;
 use WCML\MultiCurrency\Settings;
 use WCML\Multicurrency\UI\Hooks;
 use WCML\Utilities\AdminNotices;
@@ -285,6 +286,7 @@ class WCML_Multi_Currency_Configuration {
 		if ( $data['lang'] === wcml_user_store_get( WCML_Multi_Currency::CURRENCY_LANGUAGE_STORAGE_KEY ) && $data['code'] !== 'location' ) {
 
 			wcml_user_store_set( WCML_Multi_Currency::CURRENCY_STORAGE_KEY, $data['code'] );
+			\WCML\MultiCurrency\SessionChoiceGuard::markChanged();
 		}
 
 		self::$woocommerce_wpml->settings['default_currencies'][ $data['lang'] ] = $data['code'];
@@ -300,27 +302,34 @@ class WCML_Multi_Currency_Configuration {
 			$settings                                      = self::$woocommerce_wpml->multi_currency->delete_currency_by_code( $current_currency, $settings, false );
 		}
 
-		$notice_id = 'wcml-default-currency-changed';
-		$text      = sprintf(
+		$notices = AdminNotices::get();
+		$notices->remove_notice( self::NOTICES_GROUP, DefaultCurrencyChanged::NOTICE_ID );
+
+		$notice = self::create_default_currency_changed_notice( $notices );
+		$notice->reset_dismiss();
+		$notices->add_notice( $notice );
+		update_option( DefaultCurrencyChanged::PENDING_OPTION, 1 );
+
+		return $settings;
+	}
+
+	public static function create_default_currency_changed_notice( $notices ) {
+		$text = sprintf(
 			/* translators: %1$s and %2$s are opening and closing HTML link tags */
 			__(
 				'The default currency was changed. In order to show accurate prices in all currencies, you need to update the exchange rates under the %1$sMulti-currency%2$s configuration.',
 				'woocommerce-multilingual'
 			),
-			'<a href="' . AdminUrl::getMultiCurrencyTab() . '">',
+			'<a href="' . esc_url( AdminUrl::getMultiCurrencyDestination() ) . '">',
 			'</a>'
 		);
 
-		$notices = AdminNotices::get();
-		$notices->remove_notice( self::NOTICES_GROUP, $notice_id );
-
-		$notice = $notices->create_notice( $notice_id, $text, self::NOTICES_GROUP );
+		$notice = $notices->create_notice( DefaultCurrencyChanged::NOTICE_ID, $text, self::NOTICES_GROUP );
 		$notice->set_css_class_types( 'notice-warning' );
 		$notice->set_dismissible( true );
-		$notice->reset_dismiss();
-		$notices->add_notice( $notice );
+		$notice->add_capability_check( [ DefaultCurrencyChanged::CAPABILITY ] );
 
-		return $settings;
+		return $notice;
 	}
 
 	public static function set_prices_config() {

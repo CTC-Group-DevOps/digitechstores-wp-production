@@ -38,7 +38,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_slider' ) ) {
 						esc_html__( 'As child', 'woodmart' )  => 'child',
 						esc_html__( 'Equal group', 'woodmart' )  => 'group',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -46,7 +46,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_slider' ) ) {
 					'heading'          => esc_html__( 'ID', 'woodmart' ),
 					'param_name'       => 'sync_parent_id',
 					'hint'             => esc_html__( 'Copy this ID and paste it into the "ID" field of the child carousel.', 'woodmart' ),
-					'std'              => 'wd_' . uniqid(),
+					'settings'         => array( 'default' => 'wd_' . uniqid() ),
 					'save_always'      => true,
 					'wd_dependency'    => array(
 						'element' => 'carousel_sync',
@@ -70,7 +70,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_slider' ) ) {
 					'heading'          => esc_html__( 'ID', 'woodmart' ),
 					'param_name'       => 'sync_group_id',
 					'hint'             => esc_html__( 'All carousels with the same ID will be synchronized. Use different IDs for different groups.', 'woodmart' ),
-					'std'              => 'group-1',
+					'settings'         => array( 'default' => 'group-1' ),
 					'value'            => 'group-1',
 					'save_always'      => true,
 					'wd_dependency'    => array(

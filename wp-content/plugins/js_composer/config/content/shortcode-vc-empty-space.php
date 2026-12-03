@@ -14,8 +14,8 @@ $params = [
 		'type' => 'number',
 		'heading' => esc_html__( 'Height', 'js_composer' ),
 		'param_name' => 'height',
-		'std' => '32',
 		'settings' => [
+			'default' => '32',
 			'min' => 0,
 			'units' => vc_get_shared( 'css-units' ),
 		],
@@ -23,6 +23,7 @@ $params = [
 		'description' => esc_html__( 'Enter empty space height (Note: CSS measurement units allowed).', 'js_composer' ),
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Empty space', 'js_composer' ),

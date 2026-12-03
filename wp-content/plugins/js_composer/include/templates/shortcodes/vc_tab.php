@@ -5,6 +5,8 @@
  * This template can be overridden by copying it to yourtheme/vc_templates/vc_tab.php.
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
+ *
+ * @deprecated 4.6
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

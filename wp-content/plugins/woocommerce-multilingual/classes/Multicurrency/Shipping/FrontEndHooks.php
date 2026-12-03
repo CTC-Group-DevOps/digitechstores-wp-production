@@ -58,7 +58,7 @@ class FrontEndHooks implements IWPML_Action, IStandAloneAction {
 	private function adjustCurrencyOnWidgetChange( $currencyCode ) {
 		$postData = wpml_collect( $_POST );
 		$currencyCodeInRequest = $postData->get( 'currency' );
-		if ( 'wcml_switch_currency' === $postData->get( 'action' )
+		if ( \WCML_Multi_Currency::SWITCH_CURRENCY_ACTION === $postData->get( 'action' )
 		     && $currencyCodeInRequest
 		     && $this->validateCurrencyCode( $currencyCodeInRequest ) ) {
 			return $currencyCodeInRequest;

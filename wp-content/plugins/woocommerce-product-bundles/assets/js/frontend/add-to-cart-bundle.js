@@ -1315,6 +1315,43 @@ jQuery.fn.wc_get_bundle_script = function () {
 					}
 				)
 
+				.on(
+					'found_variation reset_data',
+					function ( event, variation ) {
+						// Like WC core, but the item's attributes table is outside its `.product` wrapper.
+						var $attributes = bundle.$bundle_form
+								.closest( '.product' )
+								.find(
+									'.bundled_product_attributes_title[data-bundled_item_id="' +
+										bundled_item.bundled_item_id +
+										'"]'
+								)
+								.next( 'table' ),
+							$weight = $attributes.find(
+								'.woocommerce-product-attributes-item--weight .woocommerce-product-attributes-item__value'
+							),
+							$dimensions = $attributes.find(
+								'.woocommerce-product-attributes-item--dimensions .woocommerce-product-attributes-item__value'
+							);
+
+						if ( variation && variation.weight ) {
+							$weight.wc_set_content( variation.weight_html );
+						} else {
+							$weight.wc_reset_content();
+						}
+
+						if ( variation && variation.dimensions ) {
+							$dimensions.wc_set_content(
+								$(
+									$.parseHTML( variation.dimensions_html )
+								).text()
+							);
+						} else {
+							$dimensions.wc_reset_content();
+						}
+					}
+				)
+
 				.on( 'found_variation', function ( event, variation ) {
 					bundled_item.set_variation_id( variation.variation_id );
 
@@ -3553,6 +3590,25 @@ jQuery.fn.wc_get_bundle_script = function () {
 					zoom_enabled: 'yes' === wc_bundle_params.zoom_enabled,
 					flexslider_enabled: false,
 				} );
+
+				var gallery =
+					this.$bundled_item_image.data( 'product_gallery' );
+
+				if ( gallery && gallery.photoswipe_enabled ) {
+					this.$bundled_item_image
+						.find( 'a.image.zoom' )
+						.attr( {
+							role: 'button',
+							'aria-haspopup': 'dialog',
+							'aria-controls': 'photoswipe-fullscreen-dialog',
+						} )
+						.on( 'keydown', function ( event ) {
+							if ( event.key === ' ' ) {
+								event.preventDefault();
+								$( this ).trigger( 'click' );
+							}
+						} );
+				}
 			} else {
 				window.console.warn(
 					"Failed to initialize PhotoSwipe for bundled item images. Your theme declares PhotoSwipe support, but function '$.fn.wc_product_gallery' is undefined."

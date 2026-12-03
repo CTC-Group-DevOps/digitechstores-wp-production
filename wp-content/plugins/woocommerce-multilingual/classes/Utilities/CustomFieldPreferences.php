@@ -8,6 +8,8 @@ class CustomFieldPreferences {
 
 	const ELEMENT_TYPE = 'post';
 
+	private static $overrides = [];
+
 	public static function modes( array $metaKeys ): array {
 		$modes   = PreferenceResolver::modes( self::ELEMENT_TYPE, $metaKeys );
 		$unknown = array_keys( $modes, null, true );
@@ -17,7 +19,17 @@ class CustomFieldPreferences {
 			$modes[ $metaKey ] = (int) ( $byRule[ $metaKey ] ?? WPML_IGNORE_CUSTOM_FIELD );
 		}
 
-		return $modes;
+		return array_replace( $modes, array_intersect_key( self::$overrides, $modes ) );
+	}
+
+	public static function withModes( array $modes, callable $callback ) {
+		$previous        = self::$overrides;
+		self::$overrides = array_replace( $previous, $modes );
+		try {
+			return $callback();
+		} finally {
+			self::$overrides = $previous;
+		}
 	}
 
 	public static function mode( string $metaKey ): int {

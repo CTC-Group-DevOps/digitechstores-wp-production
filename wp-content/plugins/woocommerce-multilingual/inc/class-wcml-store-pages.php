@@ -2,11 +2,15 @@
 
 use WPML\Convert\Ids;
 use WPML\FP\Obj;
+use WPML\LanguageSwitcher\PreservedArguments;
 
 class WCML_Store_Pages {
 	const PRIORITY_SWITCH_PAGES_LANGUAGE_PRE  = 9;
 	const PRIORITY_INSTALL_PAGES_ACTION_POST  = 11;
 	const PRIORITY_RESTORE_TEMPLATE_AFTER_WOO = 2;
+
+	const NONCE_ACTION_CREATE_PAGES = 'create_pages';
+	const NONCE_FIELD               = 'wcml_nonce';
 
 	const SPECIAL_CHAR_EOT = '';
 
@@ -16,6 +20,9 @@ class WCML_Store_Pages {
 	private $front_page_id;
 	private $shop_page_id;
 	private $shop_page;
+
+	private $restored_page_id = 0;
+	private $restored_page_status = 'publish';
 
 	public function __construct( woocommerce_wpml $woocommerce_wpml, SitePress $sitepress ) {
 
@@ -42,6 +49,8 @@ class WCML_Store_Pages {
 		if ( $is_admin ) {
 			add_action( 'icl_post_languages_options_before', [ $this, 'show_translate_shop_pages_notice' ] );
 		}
+
+		add_filter( 'wpml_post_language_panel_data', [ $this, 'add_translate_shop_pages_notice' ], 10, 2 );
 
 		$getData              = wpml_collect( $_GET );
 		$isTranslationPreview = $getData->get( 'preview' ) && $getData->get( 'jobId' );
@@ -70,8 +79,8 @@ class WCML_Store_Pages {
 			add_filter( 'icl_ls_languages', [ $this, 'translate_ls_shop_url' ] );
 		}
 
-		$nonce = filter_input( INPUT_POST, 'wcml_nonce', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
-		if ( isset( $_POST['create_pages'] ) && wp_verify_nonce( $nonce, 'create_pages' ) ) {
+		$nonce = filter_input( INPUT_POST, self::NONCE_FIELD, FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+		if ( isset( $_POST['create_pages'] ) && wp_verify_nonce( $nonce, self::NONCE_ACTION_CREATE_PAGES ) ) {
 			$this->create_missing_store_pages_with_redirect();
 		}
 
@@ -128,7 +137,7 @@ class WCML_Store_Pages {
                     WHERE post_type='page' 
                         AND post_content LIKE %s 
                         AND icl.element_type = 'post_page' 
-                        AND icl.language_code = %s LIMIT 1;
+                        AND icl.language_code = %s ORDER BY p.post_status = 'trash' LIMIT 1;
                     ",
 						"%{$page[ 'content' ]}%",
 						$this->sitepress->get_default_language()
@@ -141,14 +150,22 @@ class WCML_Store_Pages {
                     SELECT ID FROM ' . $wpdb->posts . " as p 
                     LEFT JOIN {$wpdb->prefix}icl_translations AS icl ON icl.element_id = p.id 
                     WHERE post_type='page' 
-                        AND post_name = %s 
+                        AND post_name IN ( %s, %s ) 
                         AND icl.element_type = 'post_page' 
-                        AND icl.language_code = %s LIMIT 1;
+                        AND icl.language_code = %s ORDER BY p.post_status = 'trash' LIMIT 1;
                     ",
 						$page['name'],
+						$this->can_restore_store_page( $key ) ? $page['name'] . '__trashed' : $page['name'],
 						$this->sitepress->get_default_language()
 					)
 				);
+			}
+
+			if ( $page_found && 'trash' === get_post_status( $page_found ) && $this->can_restore_store_page( $key ) ) {
+				$post_status = ! empty( $page['post_status'] ) ? $page['post_status'] : 'publish';
+				if ( $this->untrash_page( (int) $page_found, $post_status ) ) {
+					update_option( 'woocommerce_' . $key . '_page_id', $page_found );
+				}
 			}
 
 			if ( ! $page_found ) {
@@ -173,6 +190,55 @@ class WCML_Store_Pages {
 		return $pages;
 	}
 
+	private function can_restore_store_page( string $key ): bool {
+		$option_id = (int) get_option( 'woocommerce_' . $key . '_page_id' );
+		if ( $option_id && ! in_array( get_post_status( $option_id ), [ false, 'pending', 'trash', 'future', 'auto-draft' ], true ) ) {
+			return false;
+		}
+
+		return ! doing_action( 'init' ) || 'review_order' === $key;
+	}
+
+	private function untrash_page( int $page_id, string $post_status ): bool {
+		$this->restored_page_id     = $page_id;
+		$this->restored_page_status = $post_status;
+		add_filter( 'wp_untrash_post_status', [ $this, 'restored_page_status' ], 10, 2 );
+
+		try {
+			$untrashed = (bool) wp_untrash_post( $page_id );
+			if ( $untrashed ) {
+				$this->restore_trashed_translations( $page_id );
+			}
+		} finally {
+			remove_filter( 'wp_untrash_post_status', [ $this, 'restored_page_status' ], 10 );
+		}
+
+		return $untrashed;
+	}
+
+	private function restore_trashed_translations( int $page_id ): void {
+		$trid = $this->sitepress->get_element_trid( $page_id, 'post_page' );
+		if ( ! $trid ) {
+			return;
+		}
+
+		foreach ( $this->sitepress->get_element_translations( $trid, 'post_page', true, true ) as $translation ) {
+			if ( (int) $translation->element_id !== $page_id && 'trash' === get_post_status( $translation->element_id ) ) {
+				wp_untrash_post( $translation->element_id );
+			}
+		}
+	}
+
+	public function restored_page_status( $new_status, $post_id ) {
+		if ( $post_id === $this->restored_page_id ) {
+			return $this->restored_page_status;
+		}
+
+		$trashed_status = get_post_meta( $post_id, '_wp_trash_meta_status', true );
+
+		return $trashed_status ?: $new_status;
+	}
+
 	public function add_filter_to_get_shop_translated_page_id() {
 		$slugs = [
 			'shop',
@@ -184,6 +250,10 @@ class WCML_Store_Pages {
 		];
 
 		$prefetchTranslationIds = function() use ( $slugs ) {
+			if ( function_exists( 'wp_prime_option_caches' ) ) {
+				wp_prime_option_caches( array_map( function( $slug ) { return 'woocommerce_' . $slug . '_page_id'; }, $slugs ) );
+			}
+
 			$getOption = function( $slug ) {
 				return get_option( 'woocommerce_' . $slug . '_page_id' );
 			};
@@ -308,16 +378,32 @@ class WCML_Store_Pages {
 		if ( $parameters_copied ) {
 			foreach ( $_GET as $k => $v ) {
 				if ( in_array( $k, $parameters_copied ) ) {
-					$gets_passed[ $k ] = $v;
+					$gets_passed[ $k ] = wp_unslash( $v );
 				}
 			}
 
+			$gets_passed = self::encode_preserved_arguments( $gets_passed );
 			foreach ( $languages as $code => $language ) {
 				$languages[ $code ]['url'] = add_query_arg( $gets_passed, $language['url'] );
 			}
 		}
 
 		return $languages;
+	}
+
+	private static function encode_preserved_arguments( array $args, $encoder = PreservedArguments::class ) {
+		if ( class_exists( $encoder ) && is_callable( [ $encoder, 'encode' ] ) ) {
+			return call_user_func( [ $encoder, 'encode' ], $args );
+		}
+
+		$encoded = [];
+		foreach ( $args as $key => $value ) {
+			$encoded[ rawurlencode( (string) $key ) ] = is_array( $value )
+				? self::encode_preserved_arguments( $value, $encoder )
+				: rawurlencode( (string) $value );
+		}
+
+		return $encoded;
 	}
 
 	public function create_missing_store_pages_with_redirect() {
@@ -656,50 +742,69 @@ class WCML_Store_Pages {
 	}
 
 	public function show_translate_shop_pages_notice() {
-		if ( empty( $this->woocommerce_wpml->settings['set_up_wizard_run'] ) ) {
+		if ( $this->is_untranslated_store_page( (int) get_the_ID() ) ) {
+			$text = sprintf(
+				/* translators: %1$s and %2$s are opening and closing HTML link tags */
+				__( 'To quickly translate this and other WooCommerce store pages, please run the %1$ssetup wizard%2$s.', 'woocommerce-multilingual' ),
+				'<a href="' . \WCML\Utilities\AdminUrl::getSetup() . '">',
+				'</a>'
+			);
 
-			$is_shop_page = false;
+			echo '<div class="notice notice-error inline">';
+			echo '<p><i class="otgs-ico-warning"></i> ' . wp_kses_post( $text ) . '</p>';
+			echo '</div>';
+		}
+	}
 
-			$pages           = $this->get_wc_pages();
-			$current_page_id = get_the_ID();
-			foreach ( $pages as $page ) {
-				$page_id = wc_get_page_id( $page );
-				if ( $page_id && $page_id === $current_page_id ) {
-					$is_shop_page = true;
-					break;
-				}
-			}
+	public function add_translate_shop_pages_notice( $data, $post_id ) {
+		if ( ! is_array( $data ) || ! $this->is_untranslated_store_page( (int) $post_id ) ) {
+			return $data;
+		}
 
-			if ( $is_shop_page ) {
+		$data['notices']   = isset( $data['notices'] ) && is_array( $data['notices'] ) ? $data['notices'] : [];
+		$data['notices'][] = [
+			'id'      => 'wcml-translate-store-pages',
+			'type'    => 'error',
+			'text'    => __( 'To quickly translate this and other WooCommerce store pages, please run the setup wizard.', 'woocommerce-multilingual' ),
+			'actions' => [
+				[
+					'label' => __( 'Run the setup wizard', 'woocommerce-multilingual' ),
+					'url'   => \WCML\Utilities\AdminUrl::getSetup(),
+				],
+			],
+		];
 
-				$is_translated    = true;
-				$active_languages = array_keys( $this->sitepress->get_active_languages() );
+		return $data;
+	}
 
-				$trid         = $this->sitepress->get_element_trid( $current_page_id, 'post_page' );
-				$translations = $this->sitepress->get_element_translations( $trid, $current_page_id, true, true, true );
+	private function is_untranslated_store_page( $page_id ) {
+		if ( ! $page_id || ! empty( $this->woocommerce_wpml->settings['set_up_wizard_run'] ) ) {
+			return false;
+		}
 
-				foreach ( $active_languages as $language ) {
-					if ( ! isset( $translations[ $language ] ) ) {
-						$is_translated = false;
-						break;
-					}
-				}
-
-				if ( ! $is_translated ) {
-					$text = sprintf(
-						/* translators: %1$s and %2$s are opening and closing HTML link tags */
-						__( 'To quickly translate this and other WooCommerce store pages, please run the %1$ssetup wizard%2$s.', 'woocommerce-multilingual' ),
-						'<a href="' . \WCML\Utilities\AdminUrl::getSetup() . '">',
-						'</a>'
-					);
-
-					echo '<div class="notice notice-error inline">';
-					echo '<p><i class="otgs-ico-warning"></i> ' . $text . '</p>';
-					echo '</div>';
-				}
+		$is_shop_page = false;
+		foreach ( $this->get_wc_pages() as $page ) {
+			$store_page_id = wc_get_page_id( $page );
+			if ( $store_page_id && (int) $store_page_id === $page_id ) {
+				$is_shop_page = true;
+				break;
 			}
 		}
 
+		if ( ! $is_shop_page ) {
+			return false;
+		}
+
+		$trid         = $this->sitepress->get_element_trid( $page_id, 'post_page' );
+		$translations = $this->sitepress->get_element_translations( $trid, $page_id, true, true, true );
+
+		foreach ( array_keys( $this->sitepress->get_active_languages() ) as $language ) {
+			if ( ! isset( $translations[ $language ] ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public function filter_shop_archive_link( $link, $post_type ) {

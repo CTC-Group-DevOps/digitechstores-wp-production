@@ -147,7 +147,14 @@ class WCML_Dynamic_Pricing implements \IWPML_Action {
 	public function hide_language_switcher_for_settings_page() {
 		if ( 'wc_dynamic_pricing' === filter_input( INPUT_GET, 'page' ) ) {
 			remove_action( 'wp_before_admin_bar_render', [ $this->sitepress, 'admin_language_switcher' ] );
+			add_action( 'admin_init', [ $this, 'list_terms_in_all_languages' ] );
 		}
+	}
+
+	public function list_terms_in_all_languages() {
+		remove_filter( 'get_terms_args', [ $this->sitepress, 'get_terms_args_filter' ], 10 );
+		remove_filter( 'get_term', [ $this->sitepress, 'get_term_adjust_id' ], 1 );
+		remove_filter( 'terms_clauses', [ $this->sitepress, 'terms_clauses' ], 10 );
 	}
 
 }

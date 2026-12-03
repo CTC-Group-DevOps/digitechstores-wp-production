@@ -40,14 +40,18 @@ $list['vc_gitem_col'] = [
 				esc_html__( '1/1 - 12 columns', 'js_composer' ) => '1/1',
 			],
 			'description' => esc_html__( 'Select column width.', 'js_composer' ),
-			'std' => '1/1',
+			'settings' => [
+				'default' => '1/1',
+			],
 		],
 		[
 			'type' => 'toggle',
 			'heading' => esc_html__( 'Use featured image on background', 'js_composer' ),
 			'param_name' => 'featured_image',
 			'value' => [ 'yes' ],
-			'std' => '',
+			'settings' => [
+				'default' => '',
+			],
 			'description' => esc_html__( 'Note: Featured image overwrites background image and color from "Design Options".', 'js_composer' ),
 		],
 		[
@@ -72,3 +76,4 @@ $list['vc_gitem_col'] = [
 	'post_type' => Vc_Grid_Item_Editor::postType(),
 	'sections' => vc_config()->get_advanced_sections(),
 ];
+$list['vc_gitem_col']['params'] = vc_config()->attach_deprecated_default( $list['vc_gitem_col']['params'] );

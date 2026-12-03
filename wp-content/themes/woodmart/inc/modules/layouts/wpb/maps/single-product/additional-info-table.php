@@ -65,10 +65,10 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_additional_info_tabl
 				),
 
 				array(
-					'type'       => 'textfield',
-					'heading'    => esc_html__( 'Element title', 'woodmart' ),
-					'param_name' => 'title',
-					'holder'     => 'div',
+					'type'        => 'textfield',
+					'heading'     => esc_html__( 'Element title', 'woodmart' ),
+					'param_name'  => 'title',
+					'admin_label' => true,
 				),
 
 				array(
@@ -100,7 +100,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_additional_info_tabl
 						esc_html__( 'With icon', 'woodmart' ) => 'icon',
 						esc_html__( 'With image', 'woodmart' ) => 'image',
 					),
-					'std'              => 'without',
+					'settings'         => array( 'default' => 'without' ),
 					'edit_field_class' => 'vc_col-sm-12 vc_column',
 				),
 				array(
@@ -369,7 +369,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_additional_info_tabl
 						esc_html__( 'Justify', 'woodmart' ) => 'list',
 						esc_html__( 'Inline', 'woodmart' ) => 'inline',
 					),
-					'std'              => 'list',
+					'settings'         => array( 'default' => 'list' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
@@ -383,7 +383,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_additional_info_tabl
 						esc_html__( 'Default', 'woodmart' )  => 'default',
 						esc_html__( 'Bordered', 'woodmart' ) => 'bordered',
 					),
-					'std'              => 'bordered',
+					'settings'         => array( 'default' => 'bordered' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 

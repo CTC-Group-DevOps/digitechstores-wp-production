@@ -45,7 +45,7 @@ function vc_sorted_list_form_field( $settings, $value ) {
 function vc_sorted_list_parts_list( $init_list ) {
 	$output = '';
 	foreach ( $init_list as $control ) {
-		$output .= sprintf( '<div class="vc_sorted-list-checkbox"><label><input type="checkbox" name="vc_sorted_list_element" value="%s" data-element="%s" data-subcontrol="%s"> <span>%s</span></label></div>', $control[0], $control[0], count( $control ) > 1 ? htmlspecialchars( wp_json_encode( array_slice( $control, 2 ) ) ) : '', htmlspecialchars( $control[1] ) );
+		$output .= sprintf( '<div class="vc_sorted-list-checkbox"><label><input type="checkbox" name="vc_sorted_list_element" value="%s" data-element="%s" data-subcontrol="%s"> <span>%s</span></label></div>', $control[0], $control[0], count( $control ) > 1 ? htmlspecialchars( wp_json_encode( array_slice( $control, 2 ) ), ENT_QUOTES ) : '', htmlspecialchars( $control[1], ENT_QUOTES ) );
 	}
 
 	return $output;

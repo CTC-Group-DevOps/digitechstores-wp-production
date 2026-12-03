@@ -45,7 +45,9 @@ $list['vc_single_image'] = [
 				esc_html__( 'Media library', 'js_composer' ) => 'media_library',
 				esc_html__( 'External link', 'js_composer' ) => 'external_link',
 			],
-			'std' => 'media_library',
+			'settings' => [
+				'default' => 'media_library',
+			],
 			'description' => esc_html__( 'Select image source.', 'js_composer' ),
 		],
 		[
@@ -81,7 +83,9 @@ $list['vc_single_image'] = [
 			'heading' => esc_html__( 'Alignment', 'js_composer' ),
 			'param_name' => 'alignment',
 			'value'       => vc_config()->get_text_align_param_value( [ 'justify' ] ),
-			'std' => '',
+			'settings' => [
+				'default' => '',
+			],
 			'description' => esc_html__( 'Select image alignment.', 'js_composer' ),
 		],
 		[
@@ -96,7 +100,9 @@ $list['vc_single_image'] = [
 			'heading' => esc_html__( 'Border color', 'js_composer' ),
 			'param_name' => 'border_color',
 			'value' => vc_get_shared( 'colors' ),
-			'std' => 'grey',
+			'settings' => [
+				'default' => 'grey',
+			],
 			'dependency' => [
 				'element' => 'style',
 				'value' => [
@@ -119,3 +125,4 @@ $list['vc_single_image'] = [
 	'post_type' => Vc_Grid_Item_Editor::postType(),
 	'sections' => vc_config()->get_advanced_sections(),
 ];
+$list['vc_single_image']['params'] = vc_config()->attach_deprecated_default( $list['vc_single_image']['params'] );

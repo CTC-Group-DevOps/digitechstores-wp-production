@@ -21,7 +21,7 @@ if ( ! class_exists( 'WC_Background_Process', false ) ) {
  * Uses https://github.com/A5hleyRich/wp-background-processing to handle tasks in the background.
  *
  * @class    WC_PB_DB_Sync_Task_Runner
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_DB_Sync_Task_Runner extends WC_Background_Process {
 
@@ -162,6 +162,11 @@ class WC_PB_DB_Sync_Task_Runner extends WC_Background_Process {
 	 */
 	protected function get_batch_key_prefix( $escaped = false ) {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		/**
 		 * Filters the batch query prefix.

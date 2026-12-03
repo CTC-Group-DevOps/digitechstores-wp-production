@@ -157,7 +157,7 @@ class Wpb_Edit_Form_Attributes_Migration extends Wpb_Attributes_Migration_Abstra
 		add_filter( 'vc_edit_form_fields_attributes_vc_cta', [ $this, 'convert_cta_add_icon_dropdown_to_toggle' ] );
 		add_filter( 'vc_edit_form_fields_attributes_vc_cta', [ $this, 'convert_integrated_btn' ] );
 
-		add_filter( 'vc_edit_form_fields_attributes_vc_section', [ $this, 'convert_section_content_placement_to_vertical_content_position' ] );
+		add_filter( 'vc_edit_form_fields_attributes_vc_section', [ $this, 'convert_section_content_placement_to_vertical_content_position' ], 10, 3 );
 
 		add_filter( 'vc_edit_form_fields_attributes_vc_toggle', [ $this, 'convert_vc_toggle_dropdown_color_to_custom' ] );
 	}
@@ -293,13 +293,35 @@ class Wpb_Edit_Form_Attributes_Migration extends Wpb_Attributes_Migration_Abstra
 
 		// since 9.0 image can have a link in image field.
 		if ( isset( $atts['source'] ) && 'media_library' === $atts['source'] && ! empty( $atts['link'] ) ) {
-			$atts['image'] = wp_json_encode([
-				$atts['image'] => [
-					'url' => $atts['link'],
-					'target' => empty( $atts['img_link_target'] ) ? '_self' : $atts['img_link_target'],
-				],
-			]);
+			$atts = $this->process_single_image_legacy_link( $atts );
 		}
+
+		return $atts;
+	}
+
+	/**
+	 * Wrap a legacy bare attachment ID `image` value together with the legacy `link`
+	 * attribute into the new `{id:{url,target,...}}` JSON structure.
+	 *
+	 * @param array $atts
+	 * @return array
+	 * @since 9.0.2
+	 */
+	protected function process_single_image_legacy_link( $atts ) {
+		$image_data = json_decode( (string) ( $atts['image'] ?? '' ), true );
+
+		if ( is_array( $image_data ) && ! empty( $image_data ) ) {
+			return $atts;
+		}
+
+		$atts['image'] = wp_json_encode( [
+			$atts['image'] => [
+				'url'    => $atts['link'],
+				'target' => empty( $atts['img_link_target'] ) ? '_self' : $atts['img_link_target'],
+			],
+		] );
+
+		unset( $atts['link'] );
 
 		return $atts;
 	}
@@ -943,9 +965,26 @@ class Wpb_Edit_Form_Attributes_Migration extends Wpb_Attributes_Migration_Abstra
 		$atts = $this->convert_btn_dropdown_color_to_custom( $atts, $prefix );
 		$atts = $this->convert_btn_default_outline_dropdown_color_to_custom( $atts, $prefix );
 		$atts = $this->convert_btn_default_3d_dropdown_color_to_custom( $atts, $prefix );
+		$atts = $this->convert_btn_outline_custom_style_to_outline( $atts, $prefix );
 		$atts = $this->convert_btn_gradient_style_to_gradient_custom( $atts, $prefix );
 
 		return $atts;
+	}
+
+	/**
+	 * Converts removed outline-custom button style to outline style with custom colors.
+	 *
+	 * @param array  $atts
+	 * @param string $prefix
+	 * @return array
+	 * @since 9.1
+	 */
+	public function convert_btn_outline_custom_style_to_outline( array $atts, string $prefix = '' ): array {
+		if ( ! isset( $atts[ $prefix . 'style' ] ) || 'outline-custom' !== $atts[ $prefix . 'style' ] ) {
+			return $atts;
+		}
+
+		return $this->apply_btn_outline_custom_color( $atts, $atts, $prefix );
 	}
 
 	/**
@@ -1088,8 +1127,9 @@ class Wpb_Edit_Form_Attributes_Migration extends Wpb_Attributes_Migration_Abstra
 	 * @since 9.0
 	 */
 	protected function get_tta_contrast_color( $value ) {
-		$rgb = Vc_Color_Helper::hexToRgb( $value );
-		if ( null === $rgb ) {
+		try {
+			$rgb = Vc_Color_Helper::hexToRgb( $value );
+		} catch ( Exception $e ) {
 			return '#fff';
 		}
 
@@ -1129,11 +1169,15 @@ class Wpb_Edit_Form_Attributes_Migration extends Wpb_Attributes_Migration_Abstra
 	 * `vertical_content_position` param.
 	 *
 	 * @param array $atts
+	 * @param array $settings
+	 * @param array $shortcode_atts Raw saved atts (without defaults).
 	 * @return array
 	 * @since 9.0
 	 */
-	public function convert_section_content_placement_to_vertical_content_position( $atts ) {
-		return $this->migrate_renamed_attribute( $atts, $atts, 'content_placement', 'vertical_content_position', true );
+	public function convert_section_content_placement_to_vertical_content_position( $atts, $settings = [], $shortcode_atts = [] ) {
+		$raw = ! empty( $shortcode_atts ) ? (array) $shortcode_atts : $atts;
+
+		return $this->migrate_renamed_attribute( $atts, $raw, 'content_placement', 'vertical_content_position', true );
 	}
 
 

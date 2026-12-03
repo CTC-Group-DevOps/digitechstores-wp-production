@@ -139,7 +139,7 @@ class Wpb_Acf_Provider {
 	 */
 	public function get_shortcode_params() {
 		$groups = $this->get_field_groups();
-		return array_merge(
+		$params = array_merge(
 			[
 				[
 					'type' => 'dropdown',
@@ -158,7 +158,9 @@ class Wpb_Acf_Provider {
 					'heading' => esc_html__( 'Alignment', 'js_composer' ),
 					'param_name' => 'align',
 					'value' => vc_config()->get_text_align_param_value(),
-					'std' => 'left',
+					'settings' => [
+						'default' => 'left',
+					],
 					'description' => esc_html__( 'Select alignment.', 'js_composer' ),
 				],
 				[
@@ -170,5 +172,7 @@ class Wpb_Acf_Provider {
 			],
 			vc_config()->get_general_advanced_settings()
 		);
+
+		return vc_config()->attach_deprecated_default( $params );
 	}
 }

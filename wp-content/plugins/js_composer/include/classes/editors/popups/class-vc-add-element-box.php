@@ -66,10 +66,8 @@ class Vc_Add_Element_Box {
 				$class_ar[ $n ] .= '_nav';
 				$class_at_out[ $n ] .= '_o';
 			}
-			$class = implode( ' ', $class_ar );
-			$class = $class ? ' ' . $class : '';
-			$class_out = implode( ' ', $class_at_out );
-			$class_out = $class_out ? ' ' . $class_out : '';
+			$class = ' ' . implode( ' ', $class_ar );
+			$class_out = ' ' . implode( ' ', $class_at_out );
 		}
 
 		$data_atts = $this->get_data_container( $params );
@@ -216,7 +214,7 @@ class Vc_Add_Element_Box {
 	/**
 	 * Get categories list from mapping data.
 	 *
-	 * @return array
+	 * @return bool
 	 * @throws \Exception
 	 * @since 4.5
 	 */

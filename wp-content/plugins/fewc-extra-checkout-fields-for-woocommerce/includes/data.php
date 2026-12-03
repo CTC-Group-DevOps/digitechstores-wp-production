@@ -205,7 +205,7 @@ class VIFEWC_DATA {
 								),
 							)
 						];
-						set_transient( 'vifewc_get_section_fields', $tmp );
+						set_transient( 'vifewc_get_section_fields', $tmp, DAY_IN_SECONDS );
 					}
 					$this->default[ $name ] = $tmp;
 				}

@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Product Bundles Tracker.
  *
  * @class    WC_PB_Tracker
- * @version  8.5.16
+ * @version  8.7.0
  */
 class WC_PB_Tracker {
 
@@ -1207,6 +1207,11 @@ class WC_PB_Tracker {
 	 */
 	private static function calculate_order_data() {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$hpos_orders_table = self::$hpos_orders_table;
 
@@ -1498,6 +1503,7 @@ class WC_PB_Tracker {
 	 * @throws Exception If an invalid key is passed.
 	 * @param  string $key  Reusable data key.
 	 * @return mixed
+	 * @phpstan-return ($key is 'product_bundles_count'|'product_bundles_assembled_count'|'product_bundles_virtual_count'|'products_bundle_sells_count' ? int : ($key is 'product_bundles_ids'|'product_bundles_assembled_ids'|'product_bundles_virtual_ids' ? int[] : mixed))
 	 */
 	private static function get_reusable_data( $key = '' ) {
 
@@ -1695,7 +1701,7 @@ class WC_PB_Tracker {
 		}
 
 		if ( WC_PB_Core_Compatibility::is_hpos_enabled() ) {
-			self::$hpos_orders_table = Automattic\WooCommerce\Internal\DataStores\Orders\OrdersTableDataStore::get_orders_table_name();
+			self::$hpos_orders_table = Automattic\WooCommerce\Utilities\OrderUtil::get_table_for_orders();
 		}
 	}
 

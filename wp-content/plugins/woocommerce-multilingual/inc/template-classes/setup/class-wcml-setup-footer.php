@@ -26,7 +26,7 @@ class WCML_Setup_Footer_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return '/setup/footer.twig';
+		return '/setup/footer.php';
 	}
 
 

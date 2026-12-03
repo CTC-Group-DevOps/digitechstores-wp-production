@@ -3,7 +3,7 @@
  * Template for pagination start of Tabbed-Toggles-Accordions elements.
  *
  * @since 8.3
- * @var array  $classes
+ * @var string $classes
  * @var string $style Optional inline style (e.g. CSS variable for custom color).
  */
 

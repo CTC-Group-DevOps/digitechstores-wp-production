@@ -37,7 +37,7 @@ class WPBakeryShortCode_Vc_Grid_Container extends WPBakeryShortCode {
 	 * @since 8.7
 	 *
 	 * @param array $atts
-	 * @param null $content
+	 * @param null|string $content
 	 * @return string
 	 * @throws Exception
 	 */
@@ -268,7 +268,7 @@ class WPBakeryShortCode_Vc_Grid_Container extends WPBakeryShortCode {
 	 * @return mixed
 	 */
 	public function loadTemplate( $atts, $content = null ) {
-		$disable_element = isset( $atts['disable_element'] ) ? $atts['disable_element'] : '';
+		$disable_element = $atts['disable_element'] ?? '';
 		if ( $disable_element && ! vc_is_page_editable() ) {
 			return '';
 		}

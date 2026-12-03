@@ -21,7 +21,8 @@
 
 // VC Variables
 @vc_grey: #f7f7f7;
-@vc_backend_controls_inactive_color: #e6e6e6;
+@vc_backend_controls_inactive_color: #E6E6E7;
+@vc_backend_controls_active_color: #D2D2D3;
 @vc_grey_hover: #F0F0F0;
 @vc_inner_container_bg_color: #FFFFFF;
 @vc_smaller_font: 80%;
@@ -33,9 +34,10 @@
 
 // vc_row
 @vc_row_control_bg: @vc_backend_controls_inactive_color;
+@vc_row_control_bg_hover: @vc_backend_controls_active_color;
 
 // vc_column
-@vc_column_bg: #F5F5F5;
+@vc_column_bg: @vc_backend_controls_inactive_color;
 //vc_call_to_action.less
 @vc_call_to_action_bg: @vc_grey;
 @vc_call_to_action_border: @vc_grey_hover;
@@ -75,13 +77,6 @@
 @vc_container_inner_shortcode_border_bg: @vc_backend_controls_inactive_color;
 @vc_accordion_tab_label_margin_left: 23px;
 @vc_accordion_tab_label_color: #6f777d;
-//vc_teaser_grid.less
-@vc_teaser_grid_w: (100% + @fluidGridGutterWidth);
-@vc_teaser_grid_span2: (100% / @gridColumns * 2 - @fluidGridGutterWidth - 0.15%);
-@vc_teaser_grid_span3: (100% / @gridColumns * 3 - @fluidGridGutterWidth - 0.08%);
-@vc_teaser_grid_span4: (100% / @gridColumns * 4 - @fluidGridGutterWidth - 0.08%);
-@vc_teaser_grid_span6: (100% / @gridColumns * 6 - @fluidGridGutterWidth - 0.05%);
-@vc_teaser_grid_span12: (100% - @fluidGridGutterWidth);
 
 @vc_carousel_arrows_bg: @vc_grey;
 @vc_carousel_arrows_bg_hover: @vc_grey_hover;

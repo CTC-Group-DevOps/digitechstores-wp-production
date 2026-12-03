@@ -58,6 +58,6 @@ class WCML_Setup_Attributes_UI extends WCML_Setup_Step {
 	}
 
 	public function get_template() {
-		return '/setup/attributes.twig';
+		return '/setup/attributes.php';
 	}
 }

@@ -108,7 +108,7 @@ if ( ! function_exists( 'vc_button_group_form_field' ) ) :
 			],
 		];
 		$heading = $settings['heading'] ?? '';
-		$current_value = '' !== $value ? $value : ( $settings['std'] ?? '' );
+		$current_value = '' !== $value ? $value : ( $settings['settings']['default'] ?? '' );
 
 		// If no current value and options exist, default to first option.
 		if ( '' === $current_value && ! empty( $options ) ) {

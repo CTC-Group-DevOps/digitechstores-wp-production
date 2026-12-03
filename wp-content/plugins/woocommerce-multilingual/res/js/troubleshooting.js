@@ -5,6 +5,7 @@ jQuery( function($) {
           syncGallery: 0,
           syncCategories: 0,
           syncStock: 0,
+          fixCopiedFields: 0,
           fixRelationships: 0,
           duplicateTerms: 0,
           syncDeletedMeta: 0
@@ -184,6 +185,38 @@ jQuery( function($) {
             });
         },
 
+        fix_copied_fields: function() {
+            var $selector = '#wcml_fix_copied_fields';
+            jQuery( $selector ).prop('disabled', true);
+            WCML_Troubleshooting.updateCounter( $selector, WCML_Troubleshooting.processed.fixCopiedFields );
+            jQuery.ajax({
+                type : "post",
+                url : ajaxurl,
+                data : {
+                    action: "trbl_copied_fields",
+                    wcml_nonce: jQuery('#trbl_copied_fields_nonce').val()
+                },
+                dataType: 'json',
+                success: function(response) {
+                  if ( ! response.success ) {
+                    WCML_Troubleshooting.setError( $selector );
+                    return;
+                  }
+                  WCML_Troubleshooting.processed.fixCopiedFields += response.data.processed;
+                  WCML_Troubleshooting.updateCounter( $selector, WCML_Troubleshooting.processed.fixCopiedFields );
+                  if ( response.data.complete ) {
+                    WCML_Troubleshooting.processed.fixCopiedFields = 0;
+                    WCML_Troubleshooting.setCounterDone( $selector );
+                  } else {
+                    WCML_Troubleshooting.fix_copied_fields();
+                  }
+                },
+                error: function() {
+                  WCML_Troubleshooting.setError( $selector );
+                }
+            });
+        },
+
         fix_translated_variations_relationships: function() {
             var $selector = '#wcml_fix_relationships';
             jQuery( $selector ).prop('disabled', true);
@@ -349,6 +382,8 @@ jQuery( function($) {
                 WCML_Troubleshooting.sync_product_categories();
            } else if ( jQuery('#wcml_sync_stock').is(':checked') ) {
                 WCML_Troubleshooting.sync_stock();
+           } else if ( jQuery('#wcml_fix_copied_fields').is(':checked') ) {
+                WCML_Troubleshooting.fix_copied_fields();
            } else if ( jQuery('#wcml_fix_relationships').is(':checked') ) {
                 WCML_Troubleshooting.fix_translated_variations_relationships();
            } else if ( jQuery('#wcml_translate_product_type').is(':checked') ) {

@@ -24924,16 +24924,12 @@ button[name=track]:active {
   display: none;
 }
 
-@media (min-width: 730px) {
-  .wd.wd.wd :is(.wp-block-woocommerce-cart-items-block,
-  .wp-block-woocommerce-checkout-fields-block) {
-    padding-inline: 0;
-  }
-  .wd.wd.wd :is(.wp-block-woocommerce-checkout-totals-block,
-  .wp-block-woocommerce-cart-totals-block) {
-    padding-inline: 30px 0;
-  }
+.wd :is(.wc-block-components-sidebar-layout,
+.wp-block-woocommerce-checkout.is-loading,
+.wp-block-woocommerce-cart.is-loading .wp-block-woocommerce-filled-cart-block) {
+  column-gap: 30px;
 }
+
 :is(.wc-block-cart,
 .wc-block-checkout).has-dark-controls {
   --color-white: #000;
@@ -25222,6 +25218,7 @@ input[type=date],
 .wd .wc-block-components-quantity-selector {
   border: none;
   width: auto;
+  min-width: unset;
 }
 .wd .wc-block-components-quantity-selector :is(.wc-block-components-quantity-selector__input,
 .wc-block-components-quantity-selector__button) {
@@ -25394,6 +25391,7 @@ input[type=date],
   text-align: center;
 }
 .wp-block-woocommerce-empty-cart-block .wc-block-cart__empty-cart__title.with-empty-cart-icon:before {
+  display: block;
   height: unset;
   width: unset;
   margin-bottom: 20px;

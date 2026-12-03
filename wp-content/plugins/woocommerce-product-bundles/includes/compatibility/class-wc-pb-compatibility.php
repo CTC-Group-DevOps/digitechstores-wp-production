@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Handles compatibility with other WC extensions.
  *
  * @class    WC_PB_Compatibility
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_Compatibility {
 
@@ -42,13 +42,13 @@ class WC_PB_Compatibility {
 	/**
 	 * Bundle prefix
 	 *
-	 * @var string
+	 * @var string|false
 	 */
 	public static $bundle_prefix = '';
 	/**
 	 * Compatible product
 	 *
-	 * @var string
+	 * @var WC_Product|false|string
 	 */
 	public static $compat_product = '';
 	/**
@@ -596,14 +596,30 @@ class WC_PB_Compatibility {
 	/**
 	 * Tells if an order item is a subscription, provided that Subs is installed.
 	 *
-	 * @param  WC_Order      $order Order.
-	 * @param  WC_Order_Item $item Order.
+	 * @param  WC_Order                           $order Order.
+	 * @param  WC_Order_Item|array<string, mixed> $item Order item, or a legacy order item array.
 	 * @return boolean
 	 */
 	public function is_item_subscription( $order, $item ) {
 
 		if ( ! class_exists( 'WC_Subscriptions_Order' ) ) {
 			return false;
+		}
+
+		/*
+		 * WC_Subscriptions_Order::is_item_subscription() reads anything but a legacy array item as a
+		 * product ID, so an order item object never matches. Pass product items in the array shape.
+		 */
+		if ( $item instanceof WC_Order_Item ) {
+			// Fee, shipping and coupon items have no product, so they are never subscriptions.
+			if ( ! $item instanceof WC_Order_Item_Product ) {
+				return false;
+			}
+
+			$item = array(
+				'product_id'   => $item->get_product_id(),
+				'variation_id' => $item->get_variation_id(),
+			);
 		}
 
 		return WC_Subscriptions_Order::is_item_subscription( $order, $item );

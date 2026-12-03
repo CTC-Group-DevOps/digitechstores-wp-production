@@ -52,7 +52,9 @@ add_filter( 'vc_settings-render-tab-vc-roles', 'vc_settings_render_tab_vc_roles'
  * Save roles settings.
  */
 function vc_roles_settings_save() {
-	if ( check_admin_referer( 'vc_settings-roles-action', 'vc_nonce_field' ) && current_user_can( 'manage_options' ) ) {
+	// Dies via wp_nonce_ays() when the nonce is invalid, so it acts as a guard on its own.
+	check_admin_referer( 'vc_settings-roles-action', 'vc_nonce_field' );
+	if ( current_user_can( 'manage_options' ) ) {
 		require_once vc_path_dir( 'SETTINGS_DIR', 'class-vc-roles.php' );
 		$vc_roles = new Vc_Roles();
 		$data = $vc_roles->save( vc_request_param( 'vc_roles', [] ) );
@@ -77,7 +79,7 @@ if ( 'vc-roles' === vc_get_param( 'page' ) ) {
  * Filter state
  *
  * @param null|bool $state
- * @param WP_Role $role
+ * @param null|WP_Role $role
  *
  * @return bool
  */
@@ -97,7 +99,7 @@ function wpb_unfiltered_html_state( $state, $role ) {
  * Filter access state.
  *
  * @param null|bool $state
- * @param WP_Role $role
+ * @param null|WP_Role $role
  *
  * @return bool
  */
@@ -131,7 +133,7 @@ add_filter( 'vc_role_access_with_frontend_editor_get_state', 'wpb_editor_access'
  * @return bool
  */
 function wpb_custom_html_elements_access( $state, $shortcode ) {
-	if ( in_array( $shortcode, wpb_get_elements_with_custom_html() ) ) {
+	if ( in_array( $shortcode, vc_manager()->vc()->postAdmin()->get_elements_with_custom_html(), true ) ) {
 		$state = vc_user_access()->part( 'unfiltered_html' )->checkStateAny( true, null )->get();
 	}
 

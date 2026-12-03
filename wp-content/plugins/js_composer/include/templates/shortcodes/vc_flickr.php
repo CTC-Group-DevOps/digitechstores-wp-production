@@ -5,6 +5,8 @@
  * This template can be overridden by copying it to yourtheme/vc_templates/vc_flickr.php.
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
+ *
+ * @version 9.1
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -46,7 +48,7 @@ $provider = 'https://www.flickr.com/services/feeds/photos_public.gne';
 $flickr_url = 'https://www.flickr.com/photos/' . esc_attr( $flickr_id );
 if ( 'group' === $type ) {
 	$provider = 'https://www.flickr.com/services/feeds/groups_pool.gne';
-	$flickr_url = 'https://www.flickr.com/groups/' . esc_attr( $flickr_id ) . '/pool';
+	$flickr_url = 'https://www.flickr.com/people/' . esc_attr( $flickr_id ) . '/groups';
 }
 $url = $provider . '?id=' . $flickr_id . '&format=json&nojsoncallback=1';
 $response = wp_safe_remote_get( $url );
@@ -68,14 +70,13 @@ if ( 200 === wp_remote_retrieve_response_code( $response ) ) {
 if ( 'random' === $display ) {
 	shuffle( $items );
 }
-// @codingStandardsIgnoreStarts
 $output = '
 	<div class="' . esc_attr( $css_class ) . '" ' . implode( ' ', $wrapper_attributes ) . '>
 		<div class="wpb_wrapper">
-			' . wpb_widget_title( array(
-		'title' => $title,
-		'extraclass' => 'wpb_flickr_heading',
-	) ) . '<div>' . implode( '', $items ) . '</div><p class="flickr_stream_wrap"><a class="wpb_follow_btn wpb_flickr_stream" href="' . esc_url( $flickr_url ) . '">' . esc_html__( 'View stream on flickr', 'js_composer' ) . '</a></p>
+			' . wpb_widget_title( [
+	'title' => $title,
+	'extraclass' => 'wpb_flickr_heading',
+] ) . '<div>' . implode( '', $items ) . '</div><p class="flickr_stream_wrap"><a class="wpb_follow_btn wpb_flickr_stream" href="' . esc_url( $flickr_url ) . '">' . esc_html__( 'View stream on flickr', 'js_composer' ) . '</a></p>
 		</div>
 	</div>
 ';

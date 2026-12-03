@@ -41,7 +41,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_pricing_tables' ) ) {
 						esc_html__( 'Stretch', 'woodmart' ) => 'stretch',
 						esc_html__( 'Number', 'woodmart' ) => 'number',
 					),
-					'std'              => 'stretch',
+					'settings'         => array( 'default' => 'stretch' ),
 					'edit_field_class' => 'vc_col-sm-12 vc_column',
 				),
 				array(
@@ -314,7 +314,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_pricing_plan' ) ) {
 						'alt'     => WOODMART_ASSETS_IMAGES . '/settings/pricing-table/alt.png',
 					),
 					'wood_tooltip'     => true,
-					'std'              => 'default',
+					'settings'         => array( 'default' => 'default' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column price-plan',
 				),
 				array(

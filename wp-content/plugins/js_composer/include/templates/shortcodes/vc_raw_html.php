@@ -31,8 +31,7 @@ extract( $atts );
  * @var string|null $css
  */
 
-// phpcs:ignore
-$content = rawurldecode( base64_decode( wp_strip_all_tags( $content ) ) );
+$content = rawurldecode( base64_decode( wp_strip_all_tags( $content ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 $content = wpb_js_remove_wpautop( apply_filters( 'vc_raw_html_module_content', $content ) );
 
 // template is also used by 'Raw JS' shortcode which doesn't have Design Options.

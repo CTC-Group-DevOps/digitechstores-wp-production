@@ -3,6 +3,7 @@
  * Class that handles specific [vc_googleplus] shortcode.
  *
  * @see js_composer/include/templates/shortcodes/vc_googleplus.php
+ * @deprecated
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -11,6 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Class WPBakeryShortCode_Vc_GooglePlus
+ *
+ * @deprecated
  */
 class WPBakeryShortCode_Vc_GooglePlus extends WPBakeryShortCode {
 	/**
@@ -22,21 +25,20 @@ class WPBakeryShortCode_Vc_GooglePlus extends WPBakeryShortCode {
 	 * @throws \Exception
 	 */
 	protected function contentInline( $atts, $content = null ) {
-		/**
-		 * Shortcode attributes
-		 *
-		 * @var $atts
-		 * @var $type
-		 * @var $annotation
-		 * @var $widget_width
-		 * @var $css
-		 * @var $css_animation
-		 * Shortcode class
-		 * @var WPBakeryShortCode_Vc_GooglePlus $this
-		 */
 		$type = $annotation = $widget_width = $css = $css_animation = '';
 		$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
 		extract( $atts );
+
+		/**
+		 * Shortcode attributes
+		 *
+		 * @var array $atts
+		 * @var string $type
+		 * @var string $annotation
+		 * @var string $widget_width
+		 * @var string $css
+		 * @var string $css_animation
+		 */
 		if ( strlen( $type ) === 0 ) {
 			$type = 'standard';
 		}
@@ -44,8 +46,8 @@ class WPBakeryShortCode_Vc_GooglePlus extends WPBakeryShortCode {
 			$annotation = 'bubble';
 		}
 
-		$css = isset( $atts['css'] ) ? $atts['css'] : '';
-		$el_class = isset( $atts['el_class'] ) ? $atts['el_class'] : '';
+		$css = $atts['css'] ?? '';
+		$el_class = $atts['el_class'] ?? '';
 
 		$class_to_filter = 'wpb_googleplus vc_social-placeholder wpb_content_element vc_socialtype-' . $type;
 		$class_to_filter .= vc_shortcode_custom_css_class( $css, ' ' ) . $this->getExtraClass( $el_class ) . $this->getCSSAnimation( $css_animation );

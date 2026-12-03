@@ -2,6 +2,7 @@
 
 namespace WCML\Rest;
 
+use WCML\Multicurrency\Analytics\Scope as AnalyticsScope;
 use WPML\FP\Obj;
 use WPML\FP\Str;
 
@@ -10,9 +11,23 @@ class Functions {
 	const STORE_NAMESPACE = 'wc/store/v1';
 
 	public static function isAnalyticsPage() {
-		return is_admin()
-			&& 'wc-admin' === Obj::prop( 'page', $_GET )
-			&& 0 === strpos( sanitize_text_field( wp_unslash( Obj::prop( 'path', $_GET ) ) ), '/analytics/' );
+		$path = self::getWcAdminPath();
+
+		return null !== $path && 0 === strpos( $path, '/analytics/' );
+	}
+
+	public static function isReportPage() {
+		$path = self::getWcAdminPath();
+
+		return null !== $path && in_array( $path, AnalyticsScope::getPaths(), true );
+	}
+
+	private static function getWcAdminPath() {
+		if ( ! is_admin() || 'wc-admin' !== Obj::prop( 'page', $_GET ) ) {
+			return null;
+		}
+
+		return sanitize_text_field( wp_unslash( (string) Obj::prop( 'path', $_GET ) ) );
 	}
 
 	public static function isRestApiRequest() {
@@ -36,6 +51,10 @@ class Functions {
 
 	public static function isRestRequest() {
 		return self::checkEndpoint( '' );
+	}
+
+	public static function isReportDataRequest( $report ) {
+		return self::checkEndpoint( 'wc-analytics/reports/' . $report );
 	}
 
 	public static function getReportExportType( $request ) {

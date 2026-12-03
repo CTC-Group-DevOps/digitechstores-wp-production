@@ -52,7 +52,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_post_categories' ) ) {
 						esc_html__( 'Default', 'woodmart' ) => 'default',
 						esc_html__( 'With background', 'woodmart' ) => 'with-bg',
 					),
-					'std'        => 'default',
+					'settings'   => array( 'default' => 'default' ),
 				),
 
 				array(

@@ -29,14 +29,22 @@ class Factory extends ComponentFactory implements IStandAloneAction {
 				self::getPostTranslations()
 			);
 			$hooks[] = new Emails( getSitePress(), getWooCommerceWpml(), self::getWooCommerce() );
+			$hooks[] = new SendNotification();
+			$hooks[] = new CopyProduct();
+			$hooks[] = new CopyNotes();
+			$hooks[] = new DashboardStatus( self::getWpdb() );
 			$hooks[] = new Templates\MyBookings();
 			$hooks[] = new Calendar();
 			$hooks[] = new Slots();
 			$hooks[] = new TranslationEditor\GroupsAndLabels();
 		}
 
-		if ( defined( 'WC_ACCOMMODATION_BOOKINGS_VERSION' ) && wcml_is_multi_currency_on() ) {
-			$hooks[] = new \WCML_Accommodation_Bookings( getWooCommerceWpml() );
+		if ( defined( 'WC_ACCOMMODATION_BOOKINGS_VERSION' ) ) {
+			$hooks[] = new AccommodationInstallGuard( self::getWpdb(), WC_ACCOMMODATION_BOOKINGS_VERSION );
+
+			if ( wcml_is_multi_currency_on() ) {
+				$hooks[] = new \WCML_Accommodation_Bookings( getWooCommerceWpml() );
+			}
 		}
 
 		return $hooks;

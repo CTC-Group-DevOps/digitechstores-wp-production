@@ -42,8 +42,8 @@ class Calendar implements \IWPML_Action {
 		return $refreshToken;
 	}
 
-	private function isDuplicate( $bookingId ) {
-		return (bool) get_post_meta( $bookingId, \WCML_Bookings::BOOKING_DUPLICATE_OF_META, true );
+	private function isDuplicate( int $bookingId ): bool {
+		return (bool) \WCML_Bookings::getOriginalBookingId( $bookingId );
 	}
 
 	private function getSyncTriggerHooks() {

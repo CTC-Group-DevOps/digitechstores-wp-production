@@ -34,11 +34,11 @@ class WPBakeryShortCode_Vc_Custom_Heading extends WPBakeryShortCode {
 	 *
 	 * @param string $key
 	 *
-	 * @return bool
+	 * @return mixed
 	 * @since 4.4
 	 */
 	protected function getField( $key ) {
-		return isset( $this->fields[ $key ] ) ? $this->fields[ $key ] : false;
+		return $this->fields[ $key ] ?? false;
 	}
 
 	/**
@@ -93,15 +93,38 @@ class WPBakeryShortCode_Vc_Custom_Heading extends WPBakeryShortCode {
 		$google_fonts_data = strlen( $google_fonts ) > 0 ? $google_fonts_obj->_vc_google_fonts_parse_attributes( $google_fonts_field_settings, $google_fonts ) : '';
 
 		return [
-			'text' => isset( $text ) ? $text : '',
+			'text' => $text ?? '',
 			'google_fonts' => $google_fonts,
 			'font_container' => $font_container,
 			'el_class' => $el_class,
-			'css' => isset( $css ) ? $css : '',
+			'css' => $css ?? '',
 			'link' => ( 0 === strpos( $link, '|' ) ) ? false : $link,
 			'font_container_data' => $font_container_data,
 			'google_fonts_data' => $google_fonts_data,
 		];
+	}
+
+	/**
+	 * Build the Google Fonts "family" query value for the selected font style.
+	 *
+	 * A bare "Family:regular,italic" value makes Google load only the 400 weight,
+	 * so the selected weight is requested explicitly.
+	 *
+	 * @param array $values Google fonts param values with font_family and font_style.
+	 *
+	 * @return string
+	 * @since 9.1
+	 */
+	protected function get_google_font_family_query( $values ) {
+		$style_parts = isset( $values['font_style'] ) ? explode( ':', $values['font_style'] ) : [];
+		if ( count( $style_parts ) < 3 || ! ctype_digit( $style_parts[1] ) ) {
+			return $values['font_family'];
+		}
+
+		$family_name = explode( ':', $values['font_family'] )[0];
+		$italic = 'italic' === $style_parts[2] ? 'italic' : '';
+
+		return $family_name . ':' . $style_parts[1] . $italic;
 	}
 
 	/**
@@ -129,9 +152,11 @@ class WPBakeryShortCode_Vc_Custom_Heading extends WPBakeryShortCode {
 		}
 
 		if ( empty( $fonts_data['values']['font_vendor'] ) ) {
+			$family_query = $this->get_google_font_family_query( $fonts_data['values'] );
+			$font_url = 'https://fonts.googleapis.com/css?family=' . $family_query . $subsets;
 			wp_enqueue_style(
-				'vc_google_fonts_' . vc_build_safe_css_class( $fonts_data['values']['font_family'] ),
-				'https://fonts.googleapis.com/css?family=' . $fonts_data['values']['font_family'] . $subsets,
+				'vc_google_fonts_' . vc_build_safe_css_class( $family_query ),
+				esc_url_raw( $font_url ),
 				[],
 				WPB_VC_VERSION
 			);
@@ -202,10 +227,10 @@ class WPBakeryShortCode_Vc_Custom_Heading extends WPBakeryShortCode {
 		/**
 		 * Filter 'VC_SHORTCODE_CUSTOM_CSS_FILTER_TAG' to change vc_custom_heading class
 		 *
-		 * @param string - filter_name
-		 * @param string - element_class
-		 * @param string - shortcode_name
-		 * @param array - shortcode_attributes
+		 * @param string $filter_name VC_SHORTCODE_CUSTOM_CSS_FILTER_TAG.
+		 * @param string $element_class Element class.
+		 * @param string $shortcode_name Shortcode name.
+		 * @param array $shortcode_attributes Shortcode attributes.
 		 *
 		 * @since 4.3
 		 */

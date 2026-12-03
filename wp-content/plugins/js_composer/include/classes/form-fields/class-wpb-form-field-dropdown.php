@@ -44,6 +44,7 @@ class WPB_Form_Field_Dropdown extends WPB_Form_Field_Abstract {
 			'name'              => '',
 			'has_search'        => false,
 			'data_attributes'   => [],
+			'data'              => [],
 			'options'           => [],
 		];
 	}

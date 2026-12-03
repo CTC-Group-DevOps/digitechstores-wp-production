@@ -1,5 +1,6 @@
 <?php
 
+use WCML\StandAlone\NullSitePress;
 use WPML\FP\Fns;
 
 class WCML_WC_Shipping {
@@ -7,17 +8,13 @@ class WCML_WC_Shipping {
 	const STRINGS_CONTEXT = 'admin_texts_woocommerce_shipping';
 	const NAME_SUFFIX     = '_shipping_method_title';
 
-	private $current_language;
+	private const PACKAGE_LANGUAGE_KEY = 'wcml_language';
+	private const PACKAGE_CURRENCY_KEY = 'wcml_currency';
+
 	private $sitepress;
 
 	public function __construct( \WPML\Core\ISitePress $sitepress ) {
 		$this->sitepress = $sitepress;
-
-		$this->current_language = $this->sitepress->get_current_language();
-		if ( $this->current_language == 'all' ) {
-			$this->current_language = $this->sitepress->get_default_language();
-		}
-
 	}
 
 	public function add_hooks() {
@@ -25,6 +22,7 @@ class WCML_WC_Shipping {
 		add_action( 'icl_save_term_translation', [ $this, 'sync_class_costs_for_new_shipping_classes' ], 100, 2 );
 		\WCML\Request\Ajax::listen( 'woocommerce_shipping_zone_methods_save_settings', [ $this, 'update_woocommerce_shipping_settings_for_class_costs_from_ajax' ], 'WooCommerce shipping-zone save: syncs class costs; verifies the WooCommerce nonce and manage_woocommerce itself', 9 );
 
+		add_filter( 'woocommerce_cart_shipping_packages', [ $this, 'addLanguageAndCurrencyToPackages' ] );
 		add_filter( 'woocommerce_package_rates', [ $this, 'translate_shipping_methods_in_package' ] );
 		add_filter( 'pre_update_option_woocommerce_flat_rate_settings', [ $this, 'update_woocommerce_shipping_settings_for_class_costs' ] );
 		add_filter( 'pre_update_option_woocommerce_international_delivery_settings', [ $this, 'update_woocommerce_shipping_settings_for_class_costs' ] );
@@ -124,17 +122,40 @@ class WCML_WC_Shipping {
 
 		foreach ( $available_methods as $key => $method ) {
 			if ( apply_filters( 'wcml_translate_shipping_method_in_package', true, $key, $method ) ) {
-				$available_methods[ $key ]->label = $this->translate_shipping_method_title( $method->label, $key );
+				$available_methods[ $key ]->label = $this->maybeTranslateShippingMethodTitle( $method->label, $key, false, true );
 			}
 		}
 
 		return apply_filters( 'wcml_translated_package_rates', $available_methods );
 	}
 
+	public function addLanguageAndCurrencyToPackages( $packages ) {
+		if ( ! is_array( $packages ) ) {
+			return $packages;
+		}
+
+		$language = $this->getCurrentLanguage();
+		$currency = get_woocommerce_currency();
+
+		foreach ( $packages as &$package ) {
+			if ( is_array( $package ) ) {
+				$package[ self::PACKAGE_LANGUAGE_KEY ] = $language;
+				$package[ self::PACKAGE_CURRENCY_KEY ] = $currency;
+			}
+		}
+
+		return $packages;
+	}
+
 	public function translate_shipping_method_title( $title, $shipping_id, $language = false ) {
 
 		$is_edit_order = did_action( 'admin_init' ) && did_action( 'current_screen' ) && ( \WCML\Orders\Helper::isOrderEditAdminScreen() || \WCML\Orders\Helper::isOrderCreateAdminScreen() );
-		$translate_title = apply_filters( 'wcml_should_translate_shipping_method_title', ! is_admin() || $is_edit_order, $title, $shipping_id, $language );
+
+		return $this->maybeTranslateShippingMethodTitle( $title, $shipping_id, $language, ! is_admin() || $is_edit_order );
+	}
+
+	private function maybeTranslateShippingMethodTitle( $title, $shipping_id, $language, bool $shouldTranslateByDefault ) {
+		$translate_title = apply_filters( 'wcml_should_translate_shipping_method_title', $shouldTranslateByDefault, $title, $shipping_id, $language );
 
 		if ( $translate_title ) {
 
@@ -145,7 +166,7 @@ class WCML_WC_Shipping {
 				$title,
 				self::STRINGS_CONTEXT,
 				$shipping_id . self::NAME_SUFFIX,
-				$language ?: $this->current_language
+				$language ?: $this->getCurrentLanguage()
 			);
 
 			return $translated_title ?: $title;
@@ -256,4 +277,12 @@ class WCML_WC_Shipping {
 		return $rate;
 	}
 
+	private function getCurrentLanguage(): string {
+		$language = $this->sitepress->get_current_language();
+		if ( in_array( $language, [ 'all', null, false ], true ) ) {
+			$language = $this->sitepress->get_default_language();
+		}
+
+		return is_string( $language ) ? $language : ( new NullSitePress() )->get_current_language();
+	}
 }

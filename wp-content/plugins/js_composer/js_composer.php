@@ -3,12 +3,13 @@
  * Plugin Name: WPBakery Page Builder
  * Plugin URI: https://wpbakery.com
  * Description: Drag and drop page builder for WordPress. Take full control over your WordPress site, build any layout you can imagine – no programming knowledge required.
- * Version: 9.0.1
+ * Version: 9.1
  * Author: WPBakery
  * Author URI: https://wpbakery.com/?utm_source=wpdashboard&utm_medium=wp-plugins&utm_campaign=info&utm_content=text
  * Text Domain: js_composer
  * Domain Path: /locale/
- * Requires at least: 4.9
+ * Requires at least: 6.0
+ * Requires PHP: 8.2.35
  *
  * @package WPBakery Page Builder
  */
@@ -21,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Current WPBakery Page Builder version
  */
 if ( ! defined( 'WPB_VC_VERSION' ) ) {
-	define( 'WPB_VC_VERSION', '9.0.1' );
+	define( 'WPB_VC_VERSION', '9.1' );
 }
 
 define( 'WPB_PLUGIN_DIR', __DIR__ );
@@ -31,11 +32,11 @@ require_once __DIR__ . '/include/classes/core/class-vc-manager.php';
 /**
  * Main WPBakery Page Builder manager.
  *
- * @var Vc_Manager $vc_manager - instance of composer management.
+ * @var Vc_Manager|null $vc_manager - instance of composer management.
  * @since 4.2
  */
 global $vc_manager;
-if ( ! $vc_manager ) {
+if ( ! isset( $vc_manager ) ) {
 	$vc_manager = Vc_Manager::getInstance();
 	// Load components.
 	$vc_manager->loadComponents();

@@ -55,6 +55,7 @@ class Manager {
 		$originalProduct = $this->getOriginalProduct( $product );
 
 		if ( empty( $translationsIds ) ) {
+			DeferredProductSync::dequeue( $originalProduct->ID );
 			$translationsIds = $this->postTranslations->get_element_translations( $originalProduct->ID, false, true );
 		}
 
@@ -85,18 +86,54 @@ class Manager {
 		}
 
 		
-		foreach ( $components as $componentName ) {
-			$this->runComponent( $product, $translationsIds, $translationsLanguages, $componentName );
+		TranslationPriceData::defer();
+		try {
+			foreach ( $components as $componentName ) {
+				$this->runComponent( $product, $translationsIds, $translationsLanguages, $componentName );
+			}
+		} finally {
+			TranslationPriceData::resume();
 		}
 
-		$wcmlDataStore = wcml_product_data_store_cpt();
+		$deleteSpecificTransients = count( $translationsIds ) > 1 ? $this->getDeleteProductSpecificTransients() : null;
 
 		foreach ( $translationsIds as $translationId ) {
-			$wcmlDataStore->update_lookup_table_data( $translationId );
-			wc_delete_product_transients( $translationId );
+			if ( $deleteSpecificTransients ) {
+				$deleteSpecificTransients( $translationId );
+			} else {
+				wc_delete_product_transients( $translationId );
+			}
+			TranslationPriceData::refresh( $translationId );
 			do_action( 'wcml_after_sync_product_data', $product->ID, $translationId, $translationsLanguages[ $translationId ] );
 		}
 
+		if ( $deleteSpecificTransients ) {
+			wc_delete_product_transients();
+		}
+
+	}
+
+	private function getDeleteProductSpecificTransients() {
+		$productUtilClass = 'Automattic\WooCommerce\Internal\Utilities\ProductUtil';
+
+		if ( ! function_exists( 'wc_get_container' ) || ! class_exists( $productUtilClass ) ) {
+			return null;
+		}
+
+		try {
+			$productUtil = wc_get_container()->get( $productUtilClass );
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+
+		if ( ! is_callable( [ $productUtil, 'delete_product_specific_transients' ] ) ) {
+			return null;
+		}
+
+		return function( $productId ) use ( $productUtil ) {
+			$productUtil->delete_product_specific_transients( $productId );
+			do_action( 'woocommerce_delete_product_transients', $productId );
+		};
 	}
 
 	public function runProductVariationComponents( $variation, $translationsIds, $translationsLanguages ) {

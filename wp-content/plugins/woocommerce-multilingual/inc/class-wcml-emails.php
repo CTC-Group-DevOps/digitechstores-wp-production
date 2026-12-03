@@ -1,21 +1,40 @@
 <?php
 
+use WCML\Email\Registry;
+use WCML\Email\LanguageResolver;
+use WPML\FP\Fns;
 use WPML\FP\Obj;
 
 class WCML_Emails {
+
+	const DEFAULT_TEXT_VARIANT_KEYS = [ 'subject_partial', 'subject_paid', 'heading_partial', 'heading_paid' ];
+
+	const ADDITIONAL_CONTENT_KEY = 'additional_content';
 
 	const PRIORITY_AFTER_STATUS_CHANGE_EMAIL = 11;
 	const PRIORITY_BEFORE_EMAIL_SET_LANGUAGE = 9;
 
 	const PRIORITY_AFTER_EMAIL_IS_SENT = 1000;
 
-	const SUBJECT_OPTION_KEYS = [ 'subject', 'subject_downloadable', 'subject_partial', 'subject_full', 'subject_paid' ];
+	const FILTER_ACTION_LANGUAGES = 'wcml_email_action_languages';
+
+	const PRIORITY_AFTER_ACTION_HANDLER = 11;
+
+	private $action_languages = [];
+
+	private $action_scope_depths = [];
 
 	private $order_id = false;
 
-	private $email_language_scope_depth = 0;
+	private $email_language_scope = [];
 
-	private $locale = false;
+	private $email_currency;
+
+	private $default_read_before_scope;
+
+	private $converting_home_url = false;
+
+	private $original_formats = [];
 
 	private $admin_language = false;
 
@@ -27,10 +46,13 @@ class WCML_Emails {
 
 	private $woocommerce;
 
-	public function __construct( WCML_WC_Strings $wcmlStrings, SitePress $sitepress, WooCommerce $woocommerce ) {
+	private $registry;
+
+	public function __construct( WCML_WC_Strings $wcmlStrings, SitePress $sitepress, WooCommerce $woocommerce, ?Registry $registry = null ) {
 		$this->wcmlStrings = $wcmlStrings;
 		$this->sitepress   = $sitepress;
 		$this->woocommerce = $woocommerce;
+		$this->registry    = $registry ?? new Registry();
 	}
 
 	public function add_hooks() {
@@ -61,23 +83,6 @@ class WCML_Emails {
 				],
 				self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE
 			);
-
-			add_action(
-				'woocommerce_order_status_' . $state . '_to_processing_notification',
-				[
-					$this,
-					'refresh_email_lang',
-				],
-				self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE
-			);
-			add_action(
-				'woocommerce_order_status_failed',
-				[
-					$this,
-					'refresh_email_lang',
-				],
-				self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE
-			);
 		}
 
 		foreach ( [ 'pending', 'failed', 'cancelled' ] as $state ) {
@@ -89,27 +94,11 @@ class WCML_Emails {
 				],
 				self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE
 			);
-
-			add_action(
-				'woocommerce_order_status_' . $state . '_to_on-hold_notification',
-				[
-					$this,
-					'refresh_email_lang',
-				],
-				self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE
-			);
 		}
-
-		add_action( 'woocommerce_before_resend_order_emails', [ $this, 'email_header' ] );
-		add_action( 'woocommerce_after_resend_order_email', [ $this, 'email_footer' ] );
 
 		$this->add_hooks_to_close_the_email_language_scope();
 
 		add_filter( 'icl_current_string_language', [ $this, 'icl_current_string_language' ], 10, 2 );
-
-		add_action( 'woocommerce_order_status_completed', [ $this, 'refresh_email_lang_complete' ], self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE );
-
-		add_action( 'woocommerce_new_customer_note', [ $this, 'refresh_email_lang' ], self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE );
 
 		foreach ( [ 'pending', 'failed', 'cancelled' ] as $from_state ) {
 			foreach ( [ 'processing', 'completed', 'on-hold' ] as $to_state ) {
@@ -126,8 +115,7 @@ class WCML_Emails {
 
 		add_action( 'woocommerce_before_resend_order_emails', [ $this, 'backend_new_order_admin_email' ], self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE );
 
-		add_filter( 'plugin_locale', [ $this, 'set_locale_for_emails' ], 10, 2 );
-		add_filter( 'woocommerce_countries', [ $this, 'translate_woocommerce_countries' ] );
+		add_filter( 'wcml_scoped_client_currency', [ $this, 'client_currency_in_email_scope' ] );
 
 		add_filter(
 			'woocommerce_allow_send_queued_transactional_email',
@@ -138,9 +126,6 @@ class WCML_Emails {
 			10,
 			3
 		);
-
-		add_action( 'woocommerce_order_partially_refunded_notification', [ $this, 'refresh_email_lang' ], self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE );
-		add_action( 'woocommerce_order_fully_refunded_notification', [ $this, 'refresh_email_lang' ], self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE );
 
 		foreach ( [ 'processing', 'on-hold' ] as $from_state ) {
 			add_action(
@@ -153,12 +138,9 @@ class WCML_Emails {
 			);
 		}
 
-		foreach ( $this->get_subscription_notification_actions() as $action ) {
-			add_action( $action, [ $this, 'refresh_email_lang' ], self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE );
-		}
-
 		add_filter( 'woocommerce_email_get_option', [ $this, 'set_email_language_from_object' ], 1, 4 );
 		add_filter( 'woocommerce_email_get_option', [ $this, 'filter_emails_strings' ], 10, 4 );
+		add_filter( 'woocommerce_email_format_string', [ $this, 'format_default_text_in_email_language' ], 1, 2 );
 
 		add_filter( 'woocommerce_email_setup_locale', '__return_false' );
 		add_filter( 'woocommerce_email_restore_locale', '__return_false' );
@@ -198,86 +180,85 @@ class WCML_Emails {
 
 		add_action( 'woocommerce_low_stock_notification', [ $this, 'low_stock_admin_notification' ], self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE );
 		add_action( 'woocommerce_no_stock_notification', [ $this, 'no_stock_admin_notification' ], self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE );
+		add_action( 'woocommerce_product_on_backorder_notification', [ $this, 'backorder_admin_notification' ], self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE );
 
 		add_filter( 'woocommerce_rest_pre_insert_shop_order_object', [ $this, 'set_rest_language' ], 10, 2 );
 	}
 
 	private function add_hooks_to_close_the_email_language_scope() {
-		foreach ( $this->get_email_scope_closing_actions() as $action ) {
+		foreach ( [ 'woocommerce_email_sent', 'woocommerce_email_disabled', 'woocommerce_email_skipped', 'shutdown' ] as $action ) {
 			add_action( $action, [ $this, 'close_email_language_scope' ], self::PRIORITY_AFTER_EMAIL_IS_SENT );
 		}
 
-		add_action( 'shutdown', [ $this, 'close_email_language_scope' ], self::PRIORITY_AFTER_EMAIL_IS_SENT );
+		add_action( 'init', [ $this, 'add_hooks_to_open_the_scope_for_actions' ] );
 	}
 
-	private function get_email_scope_closing_actions() {
-		$actions = [
-			'woocommerce_order_status_completed_notification',
-			'woocommerce_order_status_fully_refunded_notification',
-			'woocommerce_order_status_partially_refunded_notification',
-			'woocommerce_order_fully_refunded_notification',
-			'woocommerce_order_partially_refunded_notification',
-			'woocommerce_new_customer_note_notification',
-			'cancelled_subscription_notification',
-			'expired_subscription_notification',
-			'on-hold_subscription_notification',
-			'reactivated_subscription_notification',
-		];
-
-		$actions = array_merge(
-			$actions,
-			$this->get_subscription_notification_actions(),
-			$this->get_renewal_email_scope_closing_actions()
-		);
-
-		$transitions = [
-			'pending'    => [ 'processing', 'completed', 'cancelled', 'failed', 'on-hold' ],
-			'processing' => [ 'completed', 'cancelled', 'failed', 'on-hold' ],
-			'failed'     => [ 'processing', 'completed', 'on-hold' ],
-			'cancelled'  => [ 'processing', 'completed', 'on-hold' ],
-			'on-hold'    => [ 'processing', 'completed', 'cancelled', 'failed' ],
-		];
-
-		foreach ( $transitions as $from_state => $to_states ) {
-			foreach ( $to_states as $to_state ) {
-				$actions[] = 'woocommerce_order_status_' . $from_state . '_to_' . $to_state . '_notification';
-			}
-		}
+	public static function addActionLanguage( array $actions, $action, callable $resolve ) {
+		$actions[ $action ]   = self::listOfCallables( $actions[ $action ] ?? [] );
+		$actions[ $action ][] = $resolve;
 
 		return $actions;
 	}
 
-	private function get_subscription_notification_actions() {
-		return [
-			'woocommerce_scheduled_subscription_customer_notification_renewal',
-			'woocommerce_scheduled_subscription_customer_notification_trial_expiration',
-			'woocommerce_scheduled_subscription_customer_notification_expiration',
-		];
+	private static function listOfCallables( $declared ) {
+		if ( is_callable( $declared ) ) {
+			return [ $declared ];
+		}
+
+		return array_values( array_filter( is_array( $declared ) ? $declared : [], 'is_callable' ) );
 	}
 
-	private function get_renewal_email_scope_closing_actions() {
-		$statusActions = [
-			'woocommerce_order_status_pending_to_completed',
-			'woocommerce_order_status_failed_to_completed',
-			'woocommerce_order_status_cancelled_to_completed',
-			'woocommerce_order_status_pending_to_processing',
-			'woocommerce_order_status_failed_to_processing',
-			'woocommerce_order_status_cancelled_to_processing',
-			'woocommerce_order_status_on-hold_to_processing',
-			'woocommerce_order_status_completed',
-			'woocommerce_order_status_pending_to_on-hold',
-			'woocommerce_order_status_failed_to_on-hold',
-			'woocommerce_order_status_cancelled_to_on-hold',
-			'woocommerce_generated_manual_renewal_order',
-			'woocommerce_order_status_failed',
-		];
+	public function add_hooks_to_open_the_scope_for_actions() {
+		$declared = apply_filters( self::FILTER_ACTION_LANGUAGES, [] );
 
-		return array_map(
-			function ( $action ) {
-				return $action . '_renewal_notification';
-			},
-			$statusActions
-		);
+		foreach ( is_array( $declared ) ? $declared : [] as $action => $resolvers ) {
+			$resolvers = self::listOfCallables( $resolvers );
+
+			if ( is_string( $action ) && $resolvers ) {
+				$this->action_languages[ $action ] = $resolvers;
+				add_action( $action, [ $this, 'openForAction' ], self::PRIORITY_BEFORE_EMAIL_SET_LANGUAGE, 10 );
+				add_action( $action, [ $this, 'closeForAction' ], self::PRIORITY_AFTER_ACTION_HANDLER, 0 );
+			}
+		}
+	}
+
+	public function openForAction( ...$args ) {
+		$action = (string) current_filter();
+
+		if ( ! isset( $this->action_languages[ $action ] ) ) {
+			return;
+		}
+
+		$this->action_scope_depths[ $action ][] = count( $this->email_language_scope );
+
+		foreach ( $this->action_languages[ $action ] as $resolve ) {
+			$language = call_user_func_array( $resolve, $args );
+
+			if ( null !== $language ) {
+				if ( is_string( $language ) && '' !== $language ) {
+					$this->open_scope_for_email_language( $language );
+				}
+
+				return;
+			}
+		}
+	}
+
+	public function closeForAction() {
+		$action = (string) current_filter();
+
+		if ( empty( $this->action_scope_depths[ $action ] ) ) {
+			return;
+		}
+
+		$this->unwind_email_language_scope( (int) array_pop( $this->action_scope_depths[ $action ] ) );
+	}
+
+	private function open_scope_for_email_language( $language ) {
+		if ( $this->needsEmailLanguageScope( $language ) ) {
+			$this->change_email_language( $language );
+			$this->force_translating_admin_options_in_backend();
+		}
 	}
 
 	private function add_hooks_to_restore_language_for_admin_notes() {
@@ -332,20 +313,151 @@ class WCML_Emails {
 
 
 	public function set_email_language_from_object( $value, WC_Email $email, $old_value, $key ) {
-
-		if ( ! in_array( $key, self::SUBJECT_OPTION_KEYS, true ) || ! $email->is_customer_email() ) {
+		if ( empty( $email->object ) || doing_filter( 'woocommerce_email_classes' ) ) {
 			return $value;
 		}
 
-		$order_id = $this->get_order_id_from_email_object( $email );
-		$language = $order_id ? $this->get_order_language( $order_id ) : null;
+		$isCustomerEmail = $email->is_customer_email();
+		if ( ! $isCustomerEmail && ! $this->registry->has( $email ) ) {
+			return $value;
+		}
 
-		if ( $language ) {
-			$this->change_email_language( $language );
-			$this->force_translating_admin_options_in_backend();
+		$levels = count( $this->email_language_scope );
+		$this->open_scope_for_email_language( $isCustomerEmail ? $this->get_email_customer_language( $email ) : $this->get_email_admin_language( $email ) );
+
+		$opened = count( $this->email_language_scope ) > $levels;
+
+		if (
+			self::hasDefaultText( $key )
+			&& ( $opened || null !== $this->getDeclaredDefaultText( $email, $key ) )
+		) {
+			$this->default_read_before_scope = [ $email, $key ];
+		}
+
+		if ( $opened ) {
+			self::formatOrderDateInEmailLanguage( $email );
+		}
+
+		if ( $isCustomerEmail && $email->object instanceof WC_Abstract_Order ) {
+			$currency             = $email->object->get_currency();
+			$this->email_currency = $currency ? $currency : null;
 		}
 
 		return $value;
+	}
+
+	private function get_email_customer_language( WC_Email $email ) {
+		return LanguageResolver::resolve( $email ) ?? $this->rest_language;
+	}
+
+	public function format_default_text_in_email_language( $string, $email ) {
+		if ( ! $this->default_read_before_scope || $this->default_read_before_scope[0] !== $email ) {
+			return $string;
+		}
+
+		$key                             = $this->default_read_before_scope[1];
+		$this->default_read_before_scope = null;
+
+		$saved = get_option( self::getSettingsOptionKey( $email ), [] );
+		if ( is_array( $saved ) && '' !== (string) ( $saved[ $key ] ?? '' ) ) {
+			return $string;
+		}
+
+		$default = $this->getDeclaredDefaultText( $email, $key );
+
+		if ( null === $default ) {
+			$method  = 0 === strpos( $key, 'subject' ) ? 'get_default_subject' : 'get_default_heading';
+			$args    = in_array( $key, self::DEFAULT_TEXT_VARIANT_KEYS, true ) ? [ true ] : [];
+			$default = call_user_func_array( [ $email, $method ], $args );
+		}
+
+		return $default ? $email->format_string( $default ) : $string;
+	}
+
+	private function getDeclaredDefaultText( WC_Email $email, $key ) {
+		$text = apply_filters( 'wcml_email_default_text', null, $email, $key );
+
+		return is_string( $text ) && '' !== $text ? $text : null;
+	}
+
+	private static function formatOrderDateInEmailLanguage( WC_Email $email ) {
+		if ( ! $email->object instanceof WC_Abstract_Order ) {
+			return;
+		}
+
+		$hasPlaceholder = isset( $email->placeholders['{order_date}'] );
+		$legacyIndex = isset( $email->find, $email->replace ) ? array_search( '{order_date}', $email->find, true ) : false;
+		$hasLegacy   = false !== $legacyIndex && array_key_exists( $legacyIndex, $email->replace );
+
+		if ( ! $hasPlaceholder && ! $hasLegacy ) {
+			return;
+		}
+
+		$date = $email->object->get_date_created();
+		if ( ! $date ) {
+			return;
+		}
+
+		$formatted = wc_format_datetime( $date );
+
+		if ( $hasPlaceholder ) {
+			$email->placeholders['{order_date}'] = $formatted;
+		}
+
+		if ( $hasLegacy ) {
+			$email->replace[ $legacyIndex ] = $formatted;
+		}
+	}
+
+	private static function hasDefaultText( $key ) {
+		return in_array( $key, [ 'subject', 'subject_full', 'heading', 'heading_full' ], true )
+			|| in_array( $key, self::DEFAULT_TEXT_VARIANT_KEYS, true );
+	}
+
+	public function client_currency_in_email_scope( $currency ) {
+		return null !== $this->email_currency ? $this->email_currency : $currency;
+	}
+
+	public function home_url_in_email_language( $url ) {
+		if ( ! $this->email_language_scope || $this->converting_home_url ) {
+			return $url;
+		}
+
+		$this->converting_home_url = true;
+
+		try {
+			return (string) $this->sitepress->convert_url( $url, $this->sitepress->get_current_language() );
+		} finally {
+			$this->converting_home_url = false;
+		}
+	}
+
+	public function date_format_in_email_language( $format ) {
+		return $this->format_in_email_language( 'date_format', $format );
+	}
+
+	public function time_format_in_email_language( $format ) {
+		return $this->format_in_email_language( 'time_format', $format );
+	}
+
+	private function format_in_email_language( $option, $format ) {
+		$top = end( $this->email_language_scope );
+		if ( ! $top ) {
+			return $format;
+		}
+
+		if ( ! array_key_exists( $option, $this->original_formats ) ) {
+			$this->original_formats[ $option ] = apply_filters( 'wpml_unfiltered_admin_string', false, $option );
+		}
+
+		$original = $this->original_formats[ $option ];
+		if ( ! is_string( $original ) || '' === $original ) {
+			return $format;
+		}
+
+		$translation = apply_filters( 'wpml_translate_single_string', $original, 'admin_texts_' . $option, $option, $top['language'] );
+
+		return is_string( $translation ) && '' !== $translation && $translation !== $original ? $translation : $format;
 	}
 
 	public function refresh_email_lang( $order_id ) {
@@ -366,6 +478,7 @@ class WCML_Emails {
 			[
 				'woocommerce_checkout_privacy_policy_text',
 				'woocommerce_email_footer_text',
+				'woocommerce_email_header_image',
 				'woocommerce_email_from_address',
 				'woocommerce_email_from_name',
 				'woocommerce_price_decimal_sep',
@@ -399,10 +512,55 @@ class WCML_Emails {
 	}
 
 	private function open_email_language_scope( $lang ) {
-		if ( $lang && $lang !== $this->sitepress->get_current_language() ) {
+		if ( $this->needsEmailLanguageScope( $lang ) ) {
 			$this->sitepress->switch_lang( $lang, true );
-			++$this->email_language_scope_depth;
+
+			$locale          = (string) $this->sitepress->get_locale( $lang );
+			$locale_switched = '' !== $locale && switch_to_locale( $locale );
+
+			if ( ! $this->email_language_scope ) {
+				add_filter( 'home_url', [ $this, 'home_url_in_email_language' ] );
+				add_filter( 'woocommerce_date_format', [ $this, 'date_format_in_email_language' ] );
+				add_filter( 'woocommerce_time_format', [ $this, 'time_format_in_email_language' ] );
+			}
+
+			$this->email_language_scope[] = [
+				'language'  => $lang,
+				'locale'    => $locale_switched,
+				'countries' => $this->replace_countries(),
+			];
 		}
+	}
+
+	private function needsEmailLanguageScope( $lang ): bool {
+		if ( ! $lang ) {
+			return false;
+		}
+
+		if ( $lang !== $this->sitepress->get_current_language() ) {
+			return true;
+		}
+
+		$top = end( $this->email_language_scope );
+		if ( $top && $lang === $top['language'] ) {
+			return false;
+		}
+
+		$locale = (string) $this->sitepress->get_locale( $lang );
+
+		return '' !== $locale && $locale !== determine_locale();
+	}
+
+	private function replace_countries() {
+		$countries = Obj::prop( 'countries', $this->woocommerce );
+
+		if ( ! $countries instanceof WC_Countries ) {
+			return null;
+		}
+
+		$this->woocommerce->countries = new WC_Countries();
+
+		return $countries;
 	}
 
 	public function close_email_language_scope() {
@@ -410,9 +568,30 @@ class WCML_Emails {
 	}
 
 	private function unwind_email_language_scope( $depth ) {
-		while ( $this->email_language_scope_depth > $depth ) {
+		$had_levels = count( $this->email_language_scope ) > $depth;
+
+		for ( $level = count( $this->email_language_scope ); $level > $depth; $level-- ) {
+			$pushed = array_pop( $this->email_language_scope );
+
+			if ( $pushed['locale'] ) {
+				restore_previous_locale();
+			}
+
 			$this->sitepress->switch_lang();
-			--$this->email_language_scope_depth;
+
+			if ( $pushed['countries'] ) {
+				$this->woocommerce->countries = $pushed['countries'];
+			}
+		}
+
+		if ( 0 === $depth ) {
+			if ( $had_levels ) {
+				remove_filter( 'home_url', [ $this, 'home_url_in_email_language' ] );
+				remove_filter( 'woocommerce_date_format', [ $this, 'date_format_in_email_language' ] );
+				remove_filter( 'woocommerce_time_format', [ $this, 'time_format_in_email_language' ] );
+			}
+
+			$this->email_currency = null;
 		}
 	}
 
@@ -516,7 +695,8 @@ class WCML_Emails {
 	public function filter_emails_strings( $value, WC_Email $email, $old_value, $key ) {
 
 		$translated_value = false;
-		$emailStrings     = wpml_collect( [
+		$isRegistered     = $this->registry->has( $email );
+		$emailStrings     = $isRegistered ? Registry::getTextKeys( $email ) : [
 			'subject',
 			'subject_downloadable',
 			'subject_partial',
@@ -527,21 +707,19 @@ class WCML_Emails {
 			'heading_downloadable',
 			'heading_partial',
 			'heading_full',
-			'additional_content',
-		] );
+			self::ADDITIONAL_CONTENT_KEY,
+		];
 
 		if (
 			isset( $email->object ) &&
-			$emailStrings->contains( $key )
+			in_array( $key, $emailStrings, true )
 		) {
 
-			$isAdminEmail = wpml_collect([
-				'new_order',
-				'cancelled_order',
-				'failed_order',
-			])->contains( $email->id );
+			$isAdminEmail = $isRegistered
+				? ! $email->is_customer_email()
+				: in_array( $email->id, [ 'new_order', 'cancelled_order', 'failed_order' ], true );
 
-			$domain = apply_filters( 'wcml_email_text_domain', 'woocommerce', $email );
+			$domain = apply_filters( 'wcml_email_text_domain', $this->registry->getTextDomain( $email ) ?? Registry::TEXT_DOMAIN, $email );
 
 			$translated_value = $this->get_email_translated_string( $key, $email, $isAdminEmail, $value, $domain );
 		}
@@ -551,39 +729,35 @@ class WCML_Emails {
 
 	public function get_email_translated_string( $key, $email, $isAdminEmail, $originalValue = null, $originalDomain = 'woocommerce' ) {
 
-		list( $context, $name ) = $this->get_email_context_and_name( $email );
-		$orderId                = $this->get_order_id_from_email_object( $email );
-
 		$language = $isAdminEmail
-			? $this->get_admin_language_by_email( $email->recipient, $orderId )
-			: WCML_Orders::getLanguage( $orderId );
+			? $this->get_email_admin_language( $email )
+			: LanguageResolver::resolve( $email );
 
-		return $this->getStringTranslation( $context, $name . $key, $language, $originalValue, $originalDomain );
+		if ( self::ADDITIONAL_CONTENT_KEY === $key && ! self::hasSavedOption( $email, $key ) ) {
+			return $this->getDefaultAdditionalContent( $email, $language );
+		}
+
+		list( $context, $name ) = $this->get_email_context_and_name( $email );
+
+		$translated = $this->getStringTranslation( $context, $name . $key, $language, $originalValue, $originalDomain );
+
+		if ( $translated === $originalValue && 'woocommerce' !== $originalDomain ) {
+			return $this->getStringTranslationWithGettext( $originalValue, 'woocommerce', $language );
+		}
+
+		return $translated;
 	}
 
 	public function get_email_context_and_name( $emailObject ) {
+		$optionKey = self::getSettingsOptionKey( $emailObject );
 
-		$emailId = $emailObject->id;
-
-		if ( $emailObject instanceof WC_Email_Customer_Refunded_Order ) {
-			$emailId = 'customer_refunded_order';
-		}
-
-		$context = 'admin_texts_woocommerce_' . $emailId . '_settings';
-		$name    = '[woocommerce_' . $emailId . '_settings]';
-
-		return [ $context, $name ];
+		return [ 'admin_texts_' . $optionKey, '[' . $optionKey . ']' ];
 	}
 
-	private function get_order_id_from_email_object( $email ) {
-		if ( is_callable( [ $email->object, 'get_id' ] ) ) {
-			return $email->object->get_id();
-		}
-		if ( is_array( $email->object ) && isset( $email->object['ID'] ) ) {
-			return $email->object['ID'];
-		}
-
-		return false;
+	private static function getSettingsOptionKey( $email ): string {
+		return $email instanceof WC_Email_Customer_Refunded_Order
+			? 'woocommerce_customer_refunded_order_settings'
+			: $email->get_option_key();
 	}
 
 	public function new_order_admin_email( $order_id ) {
@@ -643,8 +817,7 @@ class WCML_Emails {
 			return;
 		}
 
-		$current_locale = $this->locale;
-		$scope_depth    = $this->email_language_scope_depth;
+		$scope_depth = count( $this->email_language_scope );
 
 		try {
 			$this->refresh_email_lang( $order_id );
@@ -657,7 +830,6 @@ class WCML_Emails {
 				2
 			);
 		} finally {
-			$this->locale = $current_locale;
 			$this->unwind_email_language_scope( $scope_depth );
 		}
 	}
@@ -721,7 +893,9 @@ class WCML_Emails {
 		}
 
 		$this->open_email_language_scope( $lang );
-		$this->locale = $this->sitepress->get_locale( $lang );
+		if ( ! is_textdomain_loaded( 'woocommerce' ) ) {
+			unload_textdomain( 'woocommerce', true );
+		}
 	}
 
 	public function wcml_get_translated_email_string( $context, $name, $order_id = false, $language_code = null ) {
@@ -738,6 +912,24 @@ class WCML_Emails {
 
 	public function getStringTranslation( $domain, $name, $lang = null, $originalValue = null, $originalDomain = 'woocommerce' ) {
 		return $this->wcmlStrings->get_translated_string_by_name_and_context( $domain, $name, $lang ) ?: $this->getStringTranslationWithGettext( $originalValue, $originalDomain, $lang );
+	}
+
+	private function getDefaultAdditionalContent( WC_Email $email, $language ): string {
+		if ( ! $language ) {
+			return (string) $email->get_default_additional_content();
+		}
+
+		$switchLang = new WPML_Temporary_Switch_Language( $this->sitepress, $language );
+		$default    = (string) $email->get_default_additional_content();
+		$switchLang->restore_lang();
+
+		return $default;
+	}
+
+	private static function hasSavedOption( WC_Email $email, string $key ): bool {
+		$saved = get_option( self::getSettingsOptionKey( $email ), null );
+
+		return is_array( $saved ) && array_key_exists( $key, $saved );
 	}
 
 	private function getStringTranslationWithGettext( $value, $domain, $lang ) {
@@ -794,34 +986,6 @@ class WCML_Emails {
 		return apply_filters( 'wcml_email_language', $current_language, $order_id );
 	}
 
-	public function set_locale_for_emails( $locale, $domain ) {
-
-		if ( 'woocommerce' === $domain && $this->locale ) {
-			$locale = $this->locale;
-		}
-
-		return $locale;
-	}
-
-	public function translate_woocommerce_countries( $countries ) {
-
-		if ( isset( $_POST['wc_order_action'] ) && 'send_email_new_order' !== $_POST['wc_order_action'] && isset( $_POST['post_ID'] ) ) {
-			$current_locale = $this->locale;
-			$scope_depth    = $this->email_language_scope_depth;
-
-			try {
-				$this->refresh_email_lang( (int) $_POST['post_ID'] );
-				$countries = include WC()->plugin_path() . '/i18n/countries.php';
-			} finally {
-				$this->locale = $current_locale;
-				$this->unwind_email_language_scope( $scope_depth );
-			}
-		}
-
-		return $countries;
-	}
-
-
 	public function send_queued_transactional_email( $allow, $filter, $args ) {
 		$this->order_id = $args[0];
 
@@ -847,15 +1011,34 @@ class WCML_Emails {
 		};
 	}
 
+	private function get_email_admin_language( $email ) {
+		return $this->get_admin_language_by_email( $email->recipient, is_callable( [ $email->object, 'get_id' ] ) ? $email->object->get_id() : false );
+	}
+
 	public function low_stock_admin_notification( $product ) {
-		$this->admin_notification( $product, 'woocommerce_low_stock_notification', 'low_stock' );
+		$this->admin_notification( $product, 'woocommerce_low_stock_notification', 'low_stock', Fns::identity() );
 	}
 
 	public function no_stock_admin_notification( $product ) {
-		$this->admin_notification( $product, 'woocommerce_no_stock_notification', 'no_stock' );
+		$this->admin_notification( $product, 'woocommerce_no_stock_notification', 'no_stock', Fns::identity() );
 	}
 
-	private function admin_notification( $product, $action, $method ) {
+	public function backorder_admin_notification( $args ) {
+		if ( ! isset( $args['product'] ) || ! $args['product'] instanceof WC_Product ) {
+			return;
+		}
+
+		$this->admin_notification(
+			$args['product'],
+			'woocommerce_product_on_backorder_notification',
+			'backorder',
+			function ( $product ) use ( $args ) {
+				return array_merge( $args, [ 'product' => $product ] );
+			}
+		);
+	}
+
+	private function admin_notification( $product, $action, $method, callable $toArgument ) {
 
 		$wcEmails = $this->woocommerce->mailer();
 
@@ -873,7 +1056,11 @@ class WCML_Emails {
 			$this->sitepress->switch_lang( $admin_language );
 
 			try {
-				$wcEmails->$method( wc_get_product( $product_id_in_admin_language ) );
+				$product_in_admin_language = wc_get_product( $product_id_in_admin_language );
+				if ( $product_in_admin_language instanceof WC_Product ) {
+					$product_in_admin_language->set_stock_quantity( $product->get_stock_quantity() );
+				}
+				$wcEmails->$method( $toArgument( $product_in_admin_language ) );
 			} finally {
 				$this->sitepress->switch_lang();
 			}

@@ -65,6 +65,58 @@ class Products extends Handler {
 	}
 
 
+	public function validateBeforeInsert( $object, $request, $creating ) {
+		if ( ! $creating || $object instanceof \WP_Error ) {
+			return $object;
+		}
+
+		$params        = (array) $request->get_params();
+		$langCode      = $params['lang'] ?? null;
+		$translationOf = $params['translation_of'] ?? null;
+
+		if ( $langCode ) {
+			if ( ! $this->sitepress->is_active_language( $langCode ) ) {
+				$error = new InvalidLanguage( $langCode );
+				throw $error;
+			}
+
+			if ( $translationOf ) {
+				if ( ! $this->wpmlPostTranslations->get_element_trid( $translationOf ) ) {
+					$error = new InvalidProduct( $translationOf );
+					throw $error;
+				}
+
+				$existingId = $this->wpmlPostTranslations->element_id_in( $translationOf, $langCode );
+
+				if ( $existingId ) {
+					return $this->translationExists( $langCode, $existingId );
+				}
+			}
+		} elseif ( $translationOf ) {
+			/* translators: Error returned by the WooCommerce REST API. Keep the two quoted parameter names in English: they are what the caller has to send. */
+			$error = new Generic( __( 'Using "translation_of" requires providing a "lang" parameter too', 'woocommerce-multilingual' ) );
+			throw $error;
+		}
+
+		return $object;
+	}
+
+	private function translationExists( $langCode, $existingId ) {
+		return new \WP_Error(
+			'wcml_translation_exists',
+			sprintf(
+				/* translators: Error returned by the WooCommerce REST API when a product is created as a translation in a language that already has one. %1$s: the language name, %2$d: the numeric ID of the existing translation. */
+				__( 'A translation of this product in %1$s already exists (ID %2$d). Update that product instead.', 'woocommerce-multilingual' ),
+				$this->sitepress->get_display_language_name( $langCode, $this->sitepress->user_lang_by_authcookie() ),
+				$existingId
+			),
+			[
+				'status'                  => 400,
+				'existing_translation_id' => $existingId,
+			]
+		);
+	}
+
 	public function insert( $object, $request, $creating ) {
 		$getParam = Obj::prop( Fns::__, $request->get_params() );
 

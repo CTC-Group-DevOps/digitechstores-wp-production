@@ -32,7 +32,7 @@ extract( $atts );
  */
 
 $url = get_permalink();
-$el_class = isset( $el_class ) ? $el_class : '';
+$el_class = $el_class ?? '';
 
 $settings = $this->getSettings();
 $element_class = empty( $settings['element_default_class'] ) ? '' : $settings['element_default_class'];

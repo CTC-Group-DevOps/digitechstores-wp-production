@@ -1,0 +1,4 @@
+{"type":"request_started","ts":1796032504.3572409152984619140625,"logUid":"6b0d47f857371","requestUrl":"background:taxonomy_send_cleanup","requestParams":{"background":"taxonomy_send_cleanup"},"requestDateTime":"2026-11-30T09:55:04Z","blogId":0,"timestamp_utc":"2026-11-30T09:55:04.357Z","elapsed_ms":0,"php_pid":543336}
+{"type":"group_started","ts":1796032504.35921192169189453125,"groupId":0,"label":"Taxonomy send cleanup","data":[],"timestamp_utc":"2026-11-30T09:55:04.359Z","elapsed_ms":2,"php_pid":543336}
+{"type":"group_finished","ts":1796032504.360784053802490234375,"groupId":0,"timestamp_utc":"2026-11-30T09:55:04.360Z","elapsed_ms":4,"php_pid":543336}
+{"type":"request_finished","ts":1796032504.3608949184417724609375,"hasErrorLogs":false,"requestParams":{"background":"taxonomy_send_cleanup"},"stringIdsByBatchId":[],"ids":[],"timestamp_utc":"2026-11-30T09:55:04.360Z","elapsed_ms":4,"php_pid":543336}

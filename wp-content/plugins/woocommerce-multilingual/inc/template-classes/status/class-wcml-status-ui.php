@@ -26,12 +26,12 @@ class WCML_Status_UI extends WCML_Templates_Factory {
 		$WCML_Status_Media_UI            = new WCML_Status_Media_UI( $this->sitepress );
 
 		$model = [
-			'plugins_status' => $WCML_Status_Status_UI->get_view(),
-			'conf_warnings'  => $WCML_Status_Config_Warnings_UI->get_view(),
-			'store_pages'    => $WCML_Status_Store_Pages_UI->get_view(),
-			'taxonomies'     => $WCML_Status_Taxonomies_UI->get_view(),
-			'multi_currency' => $WCML_Status_Multi_Currencies_UI->get_view(),
-			'media'          => $WCML_Status_Media_UI->get_view(),
+			'plugins_status' => $WCML_Status_Status_UI,
+			'conf_warnings'  => $WCML_Status_Config_Warnings_UI,
+			'store_pages'    => $WCML_Status_Store_Pages_UI,
+			'taxonomies'     => $WCML_Status_Taxonomies_UI,
+			'multi_currency' => $WCML_Status_Multi_Currencies_UI,
+			'media'          => $WCML_Status_Media_UI,
 			'troubl_url'     => \WCML\Utilities\AdminUrl::getTroubleshootingTab(),
 			'strings'        => [
 				/* translators: Tab title and heading of the screen with the plugin's repair tools. */
@@ -44,7 +44,7 @@ class WCML_Status_UI extends WCML_Templates_Factory {
 			&& ! $this->woocommerce_wpml->products->is_product_display_as_translated_post_type()
 		) {
 			$WCML_Status_Products_UI = new WCML_Status_Products_UI( $this->woocommerce_wpml, $this->sitepress );
-			$model['products']       = $WCML_Status_Products_UI->get_view();
+			$model['products']       = $WCML_Status_Products_UI;
 		}
 
 		return $model;
@@ -57,6 +57,6 @@ class WCML_Status_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'status.twig';
+		return 'status.php';
 	}
 }

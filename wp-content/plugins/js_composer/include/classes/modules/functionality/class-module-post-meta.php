@@ -16,14 +16,14 @@ class Vc_Module_Post_Meta {
 	/**
 	 * Module instance.
 	 *
-	 * @var Vc_Module
+	 * @var Wpb_Module_Post_Meta_Interface
 	 */
 	public $module;
 
 	/**
 	 * Vc_Module_Post_Meta constructor.
 	 *
-	 * @param Vc_Module $module Module instance.
+	 * @param Wpb_Module_Post_Meta_Interface $module Module instance.
 	 *
 	 * @since 8.4
 	 */

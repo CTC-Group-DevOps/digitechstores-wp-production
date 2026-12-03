@@ -43,7 +43,8 @@ vc_lean_map( 'vc_tta_toggle_section', null, $vc_config_path . '/tta/shortcode-vc
 
 vc_lean_map( 'vc_custom_heading', null, $vc_config_path . '/content/shortcode-vc-custom-heading.php' );
 
-vc_lean_map( 'vc_btn', null, $vc_config_path . '/buttons/shortcode-vc-btn.php' );
+vc_lean_map( 'wpb_btn', null, $vc_config_path . '/buttons/shortcode-wpb-btn.php' );
+vc_lean_map( 'vc_btn', null, $vc_config_path . '/deprecated/shortcode-vc-btn.php' );
 vc_lean_map( 'vc_cta', null, $vc_config_path . '/buttons/shortcode-vc-cta.php' );
 vc_lean_map( 'vc_pricing_table', null, $vc_config_path . '/buttons/shortcode-vc-pricing-table.php' );
 
@@ -85,6 +86,5 @@ vc_lean_map( 'vc_tour', null, $vc_config_path . '/deprecated/shortcode-vc-tour.p
 vc_lean_map( 'vc_tab', null, $vc_config_path . '/deprecated/shortcode-vc-tab.php' );
 vc_lean_map( 'vc_accordion', null, $vc_config_path . '/deprecated/shortcode-vc-accordion.php' );
 vc_lean_map( 'vc_accordion_tab', null, $vc_config_path . '/deprecated/shortcode-vc-accordion-tab.php' );
-vc_lean_map( 'vc_button', null, $vc_config_path . '/deprecated/shortcode-vc-button.php' );
 vc_lean_map( 'vc_cta_button', null, $vc_config_path . '/deprecated/shortcode-vc-cta-button.php' );
 vc_lean_map( 'vc_gmaps', null, $vc_config_path . '/deprecated/shortcode-vc-gmaps.php' );

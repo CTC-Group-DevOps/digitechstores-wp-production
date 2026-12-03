@@ -3,6 +3,7 @@
  * Class that handles specific [vc_accordion_tab] shortcode.
  *
  * @see js_composer/include/templates/shortcodes/vc_accordion_tab.php
+ * @deprecated
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,6 +14,8 @@ require_once vc_path_dir( 'SHORTCODES_DIR', 'vc-tab.php' );
 
 /**
  * Class WPBakeryShortCode_VC_Accordion_tab
+ *
+ * @deprecated
  */
 class WPBakeryShortCode_VC_Accordion_Tab extends WPBakeryShortCode_VC_Tab {
 	/**
@@ -45,15 +48,15 @@ class WPBakeryShortCode_VC_Accordion_Tab extends WPBakeryShortCode_VC_Tab {
 	 * Get admin output.
 	 *
 	 * @param array $atts
-	 * @param string $content
+	 * @param null|string $content
 	 *
 	 * @return string
 	 * @throws \Exception
 	 */
 	public function contentAdmin( $atts, $content = null ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
-		$width = '';
-		// @codingStandardsIgnoreLine
-		extract( vc_map_get_attributes( $this->getShortcode(), $atts ) );
+		$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
+		extract( $atts );
+		$width = $atts['width'] ?? '';
 		$output = '';
 
 		$column_controls = $this->getColumnControls( $this->settings( 'controls' ) );
@@ -106,7 +109,7 @@ class WPBakeryShortCode_VC_Accordion_Tab extends WPBakeryShortCode_VC_Tab {
 			$output .= '<div ' . $this->mainHtmlBlockParams( $width, $i ) . '>';
 			$output .= str_replace( '%column_size%', wpb_translateColumnWidthToFractional( $width[ $i ] ), $column_controls );
 			$output .= '<div class="wpb_element_wrapper">';
-			$output .= '<div ' . $this->containerHtmlBlockParams( $width, $i ) . '>';
+			$output .= '<div ' . $this->containerHtmlBlockParams( '', '' ) . '>';
 			$output .= do_shortcode( shortcode_unautop( $content ) );
 			$output .= '</div>';
 			if ( isset( $this->settings['params'] ) ) {
@@ -135,7 +138,7 @@ class WPBakeryShortCode_VC_Accordion_Tab extends WPBakeryShortCode_VC_Tab {
 	/**
 	 * Get main html block params.
 	 *
-	 * @param string $width
+	 * @param array $width
 	 * @param int $i
 	 * @return string
 	 */
@@ -146,11 +149,20 @@ class WPBakeryShortCode_VC_Accordion_Tab extends WPBakeryShortCode_VC_Tab {
 	/**
 	 * Add container classes.
 	 *
-	 * @param string $width
-	 * @param int $i
+	 * @since 9.1 The `$width` and `$i` parameters are deprecated and unused.
+	 *
+	 * @param string $deprecated Not used.
+	 * @param string $deprecated_2 Not used.
 	 * @return string
 	 */
-	public function containerHtmlBlockParams( $width, $i ) {
+	public function containerHtmlBlockParams( $deprecated, $deprecated_2 ) {
+		if ( '' !== $deprecated ) {
+			_deprecated_argument( __METHOD__, '9.1', '$width' );
+		}
+		if ( '' !== $deprecated_2 ) {
+			_deprecated_argument( __METHOD__, '9.1', '$i' );
+		}
+
 		return 'class="wpb_column_container vc_container_for_children"';
 	}
 

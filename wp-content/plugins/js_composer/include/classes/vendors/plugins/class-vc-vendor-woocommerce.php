@@ -566,7 +566,9 @@ class Vc_Vendor_Woocommerce {
 							'param_name' => 'hide_empty',
 							'description' => esc_html__( 'Hide empty', 'js_composer' ),
 							'value' => [ 1, 0 ],
-							'std' => 1,
+							'settings' => [
+								'default' => 1,
+							],
 						],
 						[
 							'type' => 'number',
@@ -857,7 +859,9 @@ class Vc_Vendor_Woocommerce {
 			'heading' => esc_html__( 'Sort order', 'js_composer' ),
 			'param_name' => 'order',
 			'value' => $order_way_values,
-			'std' => 'DESC',
+			'settings' => [
+				'default' => 'DESC',
+			],
 			'save_always' => true,
 			'description' => sprintf( esc_html__( 'Designates the ascending or descending order. More at %s.', 'js_composer' ), '<a href="https://codex.wordpress.org/Class_Reference/WP_Query#Order_.26_Orderby_Parameters" target="_blank">WordPress codex page</a>' ),
 			'edit_field_class' => 'vc_col-xs-6',
@@ -892,7 +896,9 @@ class Vc_Vendor_Woocommerce {
 			'heading' => esc_html__( 'Order by', 'js_composer' ),
 			'param_name' => 'orderby',
 			'value' => $order_by_values,
-			'std' => $std,
+			'settings' => [
+				'default' => $std,
+			],
 			'save_always' => true,
 			'description' => sprintf( esc_html__( 'Select how to sort retrieved products. More at %s.', 'js_composer' ), '<a href="https://codex.wordpress.org/Class_Reference/WP_Query#Order_.26_Orderby_Parameters" target="_blank">WordPress codex page</a>' ),
 			'edit_field_class' => 'vc_col-xs-6',
@@ -929,9 +935,12 @@ class Vc_Vendor_Woocommerce {
 			'type' => 'hidden',
 			'param_name' => 'wpb_woo_shortcode',
 			'value' => true,
-			'std' => true,
+			'settings' => [
+				'default' => true,
+			],
 			'save_always' => true,
 		];
+		$settings['params'] = vc_config()->attach_deprecated_default( $settings['params'] );
 
 		return $settings;
 	}
@@ -947,8 +956,7 @@ class Vc_Vendor_Woocommerce {
 			'getAttributeTermsAjax',
 		] );
 		$tags = self::WC_SHORTCODES;
-		// phpcs:ignore
-		while ( $tag = current( $tags ) ) {
+		while ( $tag = current( $tags ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
 			vc_lean_map( $tag, [
 				$this,
 				'addShortcodeSettings',
@@ -1324,7 +1332,7 @@ class Vc_Vendor_Woocommerce {
 	public function productIdDefaultValueFromSkuToId( $query ) {
 		$result = $this->productIdAutocompleteSuggesterExactSku( $query );
 
-		return isset( $result['value'] ) ? $result['value'] : false;
+		return $result['value'] ?? false;
 	}
 
 	/**
@@ -1521,7 +1529,7 @@ class Vc_Vendor_Woocommerce {
 			self::$product_fields_list = array_flip( self::getProductsFieldsList() );
 		}
 
-		return isset( self::$product_fields_list[ $key ] ) ? self::$product_fields_list[ $key ] : '';
+		return self::$product_fields_list[ $key ] ?? '';
 	}
 
 	/**
@@ -1558,7 +1566,7 @@ class Vc_Vendor_Woocommerce {
 			self::$order_fields_list = array_flip( self::getOrderFieldsList() );
 		}
 
-		return isset( self::$order_fields_list[ $key ] ) ? self::$order_fields_list[ $key ] : '';
+		return self::$order_fields_list[ $key ] ?? '';
 	}
 
 	/**

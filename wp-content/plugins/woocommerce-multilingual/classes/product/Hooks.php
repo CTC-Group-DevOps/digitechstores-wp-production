@@ -7,12 +7,14 @@ use WPML\LIB\WP\Hooks as WpHooks;
 use function WPML\FP\spreadArgs;
 
 class Hooks implements \IWPML_Frontend_Action, \IWPML_Backend_Action {
+
 	public function add_hooks() {
 		WpHooks::onFilter( 'woocommerce_variable_children_args' )
 		       ->then( spreadArgs( self::forceProductLanguageInQuery() ) );
 
 		WpHooks::onAction( 'woocommerce_after_product_object_save' )
 			->then( spreadArgs( [ $this, 'flushPostVariationCache' ] ) );
+
 	}
 
 	private static function forceProductLanguageInQuery() {

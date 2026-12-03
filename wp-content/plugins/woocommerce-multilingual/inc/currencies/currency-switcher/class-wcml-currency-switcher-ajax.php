@@ -184,9 +184,10 @@ class WCML_Currency_Switcher_Ajax {
 			]
 		);
 
-		$template = $this->woocommerce_wpml->cs_templates->get_template( $_POST['switcher_style'] );
+		$resolved = $this->woocommerce_wpml->cs_templates->resolve_template( sanitize_text_field( wp_unslash( $_POST['switcher_style'] ?? '' ) ) );
+		$template = $resolved ? $resolved[1] : null;
 
-		if ( $template->has_styles() ) {
+		if ( $template && $template->has_styles() ) {
 			$return['inline_styles_id'] = $template->get_inline_style_handler() . '-inline-css';
 		} else {
 			$return['inline_styles_id'] = 'wcml-cs-inline-styles-' . $_POST['switcher_id'] . '-' . $_POST['switcher_style'];
@@ -201,7 +202,7 @@ class WCML_Currency_Switcher_Ajax {
 				'format'         => isset( $_POST['template'] ) ? stripslashes_deep( $_POST['template'] ) : '%name% (%symbol%) - %code%',
 				'switcher_style' => $_POST['switcher_style'],
 				'color_scheme'   => $_POST['color_scheme'],
-				'preview'        => true,
+				WCML_Currency_Switcher::ARG_PREVIEW => true,
 			]
 		);
 		$switcher_preview = ob_get_contents();

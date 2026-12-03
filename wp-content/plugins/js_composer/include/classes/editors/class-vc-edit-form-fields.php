@@ -19,7 +19,7 @@ class Vc_Edit_Form_Fields {
 	 * Shortcode tag used to identify the shortcode type.
 	 *
 	 * @since 4.4
-	 * @var bool
+	 * @var bool|string
 	 */
 	protected $tag = false;
 	/**
@@ -40,7 +40,7 @@ class Vc_Edit_Form_Fields {
 	 * Post ID.
 	 *
 	 * @since 4.4
-	 * @var bool
+	 * @var bool|int
 	 */
 	protected $post_id = false;
 
@@ -67,11 +67,11 @@ class Vc_Edit_Form_Fields {
 	 *
 	 * @param string $key
 	 *
-	 * @return null
+	 * @return mixed
 	 * @since 4.4
 	 */
 	public function setting( $key ) {
-		return isset( $this->settings[ $key ] ) ? $this->settings[ $key ] : null;
+		return $this->settings[ $key ] ?? null;
 	}
 
 	/**
@@ -88,7 +88,7 @@ class Vc_Edit_Form_Fields {
 	 * Shortcode Post ID getter.
 	 * If post id isn't set try to get from get_the_ID function.
 	 *
-	 * @return int|bool;
+	 * @return int|false
 	 * @since 4.4
 	 */
 	public function postId() {
@@ -112,8 +112,6 @@ class Vc_Edit_Form_Fields {
 	/**
 	 * Get shortcode attribute value.
 	 *
-	 * This function checks if value isn't set then it uses std or value fields in param settings.
-	 *
 	 * @param array $param_settings
 	 * @param mixed $value
 	 *
@@ -122,8 +120,8 @@ class Vc_Edit_Form_Fields {
 	 */
 	protected function parseShortcodeAttributeValue( $param_settings, $value ) {
 		if ( is_null( $value ) ) { // If value doesn't exists.
-			if ( isset( $param_settings['std'] ) ) {
-				$value = $param_settings['std'];
+			if ( isset( $param_settings['settings']['default'] ) ) {
+				$value = $param_settings['settings']['default'];
 			} elseif ( isset( $param_settings['value'] ) && is_array( $param_settings['value'] ) && ! empty( $param_settings['type'] ) && 'checkbox' !== $param_settings['type'] ) {
 				$first_key = key( $param_settings['value'] );
 				$value = $first_key ? $param_settings['value'][ $first_key ] : '';
@@ -211,7 +209,7 @@ class Vc_Edit_Form_Fields {
 			$output .= '<ul class="vc_general vc_ui-tabs-line" data-vc-ui-element="panel-tabs-controls" role="tablist" aria-label="' . esc_html__( 'Edit Element Tabs', 'js_composer' ) . '">';
 			$key = 0;
 			foreach ( $groups as $group_name ) {
-				$output .= '<li class="vc_edit-form-tab-control" data-tab-index="' . esc_attr( $key ) . '" role="presentation"><button data-vc-ui-element-target="#vc_edit-form-tab-' . ( $key++ ) . '" class="vc_ui-tabs-line-trigger" data-vc-ui-element="panel-tab-control" role="tab">' . ( '_general' === $group_name ? esc_html__( 'General', 'js_composer' ) : $group_name ) . '</button></li>';
+				$output .= '<li class="vc_edit-form-tab-control" data-tab-index="' . esc_attr( (string) $key ) . '" role="presentation"><button data-vc-ui-element-target="#vc_edit-form-tab-' . ( $key++ ) . '" class="vc_ui-tabs-line-trigger" data-vc-ui-element="panel-tab-control" role="tab">' . ( '_general' === $group_name ? esc_html__( 'General', 'js_composer' ) : $group_name ) . '</button></li>';
 			}
 			$output .= vc_get_template( 'editors/popups/partials/more-tabs-button.php' );
 			$output .= '</ul>';
@@ -242,11 +240,11 @@ class Vc_Edit_Form_Fields {
 	public function get_group_output( $group_list, $group_name ) {
 		$output = '';
 		foreach ( $group_list[ $group_name ] as $param ) {
-			$name = isset( $param['param_name'] ) ? $param['param_name'] : null;
+			$name = $param['param_name'] ?? null;
 			if ( is_null( $name ) ) {
 				continue;
 			}
-			$value = isset( $this->atts[ $name ] ) ? $this->atts[ $name ] : null;
+			$value = $this->atts[ $name ] ?? null;
 			$value = $this->parseShortcodeAttributeValue( $param, $value );
 			$output .= $this->renderField( $param, $value );
 		}
@@ -270,21 +268,8 @@ class Vc_Edit_Form_Fields {
 		], $this->atts, $params );
 		$deprecated = $this->setting( 'deprecated' );
 		require_once vc_path_dir( 'CORE_DIR', 'presets/class-vc-settings-presets.php' );
-		$show_settings = false;
-
-		$save_as_template_elements = apply_filters( 'vc_popup_save_as_template_elements', [
-			'vc_row',
-			'vc_section',
-		] );
-
-		$show_presets = ! in_array( $this->tag, $save_as_template_elements, true ) && vc_user_access()->part( 'presets' )->checkStateAny( true, null )->get();
-
-		if ( in_array( $this->tag, $save_as_template_elements, true ) && vc_user_access()->part( 'templates' )->checkStateAny( true, null )->get() ) {
-			$show_settings = true;
-		}
 		$custom_tag = 'script';
-		$output .= sprintf( '<' . $custom_tag . '>window.vc_presets_show=%s;</' . $custom_tag . '>', $show_presets ? 'true' : 'false' );
-		$output .= sprintf( '<' . $custom_tag . '>window.vc_settings_show=%s;</' . $custom_tag . '>', $show_presets || $show_settings ? 'true' : 'false' );
+		$output .= sprintf( '<' . $custom_tag . '>window.vc_settings_show=%s;</' . $custom_tag . '>', $this->is_show_additional_settings( $params ) ? 'true' : 'false' );
 
 		if ( $deprecated ) {
 			$output .= '<div class="vc_row vc_ui-flex-row vc_shortcode-edit-form-deprecated-message"><div class="vc_col-sm-12 wpb_element_wrapper">' . vc_message_warning( sprintf( esc_html__( 'You are using outdated element, it is deprecated since version %s.', 'js_composer' ), $this->setting( 'deprecated' ) ) ) . '</div></div>';
@@ -298,6 +283,32 @@ class Vc_Edit_Form_Fields {
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo $output;
 		do_action( 'vc_edit_form_fields_after_render' );
+	}
+
+	/**
+	 * Check if additional element settings should be shown for the current element.
+	 *
+	 * @since 9.1
+	 * @param mixed $params
+	 * @return bool
+	 */
+	protected function is_show_additional_settings( $params ) {
+		$save_as_template_elements = apply_filters( 'vc_popup_save_as_template_elements', [
+			'vc_row',
+			'vc_section',
+		] );
+
+		$show_preset_menu = ! in_array( $this->tag, $save_as_template_elements, true ) && vc_user_access()->part( 'presets' )->checkStateAny( true, null )->get();
+		if ( $show_preset_menu ) {
+			return true;
+		}
+
+		$show_templates_menu = in_array( $this->tag, $save_as_template_elements, true ) && vc_user_access()->part( 'templates' )->checkStateAny( true, null )->get();
+		if ( $show_templates_menu ) {
+			return true;
+		}
+
+		return is_array( $params ) && wpb_has_copy_paste_param( $params );
 	}
 
 	/**
@@ -544,7 +555,7 @@ class Vc_Edit_Form_Fields {
 		$output = '';
 		$param_id = uniqid();
 		$param = apply_filters( 'vc_single_param_edit', $param, $value );
-		$output .= '<div class="' . implode( ' ', $param['vc_single_param_edit_holder_class'] ) . '" data-vc-ui-element="panel-shortcode-param" data-vc-shortcode-param-name="' . esc_attr( $param['param_name'] ) . '" data-param_type="' . esc_attr( $param['type'] ) . '" data-param_settings="' . htmlentities( wp_json_encode( $param ) ) . '">';
+		$output .= '<div class="' . implode( ' ', $param['vc_single_param_edit_holder_class'] ) . '" data-vc-ui-element="panel-shortcode-param" data-vc-shortcode-param-name="' . esc_attr( $param['param_name'] ) . '" data-param_type="' . esc_attr( $param['type'] ) . '" data-param_settings="' . htmlentities( wp_json_encode( $param ), ENT_COMPAT ) . '">';
 		$output .= $this->handleHeading( $param, $param_id );
 
 		$output .= '<div class="edit_form_line">';

@@ -28,7 +28,9 @@ $params = [
 				'title' => esc_html__( 'Right', 'js_composer' ),
 			],
 		],
-		'std' => 'align_center',
+		'settings' => [
+			'default' => 'align_center',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 	],
 	[
@@ -72,6 +74,7 @@ $params = [
 		],
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Separator', 'js_composer' ),

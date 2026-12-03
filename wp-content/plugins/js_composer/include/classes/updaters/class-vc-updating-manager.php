@@ -151,7 +151,7 @@ class Vc_Updating_Manager {
 	/**
 	 * Return the remote version
 	 *
-	 * @return string $remote_version
+	 * @return string|bool $remote_version
 	 */
 	public function getRemote_version() {
 		// FIX SSL SNI.

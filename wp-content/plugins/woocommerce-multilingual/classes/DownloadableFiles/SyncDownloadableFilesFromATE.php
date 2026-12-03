@@ -3,6 +3,7 @@
 namespace WCML\DownloadableFiles;
 
 use WCML\TranslationJob\Hooks;
+use WCML\Utilities\SerializedMeta;
 
 class SyncDownloadableFilesFromATE {
 
@@ -29,7 +30,7 @@ class SyncDownloadableFilesFromATE {
 			}
 
 			$needUpdate     = false;
-			$orig_file_path = maybe_unserialize( get_post_meta( $product_id, \WCML_Downloadable_Products::DOWNLOADABLE_FILES_META, true ) );
+			$orig_file_path = SerializedMeta::decodeWithoutObjects( get_post_meta( $product_id, \WCML_Downloadable_Products::DOWNLOADABLE_FILES_META, true ) );
 
 			if ( ! is_array( $orig_file_path ) ) {
 				$orig_file_path = [];
@@ -43,7 +44,7 @@ class SyncDownloadableFilesFromATE {
 					'file' => $downloadableFile['file'],
 				];
 
-				if ( isset( $orig_file_path[ $id ] ) ) {
+				if ( isset( $orig_file_path[ $id ] ) && is_array( $orig_file_path[ $id ] ) ) {
 					$translatedDownloadableFileData = array_merge( $orig_file_path[ $id ], $translatedDownloadableFileData );
 				}
 
@@ -74,7 +75,7 @@ class SyncDownloadableFilesFromATE {
 		$data = [];
 		foreach ( $fields as $field ) {
 
-			list( , $fileNo, $fileId, $title ) = \WCML_Downloadable_Products::parseDownloadableFileField( $field['field_type'] );
+			list( , $fileNo, $fileId, $title ) = \WCML_Downloadable_Products::parseDownloadableFileField( $field['field_type'] ?? '' );
 			if ( null === $fileNo ) {
 				continue;
 			}

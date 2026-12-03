@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Subscriptions Integration.
  *
- * @version  8.5.16
+ * @version  8.7.0
  */
 class WC_PB_Subscriptions_Compatibility {
 
@@ -35,6 +35,43 @@ class WC_PB_Subscriptions_Compatibility {
 		 * Will be handled by WCS in the future - see https://github.com/Prospress/woocommerce-subscriptions/issues/2250
 		 */
 		add_filter( 'woocommerce_bundle_before_validation', array( __CLASS__, 'validate_bundle' ), 10, 2 );
+		add_filter( 'woocommerce_subscriptions_product_sign_up_fee', array( __CLASS__, 'discount_sign_up_fee' ), 15, 2 );
+	}
+
+	/**
+	 * Apply the bundled item sign-up fee discount, in catalog and cart pricing contexts.
+	 *
+	 * @since 8.7.0
+	 *
+	 * @param  mixed $fee     Sign-up fee.
+	 * @param  mixed $product Subscription product or variation.
+	 * @return mixed
+	 */
+	public static function discount_sign_up_fee( $fee, $product ) {
+
+		if ( ! $product instanceof WC_Product ) {
+			return $fee;
+		}
+
+		// The cart item reference is only set by the 'filters' discount method: 'props' keeps its own.
+		$bundled_item = WC_PB_Product_Prices::get_filtered_bundled_item( $product );
+		$bundled_item = $bundled_item ? $bundled_item : WC_PB()->product_data->get( $product, 'bundled_subscription_item' );
+
+		// Only items with a saved discount are discounted, so sites that already apply a filtered value themselves see no change.
+		if ( ! $bundled_item instanceof WC_Bundled_Item || ! is_numeric( $fee ) || ! is_numeric( $bundled_item->item_data['sign_up_discount'] ?? null ) ) {
+			return $fee;
+		}
+
+		$discount = $bundled_item->get_sign_up_discount();
+
+		if ( ! is_numeric( $discount ) || ! WC_PB_Helpers::is_valid_discount( $discount ) ) {
+			return $fee;
+		}
+
+		$discounted_fee = WC_PB_Product_Prices::get_discounted_price( $fee, (float) $discount );
+
+		// Subscriptions compares the fee with `0 ===` to exclude products without one from sign-up fee coupons.
+		return (float) $fee > 0 && is_numeric( $discounted_fee ) && 0.0 === (float) $discounted_fee ? 0 : $discounted_fee;
 	}
 
 	/**

@@ -19,7 +19,7 @@ class Vc_Vendor_Preset {
 	/**
 	 * Instance of Vc_Vendor_Preset
 	 *
-	 * @var Vc_Vendor_Preset
+	 * @var Vc_Vendor_Preset|null
 	 */
 	private static $instance;
 
@@ -52,9 +52,9 @@ class Vc_Vendor_Preset {
 	/**
 	 * Add vendor preset to collection
 	 *
-	 * @param string $title
-	 * @param string $shortcode
-	 * @param array $params
+	 * @param mixed $title
+	 * @param mixed $shortcode
+	 * @param mixed $params
 	 * @param bool $default_value
 	 *
 	 * @return bool
@@ -72,8 +72,7 @@ class Vc_Vendor_Preset {
 			'title' => $title,
 		];
 
-		// @codingStandardsIgnoreLine
-		$id = md5( serialize( $preset ) );
+		$id = md5( serialize( $preset ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
 
 		self::$presets[ $id ] = $preset;
 

@@ -14,10 +14,18 @@ class WCML_Products {
 	const PRODUCT_INVENTORY_META_TYPE_SKU = '_sku';
 	const PRODUCT_INVENTORY_META_TYPE_GLOBAL_UID = '_global_unique_id';
 
+	const CACHE_GROUP_IS_VARIABLE = 'is_variable_product';
+
+	const WC_PRODUCT_ORDERING_MOVE_HOOKS_SINCE = '11.2.0';
+
 	private $woocommerce_wpml;
 	private $sitepress;
 	private $post_translations;
 	private $wpdb;
+
+	private $converted_price_memo = [];
+
+	private $converted_price_memo_generation = 0;
 
 	public function __construct( woocommerce_wpml $woocommerce_wpml, ISitePress $sitepress, $post_translations = null, $wpdb = null ) {
 		$this->woocommerce_wpml  = $woocommerce_wpml;
@@ -39,20 +47,25 @@ class WCML_Products {
 				add_filter( 'woocommerce_product_type_query', [ $this, 'override_product_type_query' ], 10, 2 );
 			}
 		} else {
-			add_filter( 'woocommerce_related_products_args', [ $this, 'filter_related_products_args' ] );
-
 			if ( ! isStandAlone() ) {
 				add_filter( 'woocommerce_json_search_found_products', [ $this, 'filter_wc_searched_products_on_front' ] );
 				add_filter( 'woocommerce_product_related_posts_query', [ $this, 'filter_related_products_query' ] );
 				add_filter( 'woocommerce_shortcode_products_query', [ $this, 'add_lang_to_shortcode_products_query' ] );
 				add_filter( 'woocommerce_product_file_download_path', [ $this, 'filter_file_download_path' ] );
 				add_filter( 'woocommerce_product_add_to_cart_url', [ $this, 'maybe_add_language_parameter' ] );
+				add_filter( 'update_post_metadata_cache', [ $this, 'prefetch_with_meta_cache' ], 10, 2 );
 			}
 		}
 
 		if ( ! isStandAlone() ) {
 			add_filter( 'woocommerce_upsell_crosssell_search_products', [ $this, 'filter_woocommerce_upsell_crosssell_posts_by_language' ] );
-			add_action( 'woocommerce_after_product_ordering', [ $this, 'update_all_products_translations_ordering' ] );
+			if ( $this->wc_fires_product_ordering_move_hooks() ) {
+				add_action( 'woocommerce_product_ordering_process_reindexed_products', [ $this, 'update_all_products_translations_ordering' ] );
+				add_action( 'woocommerce_product_ordering_process_moved_products', [ $this, 'update_all_products_translations_ordering' ] );
+			} else {
+				add_action( 'woocommerce_after_product_ordering', [ $this, 'update_all_products_translations_ordering' ] );
+			}
+			add_action( 'wpml_post_language_switched', [ $this, 'follow_post_language_switch' ], 10, 2 );
 			add_filter( 'wpml_copy_from_original_custom_fields', [ $this, 'filter_excerpt_field_content_copy' ] );
 			add_filter( 'wpml_override_is_translator', [ $this, 'wcml_override_is_translator' ], 10, 3 );
 			add_filter( 'wpml_user_can_translate', [ $this, 'wcml_user_can_translate' ], 10, 2 );
@@ -64,6 +77,14 @@ class WCML_Products {
 
 		add_filter( 'get_post_metadata', [ $this, 'filter_product_data' ], PHP_INT_MAX, 3 );
 		add_filter( 'woocommerce_can_reduce_order_stock', [ $this, 'remove_post_meta_data_filter_on_checkout_stock_update' ] );
+
+		wp_cache_add_non_persistent_groups( [ self::CACHE_GROUP_IS_VARIABLE ] );
+		add_action( 'set_object_terms', [ $this, 'clear_is_variable_product_cache_on_terms' ], 10, 4 );
+		add_action( 'clean_post_cache', [ $this, 'clear_is_variable_product_cache' ] );
+
+		foreach ( [ 'added_post_meta', 'updated_post_meta', 'deleted_post_meta', 'clean_post_cache', 'update_option__wcml_settings' ] as $hook ) {
+			add_action( $hook, [ $this, 'clear_converted_price_memo' ] );
+		}
 	}
 
 	public function is_original_product( $product_id ) {
@@ -93,9 +114,9 @@ class WCML_Products {
 
 	public function is_variable_product( $product_id ) {
 		$cache_key        = $product_id;
-		$cache_group      = 'is_variable_product';
+		$cache_group      = self::CACHE_GROUP_IS_VARIABLE;
 		$temp_is_variable = wp_cache_get( $cache_key, $cache_group );
-		if ( $temp_is_variable ) {
+		if ( false !== $temp_is_variable ) {
 			return $temp_is_variable;
 		}
 
@@ -108,6 +129,16 @@ class WCML_Products {
 		wp_cache_set( $cache_key, $is_variable_product, $cache_group );
 
 		return $is_variable_product;
+	}
+
+	public function clear_is_variable_product_cache_on_terms( $object_id, $terms, $tt_ids, $taxonomy ) {
+		if ( 'product_type' === $taxonomy ) {
+			$this->clear_is_variable_product_cache( $object_id );
+		}
+	}
+
+	public function clear_is_variable_product_cache( $post_id ) {
+		wp_cache_delete( $post_id, self::CACHE_GROUP_IS_VARIABLE );
 	}
 
 	public function is_downloadable_product( $product ) {
@@ -258,22 +289,32 @@ class WCML_Products {
 			$default_language = $this->sitepress->get_default_language();
 			if ( $current_language === $default_language ) {
 				$this->wpdb->query(
-					$this->wpdb->prepare( "
-						UPDATE {$this->wpdb->posts} posts
-						JOIN {$this->wpdb->prefix}icl_translations trans ON posts.ID = trans.element_id AND trans.element_type = 'post_product'
-						SET posts.menu_order = (
-							SELECT menu_order FROM {$this->wpdb->posts}
-							JOIN {$this->wpdb->prefix}icl_translations ON ID = element_id AND element_type = 'post_product'
-							WHERE language_code = '%s' AND trid = trans.trid
-						)
-						WHERE trans.language_code <> %s
-						",
-						$default_language,
-						$default_language
-					)
+					"
+					UPDATE {$this->wpdb->posts} translation
+					JOIN {$this->wpdb->prefix}icl_translations translation_row
+						ON translation_row.element_id = translation.ID
+						AND translation_row.element_type = 'post_product'
+						AND translation_row.source_language_code IS NOT NULL
+					JOIN {$this->wpdb->prefix}icl_translations original_row
+						ON original_row.trid = translation_row.trid
+						AND original_row.element_type = 'post_product'
+						AND original_row.source_language_code IS NULL
+					JOIN {$this->wpdb->posts} original
+						ON original.ID = original_row.element_id
+					SET translation.menu_order = original.menu_order
+					WHERE translation.menu_order <> original.menu_order
+					"
 				);
 			}
 		}
+	}
+
+	private function wc_fires_product_ordering_move_hooks() {
+		return self::is_wc_version_with_product_ordering_move_hooks( defined( 'WC_VERSION' ) ? WC_VERSION : '' );
+	}
+
+	private static function is_wc_version_with_product_ordering_move_hooks( $wc_version ) {
+		return '' !== $wc_version && version_compare( $wc_version, self::WC_PRODUCT_ORDERING_MOVE_HOOKS_SINCE, '>=' );
 	}
 
 	public function update_order_for_product_translations( $product_id ) {
@@ -319,25 +360,6 @@ class WCML_Products {
 			}
 		}
 		return $elements;
-	}
-
-	public function filter_related_products_args( $args ) {
-		if ( $this->woocommerce_wpml->settings['enable_multi_currency'] == WCML_MULTI_CURRENCIES_INDEPENDENT &&
-			isset( $this->woocommerce_wpml->settings['display_custom_prices'] ) &&
-			$this->woocommerce_wpml->settings['display_custom_prices'] ) {
-
-			$client_currency      = $this->woocommerce_wpml->multi_currency->get_client_currency();
-			$woocommerce_currency = wcml_get_woocommerce_currency_option();
-
-			if ( $client_currency != $woocommerce_currency ) {
-				$args['meta_query'][] = [
-					'key'     => '_wcml_custom_prices_status',
-					'value'   => 1,
-					'compare' => '=',
-				];
-			}
-		}
-		return $args;
 	}
 
 	public function filter_related_products_query( $query ) {
@@ -446,20 +468,32 @@ class WCML_Products {
 			return;
 		}
 
-		if ( $post_id && $lang_to && get_post_type( $post_id ) == 'product' ) {
-			$product_variations = $this->woocommerce_wpml->sync_variations_data->get_product_variations( $post_id );
-			foreach ( $product_variations as $product_variation ) {
-				$trid                      = $this->sitepress->get_element_trid( $product_variation->ID, 'post_product_variation' );
-				$current_prod_variation_id = apply_filters( 'wpml_object_id', $product_variation->ID, 'product_variation', false, $lang_to );
-				if ( is_null( $current_prod_variation_id ) ) {
-					$this->sitepress->set_element_language_details( $product_variation->ID, 'post_product_variation', $trid, $lang_to );
+		if ( $post_id && $lang_to ) {
+			$this->switch_product_variations_language_to( (int) $post_id, (string) $lang_to );
+		}
+	}
 
-					foreach ( get_post_custom( $product_variation->ID ) as $meta_key => $meta ) {
-						foreach ( $meta as $meta_value ) {
-							if ( substr( $meta_key, 0, 10 ) == 'attribute_' ) {
-								$trn_post_meta = $this->woocommerce_wpml->attributes->get_translated_variation_attribute_post_meta( $meta_value, $meta_key, $product_variation->ID, $product_variation->ID, $lang_to );
-								update_post_meta( $product_variation->ID, $trn_post_meta['meta_key'], $trn_post_meta['meta_value'] );
-							}
+	public function follow_post_language_switch( $post_id, $lang_to ) {
+		$this->switch_product_variations_language_to( (int) $post_id, (string) $lang_to );
+	}
+
+	private function switch_product_variations_language_to( $post_id, $lang_to ) {
+		if ( ! $post_id || ! $lang_to || get_post_type( $post_id ) !== 'product' ) {
+			return;
+		}
+
+		$product_variations = $this->woocommerce_wpml->sync_variations_data->get_product_variations( $post_id );
+		foreach ( $product_variations as $product_variation ) {
+			$trid                      = $this->sitepress->get_element_trid( $product_variation->ID, 'post_product_variation' );
+			$current_prod_variation_id = apply_filters( 'wpml_object_id', $product_variation->ID, 'product_variation', false, $lang_to );
+			if ( is_null( $current_prod_variation_id ) ) {
+				$this->sitepress->set_element_language_details( $product_variation->ID, 'post_product_variation', $trid, $lang_to );
+
+				foreach ( get_post_custom( $product_variation->ID ) as $meta_key => $meta ) {
+					foreach ( $meta as $meta_value ) {
+						if ( substr( $meta_key, 0, 10 ) == 'attribute_' ) {
+							$trn_post_meta = $this->woocommerce_wpml->attributes->get_translated_variation_attribute_post_meta( $meta_value, $meta_key, $product_variation->ID, $product_variation->ID, $lang_to );
+							update_post_meta( $product_variation->ID, $trn_post_meta['meta_key'], $trn_post_meta['meta_value'] );
 						}
 					}
 				}
@@ -491,7 +525,7 @@ class WCML_Products {
                 FROM {$this->wpdb->posts} as p
                 LEFT JOIN {$this->wpdb->postmeta} as pm ON ( p.ID = pm.post_id )
                 WHERE p.post_type IN ( 'product', 'product_variation' )
-                AND p.post_status = 'publish'
+                AND p.post_status != 'trash'
                 AND pm.meta_key = '%s' AND pm.meta_value = '%s'
              ",
 					$product_inventory_meta_type,
@@ -560,6 +594,31 @@ class WCML_Products {
 		)->first( $has_bought_original_or_translation );
 	}
 
+	public function prefetch_with_meta_cache( $check, $object_ids ) {
+		if ( null !== $check || ! $this->post_translations || empty( $object_ids ) ) {
+			return $check;
+		}
+
+		$object_ids = array_map( 'intval', $object_ids );
+
+		_prime_post_caches( $object_ids, false, false );
+
+		$product_ids = array_values(
+			array_filter(
+				$object_ids,
+				function ( $id ) {
+					return in_array( get_post_type( $id ), [ 'product', 'product_variation' ], true );
+				}
+			)
+		);
+
+		if ( $product_ids ) {
+			$this->post_translations->prefetch_ids( $product_ids );
+		}
+
+		return $check;
+	}
+
 	public function filter_product_data( $data, $product_id, $meta_key ) {
 
 		if ( ! $meta_key ) {
@@ -569,14 +628,8 @@ class WCML_Products {
 			if ( in_array( $post_type, [ 'product', 'product_variation' ], true ) ) {
 				remove_filter( 'get_post_metadata', [ $this, 'filter_product_data' ], PHP_INT_MAX );
 
-				$data                = get_post_meta( $product_id );
 				$meta_keys_to_filter = [];
 				$is_mc_enabled       = (int) $this->woocommerce_wpml->settings['enable_multi_currency'] === (int) $this->sitepress->get_wp_api()->constant( 'WCML_MULTI_CURRENCIES_INDEPENDENT' );
-
-				if ( $is_mc_enabled ) {
-					$schedule_keys       = [ '_sale_price_dates_from', '_sale_price_dates_to' ];
-					$meta_keys_to_filter = array_merge( wcml_price_custom_fields( $product_id ), $schedule_keys );
-				}
 
 				if ( ! is_admin() && ! isStandAlone() ) {
 					if ( 'product' === $post_type ) {
@@ -594,8 +647,22 @@ class WCML_Products {
 					}
 				}
 
+				$filtered_values = [];
 				foreach ( $meta_keys_to_filter as $meta_key ) {
-					$data[ $meta_key ][0] = get_post_meta( $product_id, $meta_key, true );
+					$filtered_values[ $meta_key ] = get_post_meta( $product_id, $meta_key, true );
+				}
+
+				$data = get_post_meta( $product_id );
+
+				if ( $is_mc_enabled ) {
+					$schedule_keys = [ '_sale_price_dates_from', '_sale_price_dates_to' ];
+					foreach ( $this->read_converted_price_meta( $product_id, array_merge( wcml_price_custom_fields( $product_id ), $schedule_keys ) ) as $price_key => $value ) {
+						$data[ $price_key ][0] = $value;
+					}
+				}
+
+				foreach ( $filtered_values as $meta_key => $value ) {
+					$data[ $meta_key ][0] = $value;
 				}
 
 				add_filter( 'get_post_metadata', [ $this, 'filter_product_data' ], PHP_INT_MAX, 3 );
@@ -603,6 +670,41 @@ class WCML_Products {
 		}
 
 		return $data;
+	}
+
+	private function read_converted_price_meta( $product_id, array $keys ) {
+		$memo_key   = $this->get_converted_price_memo_key( $product_id, $keys );
+		$generation = $this->converted_price_memo_generation;
+
+		if ( null !== $memo_key && array_key_exists( $memo_key, $this->converted_price_memo ) ) {
+			return $this->converted_price_memo[ $memo_key ];
+		}
+
+		$values = [];
+		foreach ( $keys as $key ) {
+			$values[ $key ] = get_post_meta( $product_id, $key, true );
+		}
+
+		if ( null !== $memo_key && $generation === $this->converted_price_memo_generation ) {
+			$this->converted_price_memo[ $memo_key ] = $values;
+		}
+
+		return $values;
+	}
+
+	private function get_converted_price_memo_key( $product_id, array $keys ) {
+		$multi_currency = $this->woocommerce_wpml->multi_currency;
+
+		if ( ! $multi_currency instanceof WCML_Multi_Currency || ! $multi_currency->prices->arePriceReadsStable() ) {
+			return null;
+		}
+
+		return $product_id . '|' . $multi_currency->get_client_currency() . '|' . implode( ',', $keys );
+	}
+
+	public function clear_converted_price_memo() {
+		$this->converted_price_memo = [];
+		$this->converted_price_memo_generation++;
 	}
 
 	public function get_product_price_from_db( $product_id ) {

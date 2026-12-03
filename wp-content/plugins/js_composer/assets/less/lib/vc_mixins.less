@@ -221,23 +221,48 @@
 
 .vc_backend-editor-invisibility-settings {
   display: block !important;
+  .vc_controls > .vc_controls-cc {
+    background-color: @grayControls;
+  }
   .vc_controls {
     .vc_btn-content {
-      background-color: @grayControls !important;
-      border-color: @grayControls !important;
+      background-color: @vc_backend_controls_inactive_color !important;
+      border-color: @vc_backend_controls_inactive_color !important;
       &:hover {
-        background-color: @grayControlsDarker !important;
-        border-color: @grayControlsDarker !important;
+        background-color:  @vc_backend_controls_active_color !important;
+        border-color:  @vc_backend_controls_active_color !important;
       }
     }
   }
-  > * {
-    .opacity(.5) !important;
+
+  .vc_tta.vc_general .vc_tta-tab a,
+  .vc_tta.vc_general .vc_tta-tab.vc_active a,
+  .vc_tta-section-append .vc-composer-icon,
+  .vc_controls .vc_controls-content-widget .vc_btn-content,
+  .vc_control-btn .vc-composer-icon,
+  .vc_controls-row .vc_control,
+  .vc_control,
+  .vc_copypaste-select + .select2-container .select2-selection__rendered::before {
+    color: @white;
+    &:hover {
+      color: @white;
+    }
+  }
+
+  .vc_controls-row .vc_copypaste-select + .select2-container.select2 .select2-selection:hover {
+    .select2-selection__rendered::before {
+      color: @white;
+    }
+  }
+
+  .wpb_content_element .wpb_element_wrapper > *,
+  .wpb_column_container.vc_empty-container {
+    opacity: 0.5;
   }
 }
 
 .vc-empty {
-  outline: 1px dotted @vc_border_color;
+  outline: 1px dashed rgba(44, 51, 57, 0.2);
   min-height: 50px;
   position: relative;
   cursor: pointer;
@@ -247,26 +272,64 @@
     font-family: 'vcpb-plugin-icons' !important;
     speak: none;
     font-style: normal;
-    font-weight: bold;
+    font-weight: normal;
     font-variant: normal;
     text-transform: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    content: @vc-c-icon-add_element;
-    color: #848C92;
-    font-size: 20px;
+    content: @vc-c-add-circle;
+    color: @white;
+    font-size: 14px;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
     margin: auto;
     z-index: 0;
-    height: 30px;
-    width: 30px;
-    line-height: 30px;
+    height: @vc_backend_control_size;
+    width: @vc_backend_control_size;
+    max-width: 100%;
+    line-height: @vc_backend_control_size;
     text-align: center;
     position: absolute;
+    background: rgba(44, 51, 57, 0.2);
+    border-radius: @vc_border_radius;
   }
+}
+
+// Centered "add" button shown inside empty containers (FE empty column, param group).
+@wpb-empty-add-bg: #C9C9C9;
+@wpb-empty-add-bg-hover: #E4E4E4;
+
+.wpb-empty-add-control {
+  cursor: pointer;
+  color: #fff;
+  font-size: 14px;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: auto;
+  z-index: 0;
+  height: 32px;
+  width: 32px;
+  line-height: 32px;
+  text-align: center;
+  position: absolute;
+  background-color: @wpb-empty-add-bg;
+  border-radius: @vc_border_radius;
+}
+
+.wpb-empty-add-icon {
+  font-family: 'vcpb-plugin-icons' !important;
+  speak: none;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  content: @vc-c-add-circle;
 }
 
 .vc_bg_color_variants(@color) {
@@ -288,8 +351,16 @@
   border: 1px solid @grayLight;
 }
 
+.wpb-field-font-ios() {
+  // iOS Safari zooms the page when focusing a field with font-size under 16px.
+  @supports (-webkit-touch-callout: none) {
+    font-size: 16px;
+  }
+}
+
 .wpb-form-input-styles {
   .wpb_param_label_text();
+  .wpb-field-font-ios();
   .wpb-field-shape();
   background-color: #fff;
   padding: 10px;
@@ -315,6 +386,209 @@
 
 .wpb_transition(@property: all, @duration: @wpb_transition_duration) {
   transition: @property @duration @wpb_transition_easing;
+}
+
+
+.wpb_backend_container_control {
+  width: @vc_backend_column_controls_height;
+  height: @vc_backend_column_controls_height;
+
+  .vc-composer-icon {
+    position: relative;
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+
+    &::before {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      font-family: 'vcpb-plugin-icons' !important;
+      .translate(-50%, -50%);
+    }
+  }
+
+  &.vc_column-move {
+    cursor: move;
+  }
+}
+
+@wpb-backend-control-compact-width: 20px;
+@wpb-backend-control-icon-size: 12px;
+@wpb-backend-controls-dropdown-bg: #616464;
+@wpb-backend-controls-dropdown-border: #818484;
+@wpb-backend-controls-dropdown-outline: #1F1F1F;
+@wpb-backend-controls-dropdown-highlight: #599CEC;
+@wpb-backend-controls-dropdown-radius: 3px;
+@wpb-backend-controls-dropdown-padding: 4px;
+@wpb-backend-controls-dropdown-item-padding-x: 12px;
+
+.wpb_backend_compact_control(@width: @wpb-backend-control-compact-width, @icon_size: @wpb-backend-control-icon-size) {
+  width: @width;
+
+  .vc-composer-icon {
+    width: @icon_size;
+    height: @icon_size;
+    font-size: @icon_size;
+  }
+}
+
+.wpb_backend_controls_menu_only(@menu_class) {
+  > :not(@{menu_class}) {
+    display: none !important;
+  }
+
+  > @{menu_class} {
+    display: inline-flex !important;
+    width: 100%;
+    border-radius: @vc_border_radius;
+  }
+}
+
+.wpb_backend_controls_select(
+  @select_class,
+  @control_size,
+  @control_bg,
+  @control_hover_bg,
+  @compact_width: @wpb-backend-control-compact-width,
+  @icon_size: @wpb-backend-control-icon-size,
+  @selection_radius: 0
+) {
+  @{select_class} {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    border: 0 !important;
+
+    + .select2-container {
+      display: inline-block !important;
+      vertical-align: middle;
+      width: auto !important;
+
+      .selection {
+        display: inline-flex;
+        width: 100%;
+        height: 100%;
+      }
+
+      .select2-selection {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        width: @compact_width;
+        height: @control_size;
+        padding: 0;
+        margin: 0;
+        border: none;
+        border-radius: @selection_radius;
+        background-color: @control_bg;
+        cursor: pointer;
+
+        &:hover {
+          background: @control_hover_bg;
+
+          .select2-selection__rendered::before {
+            color: @textGrayDark;
+          }
+        }
+      }
+
+      .select2-selection__rendered {
+        display: inline-flex;
+        position: relative;
+        width: @icon_size;
+        height: @icon_size;
+        padding: 0 !important;
+        font-size: 0;
+        color: transparent;
+
+        &::before {
+          content: @vc-c-controls-menu;
+          .wpb-icon-font();
+          display: inline-block;
+          width: @icon_size;
+          height: @icon_size;
+          font-size: 10px;
+          line-height: @icon_size;
+          color: @textGray;
+          text-align: center;
+        }
+      }
+
+      .select2-selection__arrow {
+        display: none;
+      }
+    }
+  }
+}
+
+.wpb_backend_controls_dropdown(
+  @option_class,
+  @icon_size: @wpb-backend-control-icon-size,
+  @min_width: 0,
+  @padding: @wpb-backend-controls-dropdown-padding,
+  @radius: @wpb-backend-controls-dropdown-radius,
+  @bg: @wpb-backend-controls-dropdown-bg,
+  @border: @wpb-backend-controls-dropdown-border,
+  @outline: @wpb-backend-controls-dropdown-outline,
+  @highlight: @wpb-backend-controls-dropdown-highlight,
+  @item_padding_x: @wpb-backend-controls-dropdown-item-padding-x
+) {
+  z-index: 999999 !important;
+  width: max-content !important;
+  max-width: max-content !important;
+  padding: 10px 0 10px @padding;
+  border: 1px solid @outline !important;
+  border-radius: @radius;
+  box-shadow: inset 0 0 0 1px @border;
+  background: @bg;
+  overflow: hidden;
+
+  & when not (@min_width = 0) {
+    min-width: @min_width !important;
+  }
+
+  .select2-results__options {
+    margin: 0;
+    padding: 0;
+  }
+
+  .select2-results__option {
+    margin: 0 @padding 0 0;
+    padding: 1px @item_padding_x;
+    min-height: 26px;
+    border-radius: @radius;
+    color: @white;
+    font-family: @wpb_font-family-primary;
+    font-size: @wpb_font-size-sm;
+    font-weight: 500;
+    line-height: 26px;
+    background-color: transparent;
+    cursor: pointer;
+
+    &.select2-results__option--highlighted,
+    &.select2-results__option--highlighted[aria-selected] {
+      color: @white;
+      background-color: @highlight !important;
+    }
+  }
+
+  @{option_class} {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .vc-composer-icon {
+      width: @icon_size;
+      font-size: @icon_size;
+      line-height: 1;
+      text-align: center;
+    }
+  }
 }
 
 // End Mixins

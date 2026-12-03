@@ -108,6 +108,6 @@ if ( ! function_exists( 'woodmart_shortcode_image' ) ) {
 		</div>
 		<?php
 
-		return apply_filters( 'vc_shortcode_output', ob_get_clean(), new WD_WPBakeryShortCodeFix(), $atts, 'woodmart_image' );
+		return apply_filters( 'vc_shortcode_output', ob_get_clean(), new WD_WPBakeryShortCodeFix( 'woodmart_image' ), $atts, 'woodmart_image' );
 	}
 }

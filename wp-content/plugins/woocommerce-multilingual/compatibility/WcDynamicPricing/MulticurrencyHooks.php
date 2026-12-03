@@ -2,61 +2,61 @@
 
 namespace WCML\Compatibility\WcDynamicPricing;
 
+use WCML\MultiCurrency\ConfiguredAmount;
+
 class MulticurrencyHooks implements \IWPML_Action {
 
-	public function add_hooks() {
-		add_filter( 'wc_dynamic_pricing_load_modules', [ $this, 'filter_price' ] );
-		add_filter( 'woocommerce_dynamic_pricing_get_rule_amount', [ $this, 'woocommerce_dynamic_pricing_get_rule_amount' ], 10, 2 );
-		add_filter( 'dynamic_pricing_product_rules', [ $this, 'dynamic_pricing_product_rules' ] );
+	const FIXED_AMOUNT_RULE_TYPES = [ 'price_discount', 'fixed_price', 'fixed_adjustment', 'fixed_product' ];
+
+	const PRIORITY_BEFORE_DYNAMIC_PRICING = 97;
+
+	const PRIORITY_AFTER_DECIMALS_NORMALIZED = 100;
+
+	private $orderTotalsModule;
+
+	public function __construct( $orderTotalsModule = null ) {
+		$this->orderTotalsModule = $orderTotalsModule;
 	}
 
-	public function filter_price( $modules ) {
+	public function add_hooks() {
+		add_filter( 'woocommerce_dynamic_pricing_get_rule_amount', [ $this, 'woocommerce_dynamic_pricing_get_rule_amount' ], self::PRIORITY_AFTER_DECIMALS_NORMALIZED, 2 );
+		add_action( 'woocommerce_cart_loaded_from_session', [ $this, 'convertOrderTotalsThresholds' ], self::PRIORITY_BEFORE_DYNAMIC_PRICING );
+		add_action( 'woocommerce_before_calculate_totals', [ $this, 'convertOrderTotalsThresholds' ], self::PRIORITY_BEFORE_DYNAMIC_PRICING );
+	}
 
-		foreach ( $modules as $mod_key => $module ) {
-			if ( isset( $module->available_rulesets ) ) {
-				$available_rulesets = $module->available_rulesets;
+	public function convertOrderTotalsThresholds() {
+		if ( ! $this->orderTotalsModule ) {
+			return;
+		}
 
-				foreach ( $available_rulesets as $rule_key => $available_ruleset ) {
+		$storedSets = get_option( '_a_totals_pricing_rules' );
 
-					if ( isset( $available_ruleset['rules'] ) && is_array( $available_ruleset['rules'] ) ) {
-						$rules = $available_ruleset['rules'];
-						foreach ( $rules as $r_key => $rule ) {
-							if ( 'fixed_product' === $rule['type'] ) {
-								$rules[ $r_key ]['amount'] = apply_filters( 'wcml_raw_price_amount', $rule['amount'] );
-							}
-						}
-						$modules[ $mod_key ]->available_rulesets[ $rule_key ]['rules'] = $rules;
+		foreach ( $this->orderTotalsModule->adjustment_sets as $setId => $set ) {
+			if ( ! isset( $storedSets[ $setId ]['rules'] ) || ! is_array( $storedSets[ $setId ]['rules'] ) ) {
+				continue;
+			}
 
-					} elseif ( isset( $available_ruleset['type'] ) && 'fixed_product' === $available_ruleset['type'] ) {
-						$modules[ $mod_key ]->available_rulesets[ $rule_key ]['amount'] = apply_filters( 'wcml_raw_price_amount', $available_ruleset['amount'] );
-					}
-				}
+			$set->pricing_rules = array_map( [ $this, 'convertOrderTotalRange' ], $storedSets[ $setId ]['rules'] );
+		}
+	}
+
+	private function convertOrderTotalRange( $rule ) {
+		foreach ( [ 'from', 'to' ] as $key ) {
+			if ( isset( $rule[ $key ] ) ) {
+				$rule[ $key ] = ConfiguredAmount::convert( $rule[ $key ], 'wc-dynamic-pricing/order-total-threshold' );
 			}
 		}
 
-		return $modules;
+		return $rule;
 	}
 
 	public function woocommerce_dynamic_pricing_get_rule_amount( $amount, $rule ) {
 
-		if ( 'price_discount' === $rule['type'] || 'fixed_price' === $rule['type'] ) {
-			$amount = apply_filters( 'wcml_raw_price_amount', $amount );
+		if ( in_array( $rule['type'], self::FIXED_AMOUNT_RULE_TYPES, true ) ) {
+			$amount = ConfiguredAmount::convert( $amount, 'wc-dynamic-pricing/rule-amount' );
 		}
 
 		return $amount;
-	}
-
-	public function dynamic_pricing_product_rules( $rules ) {
-		if ( is_array( $rules ) ) {
-			foreach ( $rules as $r_key => $rule ) {
-				foreach ( $rule['rules'] as $key => $product_rule ) {
-					if ( 'price_discount' === $product_rule['type'] || 'fixed_price' === $product_rule['type'] ) {
-						$rules[ $r_key ]['rules'][ $key ]['amount'] = apply_filters( 'wcml_raw_price_amount', $product_rule['amount'] );
-					}
-				}
-			}
-		}
-		return $rules;
 	}
 
 }

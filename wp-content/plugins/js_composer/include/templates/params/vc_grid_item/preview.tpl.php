@@ -29,8 +29,7 @@ $first_tag = 'style';
 		}
 
 		<?php
-		// @codingStandardsIgnoreLine
-		print wpbakery()->parseShortcodesCss( $shortcodes_string, 'custom' );
+		print wpbakery()->parseShortcodesCss( $shortcodes_string, 'custom' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		?>
 		.vc_gitem-preview {
 			margin: 60px auto;
@@ -61,8 +60,7 @@ $first_tag = 'style';
 			<div class="vc_container">
 				<div class="vc_row">
 					<?php
-					// @codingStandardsIgnoreLine
-					print $grid_item->renderItem( $post );
+					print $grid_item->renderItem( $post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					?>
 				</div>
 			</div>

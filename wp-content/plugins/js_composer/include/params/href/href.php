@@ -17,8 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Delegates to the unified link param field.
  * href stores plain URLs - vc_build_link() handles this gracefully.
  *
- * @param array  $settings Parameter settings.
- * @param string $value    Current value (plain URL).
+ * @param array $settings Parameter settings.
+ * @param mixed $value    Current value (plain URL), expected to be a string.
  * @param string $tag
  * @param string $param_id
  *

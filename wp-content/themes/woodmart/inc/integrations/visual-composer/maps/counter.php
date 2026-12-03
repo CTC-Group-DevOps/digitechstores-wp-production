@@ -139,7 +139,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_animated_counter' ) ) {
 						'left'   => WOODMART_ASSETS_IMAGES . '/settings/align/left.jpg',
 						'right'  => WOODMART_ASSETS_IMAGES . '/settings/align/right.jpg',
 					),
-					'std'              => 'center',
+					'settings'         => array( 'default' => 'center' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',
 				),

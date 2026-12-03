@@ -34,7 +34,9 @@ $list['vc_gitem_post_author'] = [
 				'heading' => esc_html__( 'Alignment', 'js_composer' ),
 				'param_name' => 'text_align',
 				'value'       => vc_config()->get_text_align_param_value(),
-				'std' => 'left',
+				'settings' => [
+					'default' => 'left',
+				],
 				'edit_field_class' => 'vc_col-xs-6',
 			],
 			[
@@ -53,3 +55,4 @@ $list['vc_gitem_post_author'] = [
 	),
 	'post_type' => Vc_Grid_Item_Editor::postType(),
 ];
+$list['vc_gitem_post_author']['params'] = vc_config()->attach_deprecated_default( $list['vc_gitem_post_author']['params'] );

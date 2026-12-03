@@ -21,7 +21,7 @@ class ACUI_Import{
     }
 
     static function enqueue(){
-        wp_enqueue_script( 'acui_import_js', plugins_url( 'assets/import.js', dirname( __FILE__ ) ), array( 'jquery' ), ACUI_VERSION, true );
+        wp_enqueue_script( 'acui_import_js', plugins_url( 'assets/import.js', dirname( __FILE__ ) ), array( 'jquery' ), filemtime( plugin_dir_path( dirname( __FILE__ ) ) . 'assets/import.js' ), true );
         wp_localize_script( 'acui_import_js', 'acui_import_js_object', array(
             'ajaxurl' => admin_url( 'admin-ajax.php' ),
             'starting_process' => __( 'Starting process', 'import-users-from-csv-with-meta' ),
@@ -39,6 +39,7 @@ class ACUI_Import{
             'new_import'       => __( 'New import', 'import-users-from-csv-with-meta' ),
             'log_url'          => admin_url( 'tools.php?page=acui&tab=log' ),
             'import_url'       => admin_url( 'tools.php?page=acui&tab=homepage' ),
+            'review_nonce'     => wp_create_nonce( 'acui_review_notice' ),
         ) );
     }
 
@@ -150,6 +151,10 @@ class ACUI_Import{
                 ACUI_Log::admin_gui_cron();
             break;
 
+            case 'log-history':
+                ACUI_History::admin_gui();
+            break;
+
             case 'help':
                 ACUI_Help::message();
             break;
@@ -164,7 +169,7 @@ class ACUI_Import{
         $import_tab_ids   = apply_filters( 'acui_import_tab_ids', array( 'homepage', 'frontend', 'cron', 'cron-log' ) );
         $export_tab_ids   = apply_filters( 'acui_export_tab_ids', array( 'export', 'frontend-export', 'cron-export' ) );
         $settings_tab_ids = apply_filters( 'acui_settings_tab_ids', array( 'mail-options', 'columns', 'meta-keys', 'tools' ) );
-        $log_tab_ids      = apply_filters( 'acui_log_tab_ids', array( 'log', 'log-cron' ) );
+        $log_tab_ids      = apply_filters( 'acui_log_tab_ids', array( 'log', 'log-cron', 'log-history' ) );
 
         $all_tabs = array(
             'homepage'        => __( 'Import', 'import-users-from-csv-with-meta' ),
@@ -181,6 +186,7 @@ class ACUI_Import{
             'tools'           => __( 'Tools', 'import-users-from-csv-with-meta' ),
             'log'             => __( 'Log', 'import-users-from-csv-with-meta' ),
             'log-cron'        => __( 'Log recurring', 'import-users-from-csv-with-meta' ),
+            'log-history'     => __( 'History', 'import-users-from-csv-with-meta' ),
             'help'            => __( 'More...', 'import-users-from-csv-with-meta' ),
         );
 
@@ -223,7 +229,7 @@ class ACUI_Import{
         }
 
         foreach( $all_tabs as $tab => $name ){
-            if( in_array( $tab, $grouped ) || in_array( $tab, array( 'log', 'log-cron', 'doc', 'help' ) ) ) continue;
+            if( in_array( $tab, $grouped ) || in_array( $tab, array( 'log', 'log-cron', 'log-history', 'doc', 'help' ) ) ) continue;
             $class  = ( $tab === $current ) ? ' nav-tab-active' : '';
             $href   = apply_filters( 'acui_tab_href', '?page=acui&tab=' . $tab, $tab );
             $target = apply_filters( 'acui_tab_target', '_self', $tab );
@@ -260,7 +266,7 @@ class ACUI_Import{
                 $target = '_self';
                 if( !function_exists( 'acui_ec_check_active' ) && $tab === 'cron-export' ){
                     $name  .= ' (PRO)';
-                    $href   = 'https://import-wp.com/recurring-export-addon/';
+                    $href   = ACUIHelper()->premium_url( 'recurring-export-addon', 'export-tab' );
                     $target = '_blank';
                 }
                 echo '<li><a class="' . esc_attr( $class ) . '" href="' . esc_url( $href ) . '" target="' . esc_attr( $target ) . '">' . esc_html( $name ) . '</a></li>';
@@ -282,6 +288,7 @@ class ACUI_Import{
             $log_subtabs = array(
                 'log'     => __( 'Backend', 'import-users-from-csv-with-meta' ),
                 'log-cron' => __( 'Recurring', 'import-users-from-csv-with-meta' ),
+                'log-history' => __( 'History', 'import-users-from-csv-with-meta' ),
             );
             echo '<div class="wp-clearfix"><ul class="acui-subsubsub">';
             foreach( $log_subtabs as $tab => $name ){
@@ -361,8 +368,14 @@ class ACUI_Import{
 
             $is_google_sheet_export_csv = ( strpos( $path_to_file, 'docs.google.com/spreadsheets' ) && strpos( $path_to_file, 'output=csv' ) ) || ( strpos( $path_to_file, 'drive.google.com' ) && strpos( $path_to_file, 'export=download' ) );
 
-            if( pathinfo( $path_to_file, PATHINFO_EXTENSION ) != 'csv' && !$is_google_sheet_export_csv ){
+            $extension = strtolower( pathinfo( (string) wp_parse_url( $path_to_file, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
+
+            if( !$is_google_sheet_export_csv && !$this->is_allowed_local_extension( 'file.' . $extension ) ){
                 echo "<p>" . __( 'Error, the file is not a CSV', 'import-users-from-csv-with-meta' ) . "</p>";
+
+                $addon_url = $this->get_file_formats_addon_url( $extension );
+                if( $addon_url )
+                    echo "<p>" . sprintf( __( 'XLSX, XLS, ODS and XML files can be imported with the <a href="%s" target="_blank">File Formats addon</a>.', 'import-users-from-csv-with-meta' ), esc_url( $addon_url ) ) . "</p>";
                 return false;
             }
 
@@ -372,6 +385,9 @@ class ACUI_Import{
                 echo "<p>" . sprintf( __( 'Error, problems downloading the file from the URL: %s', 'import-users-from-csv-with-meta' ), $path_to_file->get_error_message() ) . "</p>";
                 return false;
             }
+
+            if( !$is_google_sheet_export_csv && 'csv' !== $extension && @rename( $path_to_file, $path_to_file . '.' . $extension ) )
+                $path_to_file .= '.' . $extension;
         }
 
         return $path_to_file;
@@ -502,7 +518,7 @@ class ACUI_Import{
             return false;
         }
         elseif( !$is_url && !$this->is_allowed_local_csv( $path_to_file ) ){
-            echo "<p>" . __( 'Error, the local path must point to a .csv file located inside the WordPress uploads directory', 'import-users-from-csv-with-meta' ) . "</p>";
+            echo "<p>" . sprintf( __( 'Error, the local path must point to a file (%s) located inside the WordPress uploads directory', 'import-users-from-csv-with-meta' ), implode( ', ', array_unique( array_map( 'strtolower', (array) apply_filters( 'acui_allowed_upload_extensions', array( 'csv' ) ) ) ) ) ) . "</p>";
             echo sprintf( __( 'Reload or try <a href="%s">a new import here</a>', 'import-users-from-csv-with-meta' ), get_admin_url( null, 'tools.php?page=acui&tab=homepage' ) );
             return false;
         }
@@ -510,8 +526,14 @@ class ACUI_Import{
         return $path_to_file;
     }
 
+    function is_allowed_local_extension( $path_to_file ){
+        $allowed_extensions = array_map( 'strtolower', (array) apply_filters( 'acui_allowed_upload_extensions', array( 'csv' ) ) );
+
+        return in_array( strtolower( pathinfo( $path_to_file, PATHINFO_EXTENSION ) ), $allowed_extensions, true );
+    }
+
     function is_allowed_local_csv( $path_to_file ){
-        if( strtolower( pathinfo( $path_to_file, PATHINFO_EXTENSION ) ) !== 'csv' )
+        if( !$this->is_allowed_local_extension( $path_to_file ) )
             return false;
 
         $upload_dir = wp_upload_dir();
@@ -550,8 +572,8 @@ class ACUI_Import{
         if( wp_http_validate_url( $path_to_file ) !== false )
             return array( 'status' => 'url', 'message' => __( 'This is a URL. It will be downloaded at import time and is not restricted to the uploads folder.', 'import-users-from-csv-with-meta' ) );
 
-        if( strtolower( pathinfo( $path_to_file, PATHINFO_EXTENSION ) ) !== 'csv' )
-            return array( 'status' => 'invalid', 'message' => __( 'The path must point to a .csv file.', 'import-users-from-csv-with-meta' ) );
+        if( !$this->is_allowed_local_extension( $path_to_file ) )
+            return array( 'status' => 'invalid', 'message' => sprintf( __( 'The path must point to a file with one of these extensions: %s.', 'import-users-from-csv-with-meta' ), implode( ', ', array_unique( array_map( 'strtolower', (array) apply_filters( 'acui_allowed_upload_extensions', array( 'csv' ) ) ) ) ) ) );
 
         if( !file_exists( $path_to_file ) )
             return array( 'status' => 'invalid', 'message' => __( 'The file cannot be found at that path on the server.', 'import-users-from-csv-with-meta' ) );
@@ -580,14 +602,22 @@ class ACUI_Import{
             wp_die( __( 'Nonce check failed', 'import-users-from-csv-with-meta' ) ); 
         }
 
+        global $errors;
+        $result = null;
+
         if( empty( $_FILES['uploadfile']['name'] ) ){
             $path_to_file = $this->manage_file_upload( $form_data["path_to_file"] );
+            $history_name = wp_basename( sanitize_text_field( (string) $form_data["path_to_file"] ) );
 
             if( $path_to_file !== false )
-                $this->import_users( $path_to_file, $form_data, $is_cron, $is_frontend );        
+                $result = $this->import_users( $path_to_file, $form_data, $is_cron, $is_frontend );        
         }else{
-            $this->import_users( sanitize_text_field( $_FILES['uploadfile']['tmp_name'] ), $form_data, $is_cron, $is_frontend );
+            $history_name = sanitize_file_name( wp_unslash( $_FILES['uploadfile']['name'] ) );
+            $result = $this->import_users( sanitize_text_field( $_FILES['uploadfile']['tmp_name'] ), $form_data, $is_cron, $is_frontend );
         }
+
+        if( !$is_cron && is_array( $result ) && !empty( $result['done'] ) )
+            ACUI_History::add_import( $is_frontend ? 'frontend' : 'manual', $history_name, $result['results'], $errors );
     }
     
     function fileupload_process_batch_cron( $form_data, $step = 1, $initial_row = 0 ){
@@ -622,7 +652,7 @@ class ACUI_Import{
             $restricted_index = array_search( strtolower( $element ), $restricted_fields_lower );
             if( $restricted_index !== false )
                 $positions[ $restricted_fields[ $restricted_index ] ] = $i;
-            else
+            elseif( !ACUIHelper()->is_forbidden_meta_key_name( $element ) )
                 $headers_filtered[] = $element;
 
             $i++;
@@ -873,9 +903,11 @@ class ACUI_Import{
 
         $user_object = new WP_User( $user_id );
 
+        $protected_user = !$created && ( !empty( array_intersect( apply_filters( 'acui_protected_roles', array( 'administrator' ) ), ACUIHelper()->get_roles_by_user_id( $user_id ) ) ) || ( is_multisite() && is_super_admin( $user_id ) && !is_super_admin() ) );
+
         if( $created || $settings['update_roles_existing_users'] != 'no' ){
             
-            if( empty( array_intersect( apply_filters( 'acui_protected_roles', array( 'administrator' ) ), ACUIHelper()->get_roles_by_user_id( $user_id ) ) ) || is_multisite() && is_super_admin( $user_id ) ){
+            if( !$protected_user ){
                 
                 $can_promote_users = ( $settings['caller_can_promote_users'] !== null ) ? (bool) $settings['caller_can_promote_users'] : current_user_can( 'promote_users' );
 
@@ -949,7 +981,7 @@ class ACUI_Import{
         }
 
         // Multisite add user to current blog
-        if( is_multisite() ){
+        if( is_multisite() && !( $protected_user && is_user_member_of_blog( $user_id, get_current_blog_id() ) ) ){
             if( $created || $settings['update_roles_existing_users'] != 'no' ){
                 if( empty( $role ) ){
                     if( !$created && $settings['update_roles_existing_users'] == 'yes_no_override' && is_user_member_of_blog( $user_id, get_current_blog_id() ) )
@@ -1010,7 +1042,7 @@ class ACUI_Import{
                     elseif( in_array( $headers[ $i ], ACUIHelper()->get_not_meta_fields() ) ){
                         continue;
                     }
-                    elseif( in_array( strtolower( $headers[ $i ] ), array_map( 'strtolower', ACUIHelper()->get_forbidden_meta_fields() ), true ) ){ // sensitive keys (e.g. wp_capabilities) are never writable as arbitrary meta
+                    elseif( ACUIHelper()->is_forbidden_meta_key( $headers[ $i ], $user_id ) ){ // sensitive keys (e.g. wp_capabilities) are never writable as arbitrary meta
                         continue;
                     }
                     else{
@@ -1040,7 +1072,7 @@ class ACUI_Import{
 
         ACUIHelper()->print_row_imported( $row, $data, $errors );
 
-        do_action( 'acui_post_import_single_user', $headers, $data, $user_id, $role, $positions, $form_data, $is_frontend, $is_cron, $password_changed, $created );
+        do_action( 'acui_post_import_single_user', $headers, $data, $user_id, $role, $positions, $form_data, $is_frontend, $is_cron, $password_changed, $created, $row );
 
         $mail_for_this_user = false;
         if( $is_cron ){
@@ -1087,6 +1119,9 @@ class ACUI_Import{
             $role_default = array( $role_default );
         array_walk( $role_default, 'sanitize_text_field' );
         $role_default = array_values( array_filter( $role_default ) );
+
+        if( isset( $form_data['acui_role_mode'] ) && $form_data['acui_role_mode'] === 'default' )
+            $role_default = array( get_option( 'default_role', 'subscriber' ) );
         $settings['role_default'] = $role_default;
         
         $settings['update_emails_existing_users'] = isset( $form_data["update_emails_existing_users"] ) ? sanitize_text_field( $form_data["update_emails_existing_users"] ) : 'yes';
@@ -1132,22 +1167,67 @@ class ACUI_Import{
 
         $step = isset( $_POST['step'] ) ? absint( $_POST['step'] ) : 1;
         $row = isset( $_POST['row'] ) ? absint( $_POST['row'] ) : 0;
-        $file = isset( $_POST['file_path'] ) ? sanitize_text_field( $_POST['file_path'] ) : '';
-        
+        $file = '';
+        $is_temporary_file = false;
+        $batch_file_key = 'acui_import_batch_file_' . get_current_user_id();
+        $this->session_id = 'u' . get_current_user_id();
+
         // On first step, we might need to handle the upload if it's there
-        if( $step == 1 && empty( $file ) ){
-            if( !empty( $_FILES['uploadfile']['tmp_name'] ) ){
+        if( $step == 1 ){
+            $previous_batch_file = get_transient( $batch_file_key );
+            if( is_array( $previous_batch_file ) && !empty( $previous_batch_file['temporary'] ) && !empty( $previous_batch_file['path'] ) )
+                @unlink( $previous_batch_file['path'] );
+
+            delete_transient( $batch_file_key );
+
+            $wizard_state = get_option( ACUI_Wizard::state_key() );
+            $history_name = ( is_array( $wizard_state ) && !empty( $wizard_state['name'] ) ) ? $wizard_state['name'] : '';
+            $wizard_file = ACUI_Wizard::build_import_file( wp_unslash( $_POST ) );
+
+            if( is_wp_error( $wizard_file ) )
+                wp_send_json_error( array( 'message' => $wizard_file->get_error_message() ) );
+
+            if( $wizard_file ){
+                $file = $wizard_file;
+                $is_temporary_file = true;
+            }
+            elseif( !empty( $_FILES['uploadfile']['error'] ) && (int) $_FILES['uploadfile']['error'] !== UPLOAD_ERR_NO_FILE ){
+                wp_send_json_error( array( 'message' => ACUI_Private_Files::upload_error_message( $_FILES['uploadfile']['error'] ) ) );
+            }
+            elseif( !empty( $_FILES['uploadfile']['tmp_name'] ) ){
+                $history_name = sanitize_file_name( wp_unslash( $_FILES['uploadfile']['name'] ) );
                 $original_ext = strtolower( pathinfo( $_FILES['uploadfile']['name'], PATHINFO_EXTENSION ) );
                 $allowed_extensions = apply_filters( 'acui_allowed_upload_extensions', array( 'csv' ) );
                 if( !in_array( $original_ext, $allowed_extensions, true ) ){
+                    $addon_url = $this->get_file_formats_addon_url( $original_ext );
+
+                    if( $addon_url )
+                        wp_send_json_error( array(
+                            'message'   => __( 'Invalid file type. XLSX, XLS, ODS and XML files can be imported with the File Formats addon. Do you want to see it?', 'import-users-from-csv-with-meta' ),
+                            'addon_url' => $addon_url,
+                        ) );
+
                     wp_send_json_error( array( 'message' => __( 'Invalid file type.', 'import-users-from-csv-with-meta' ) ) );
                 }
-                $upload_dir = wp_upload_dir();
-                $file = $upload_dir['basedir'] . '/acui-import-' . uniqid() . '.' . $original_ext;
-                move_uploaded_file( $_FILES['uploadfile']['tmp_name'], $file );
+                $file = ACUI_Private_Files::save_upload( $_FILES['uploadfile'], 'acui-import-' . get_current_user_id() . '-' . ACUI_Private_Files::random_token() . '.' . $original_ext );
+                if( is_wp_error( $file ) )
+                    wp_send_json_error( array( 'message' => $file->get_error_message() ) );
+                $is_temporary_file = true;
             }
             elseif( !empty( $_POST['path_to_file'] ) ){
+                $history_name = wp_basename( sanitize_text_field( wp_unslash( $_POST['path_to_file'] ) ) );
                 $file = $this->manage_file_upload( $_POST['path_to_file'] );
+            }
+
+            if( !empty( $file ) )
+                set_transient( $batch_file_key, array( 'path' => $file, 'temporary' => $is_temporary_file, 'name' => isset( $history_name ) ? $history_name : '' ), HOUR_IN_SECONDS );
+        }
+        else{
+            $batch_file = get_transient( $batch_file_key );
+
+            if( is_array( $batch_file ) && !empty( $batch_file['path'] ) ){
+                $file = $batch_file['path'];
+                $is_temporary_file = !empty( $batch_file['temporary'] );
             }
         }
 
@@ -1182,6 +1262,16 @@ class ACUI_Import{
         $import_status = $this->import_users( $file, $form_data, false, false, $step, $row, ACUI_IMPORT_TIME_LIMIT, $total_rows, true );
         $log = ob_get_clean();
 
+        if( !empty( $import_status['aborted'] ) ){
+            if( $is_temporary_file )
+                @unlink( $file );
+
+            delete_transient( $batch_file_key );
+            delete_transient( 'acui_import_log_accumulate' );
+
+            wp_send_json_error( array( 'message' => wp_strip_all_tags( $log ) ) );
+        }
+
         // Accumulate log across batches for Log tab
         if ( $step == 1 ) {
             set_transient( 'acui_import_log_accumulate', $log, HOUR_IN_SECONDS );
@@ -1199,10 +1289,13 @@ class ACUI_Import{
 
         if( $import_status['done'] ){
             // Finalize
-            $users_created = get_transient( 'acui_users_created' );
-            $users_updated = get_transient( 'acui_users_updated' );
-            $users_ignored = get_transient( 'acui_users_ignored' );
-            $users_deleted = get_transient( 'acui_users_deleted' );
+            $state = $this->get_batch_state();
+            $this->delete_batch_state();
+
+            $users_created = isset( $state['users_created'] ) ? $state['users_created'] : array();
+            $users_updated = isset( $state['users_updated'] ) ? $state['users_updated'] : array();
+            $users_ignored = isset( $state['users_ignored'] ) ? $state['users_ignored'] : array();
+            $users_deleted = isset( $state['users_deleted'] ) ? $state['users_deleted'] : array();
 
             if( !is_array( $users_created ) ) $users_created = array();
             if( !is_array( $users_updated ) ) $users_updated = array();
@@ -1212,7 +1305,7 @@ class ACUI_Import{
             do_action( 'acui_after_import_users', $users_created, $users_updated, $users_deleted, $users_ignored );
 
             // Generate results HTML for the Log tab
-            $errors_for_log = get_transient( 'acui_errors' );
+            $errors_for_log = isset( $state['errors'] ) ? $state['errors'] : array();
             if( !is_array( $errors_for_log ) ) $errors_for_log = array();
 
             ob_start();
@@ -1237,9 +1330,14 @@ class ACUI_Import{
             ), false );
             delete_transient( 'acui_import_log_accumulate' );
 
+            $batch_file_info = get_transient( $batch_file_key );
+            ACUI_History::add_import( 'manual', ( is_array( $batch_file_info ) && !empty( $batch_file_info['name'] ) ) ? $batch_file_info['name'] : '', $results_data, $errors_for_log, count( $users_ignored ) );
+
             // Clean up file if it was our temporary one
-            if( strpos( $file, 'acui-import-' ) !== false )
+            if( $is_temporary_file )
                 @unlink( $file );
+
+            delete_transient( $batch_file_key );
 
             wp_send_json_success( array(
                 'step' => 'done',
@@ -1247,7 +1345,9 @@ class ACUI_Import{
                 'log' => $log,
                 'results' => $results_data,
                 'errors_count' => $errors_count,
-                'file_path' => $file
+                'addon_notice' => $this->get_no_email_addon_notice( $errors_for_log ) . apply_filters( 'acui_import_result_addon_notice', '', $results_data, $errors_for_log ),
+                'recurring_notice' => $this->get_recurring_import_notice( $form_data, $results_data ),
+                'review_notice' => ACUI_Review_Notice::get_html( $results_data, isset( $state['errors_totals'] ) ? $state['errors_totals'] : array() ),
             ) );
         }
         else{
@@ -1258,28 +1358,109 @@ class ACUI_Import{
                 'total_steps' => ceil( $total_rows / ACUI_IMPORT_BATCH_SIZE ),
                 'log' => $log,
                 'results' => $results_data,
-                'errors_count' => $errors_count,
-                'file_path' => $file
+                'errors_count' => $errors_count
             ) );
         }
     }
 
-    function save_transients( $columns, $headers, $headers_filtered, $positions, $errors, $errors_totals, $results, $users_created, $users_updated, $users_ignored, $roles_appeared, $users_deleted = array(), $resume_offset = 0 ){
-        $pfx = 'acui' . ( $this->session_id ? '_' . $this->session_id : '' ) . '_';
-        $ttl = HOUR_IN_SECONDS;
-        set_transient( $pfx . 'columns', $columns, $ttl );
-        set_transient( $pfx . 'resume_offset', $resume_offset, $ttl );
-        set_transient( $pfx . 'headers', $headers, $ttl );
-        set_transient( $pfx . 'headers_filtered', $headers_filtered, $ttl );
-        set_transient( $pfx . 'positions', $positions, $ttl );
-        set_transient( $pfx . 'errors', $errors, $ttl );
-        set_transient( $pfx . 'errors_totals', $errors_totals, $ttl );
-        set_transient( $pfx . 'results', $results, $ttl );
-        set_transient( $pfx . 'users_created', $users_created, $ttl );
-        set_transient( $pfx . 'users_updated', $users_updated, $ttl );
-        set_transient( $pfx . 'users_ignored', $users_ignored, $ttl );
-        set_transient( $pfx . 'roles_appeared', $roles_appeared, $ttl );
-        set_transient( $pfx . 'users_deleted', $users_deleted, $ttl );
+    function get_no_email_addon_notice( $errors ){
+        if( function_exists( 'acui_ane_check_active' ) )
+            return '';
+
+        $rows_without_email = ACUIHelper()->count_errors_with_message( $errors, __( 'Email not specified', 'import-users-from-csv-with-meta' ) );
+
+        if( !$rows_without_email )
+            return '';
+
+        return '<div class="notice notice-info inline acui-addon-notice" style="margin:0 0 16px;"><p>'
+            . sprintf( _n( '%d row was skipped because it has no email.', '%d rows were skipped because they have no email.', $rows_without_email, 'import-users-from-csv-with-meta' ), $rows_without_email ) . ' '
+            . sprintf( __( 'With the <a href="%s" target="_blank">Allow No Email addon</a> you can import users without an email address.', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'allow-no-email-addon', 'import-result-no-email' ) ) )
+            . '</p></div>';
+    }
+
+    function get_recurring_import_notice( $form_data, $results ){
+        if( !isset( $form_data['acui_file_source'] ) || $form_data['acui_file_source'] !== 'path' )
+            return '';
+
+        if( ( (int) $results['created'] + (int) $results['updated'] ) === 0 )
+            return '';
+
+        if( function_exists( 'acui_ic_check_active' ) ){
+            $text = __( 'Do you need to repeat this import? Create a recurring import task with the same file and it will run by itself.', 'import-users-from-csv-with-meta' );
+            $button = '<a href="' . esc_url( admin_url( 'tools.php?page=acui&tab=cron-import&section=new_edit' ) ) . '" class="button">' . __( 'Create a recurring task', 'import-users-from-csv-with-meta' ) . '</a>';
+        }
+        else{
+            $addon_button = '<a href="' . esc_url( ACUIHelper()->premium_url( 'recurring-import-addon', 'import-result-recurring' ) ) . '" target="_blank" class="button button-primary">' . __( 'See the Recurring Import addon', 'import-users-from-csv-with-meta' ) . '</a>';
+            $advantages = '<ul class="acui-recurring-notice__list">'
+                . '<li>' . __( 'Unlimited tasks: several files or URLs, not just one', 'import-users-from-csv-with-meta' ) . '</li>'
+                . '<li>' . __( 'The columns mapped like in this assistant, so the file can keep its own column names and order', 'import-users-from-csv-with-meta' ) . '</li>'
+                . '<li>' . __( 'Each task with its own schedule, role, users not present rules and file handling', 'import-users-from-csv-with-meta' ) . '</li>'
+                . '<li>' . __( 'An email to you or your team when each run finishes, with your own subject and text', 'import-users-from-csv-with-meta' ) . '</li>'
+                . '<li>' . __( 'A list to pause, edit, run or delete each task', 'import-users-from-csv-with-meta' ) . '</li>'
+                . '</ul>';
+
+            if( get_option( 'acui_cron_activated' ) ){
+                $text = __( 'You already import one file automatically with the free recurring import. With the <strong>Recurring Import addon</strong> you get:', 'import-users-from-csv-with-meta' ) . $advantages;
+                $button = $addon_button;
+            }
+            else{
+                $text = __( 'Do you want this import to repeat by itself? The free <strong>recurring import</strong> does it for one file. If you need more, the <strong>Recurring Import addon</strong> adds:', 'import-users-from-csv-with-meta' ) . $advantages;
+                $button = '<a href="' . esc_url( admin_url( 'tools.php?page=acui&tab=cron' ) ) . '" class="button">' . __( 'Set up the free recurring import', 'import-users-from-csv-with-meta' ) . '</a> ' . $addon_button;
+            }
+        }
+
+        return '<div class="acui-recurring-notice"><span class="dashicons dashicons-update" aria-hidden="true"></span><div class="acui-recurring-notice__text">' . $text . '</div><div class="acui-recurring-notice__actions">' . $button . '</div></div>';
+    }
+
+    function get_file_formats_addon_url( $extension ){
+        if( defined( 'ACUI_FFA_VERSION' ) ||!in_array( strtolower( $extension ), array( 'xlsx', 'xls', 'ods', 'xml' ), true ) )
+            return '';
+
+        return ACUIHelper()->premium_url( 'file-formats-addon', 'import-error-file-type' );
+    }
+
+    function get_batch_state_key(){
+        return 'acui_batch_state' . ( $this->session_id ? '_' . $this->session_id : '' );
+    }
+
+    function save_batch_state( $columns, $headers, $headers_filtered, $positions, $errors, $errors_totals, $results, $users_created, $users_updated, $users_ignored, $roles_appeared, $users_deleted = array(), $resume_offset = 0 ){
+        update_option( $this->get_batch_state_key(), array(
+            'expires'          => time() + DAY_IN_SECONDS,
+            'columns'          => $columns,
+            'resume_offset'    => $resume_offset,
+            'headers'          => $headers,
+            'headers_filtered' => $headers_filtered,
+            'positions'        => $positions,
+            'errors'           => $errors,
+            'errors_totals'    => $errors_totals,
+            'results'          => $results,
+            'users_created'    => $users_created,
+            'users_updated'    => $users_updated,
+            'users_ignored'    => $users_ignored,
+            'roles_appeared'   => $roles_appeared,
+            'users_deleted'    => $users_deleted,
+        ), false );
+    }
+
+    function get_batch_state(){
+        $state = get_option( $this->get_batch_state_key() );
+        return is_array( $state ) ? $state : array();
+    }
+
+    function delete_batch_state(){
+        delete_option( $this->get_batch_state_key() );
+    }
+
+    function delete_expired_batch_states(){
+        global $wpdb;
+
+        $option_names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM $wpdb->options WHERE option_name LIKE %s", $wpdb->esc_like( 'acui_batch_state' ) . '%' ) );
+
+        foreach( $option_names as $option_name ){
+            $state = get_option( $option_name );
+            if( !is_array( $state ) || empty( $state['expires'] ) || $state['expires'] < time() )
+                delete_option( $option_name );
+        }
     }
 
     function import_users( $file, $form_data, $_is_cron = false, $_is_frontend = false, $step = 1, $initial_row = 0, $time_per_step = -1, $total_rows = 0, $is_batch = false ){
@@ -1323,35 +1504,45 @@ class ACUI_Import{
             $users_updated = array();
             $users_ignored = array();
 
-            $roles_appeared = $settings['role_default'];
+            $roles_appeared = array();
             $users_deleted = array();
+
+            $this->delete_expired_batch_states();
         }
         else{
-            $pfx = 'acui' . ( $this->session_id ? '_' . $this->session_id : '' ) . '_';
-            $columns = get_transient( $pfx . 'columns' );
-            $resume_offset = get_transient( $pfx . 'resume_offset' );
-            if( !is_numeric( $resume_offset ) ) $resume_offset = 0;
+            $state = $this->get_batch_state();
 
-            $headers = get_transient( $pfx . 'headers' );
+            if( empty( $state['resume_offset'] ) || !is_numeric( $state['resume_offset'] ) ){
+                ACUIHelper()->maybe_enable_wordpress_core_emails();
+
+                echo '<div class="wrap"><p>' . sprintf( __( 'Error, the data saved by the previous batch of this import could not be found, so the import has been stopped at row %d to avoid importing the same rows again. If you use a persistent object cache, check that it works for the background requests of WordPress.', 'import-users-from-csv-with-meta' ), $row ) . '</p></div>';
+
+                return array( 'row' => $row, 'done' => true, 'aborted' => true, 'results' => array( 'created' => 0, 'updated' => 0, 'deleted' => 0, 'ignored' => 0 ), 'errors_count' => 1 );
+            }
+
+            $columns = isset( $state['columns'] ) ? $state['columns'] : 0;
+            $resume_offset = $state['resume_offset'];
+
+            $headers = isset( $state['headers'] ) ? $state['headers'] : array();
             if( !is_array( $headers ) ) $headers = array();
-            $headers_filtered = get_transient( $pfx . 'headers_filtered' );
-            $positions = get_transient( $pfx . 'positions' );
+            $headers_filtered = isset( $state['headers_filtered'] ) ? $state['headers_filtered'] : array();
+            $positions = isset( $state['positions'] ) ? $state['positions'] : array();
 
-            $errors = get_transient( $pfx . 'errors' );
+            $errors = isset( $state['errors'] ) ? $state['errors'] : array();
             if( !is_array( $errors ) ) $errors = array();
-            $errors_totals = get_transient( $pfx . 'errors_totals' );
+            $errors_totals = isset( $state['errors_totals'] ) ? $state['errors_totals'] : array();
             if( !is_array( $errors_totals ) ) $errors_totals = array( 'notices' => 0, 'warnings' => 0, 'errors' => 0 );
 
-            $results = get_transient( $pfx . 'results' );
+            $results = isset( $state['results'] ) ? $state['results'] : array();
             if( !is_array( $results ) ) $results = array( 'created' => 0, 'updated' => 0, 'deleted' => 0, 'ignored' => 0 );
             if( !isset( $results['ignored'] ) ) $results['ignored'] = 0;
 
-            $users_created = get_transient( $pfx . 'users_created' );
-            $users_updated = get_transient( $pfx . 'users_updated' );
-            $users_ignored = get_transient( $pfx . 'users_ignored' );
+            $users_created = isset( $state['users_created'] ) ? $state['users_created'] : array();
+            $users_updated = isset( $state['users_updated'] ) ? $state['users_updated'] : array();
+            $users_ignored = isset( $state['users_ignored'] ) ? $state['users_ignored'] : array();
 
-            $roles_appeared = get_transient( $pfx . 'roles_appeared' );
-            $users_deleted = get_transient( $pfx . 'users_deleted' );
+            $roles_appeared = isset( $state['roles_appeared'] ) ? $state['roles_appeared'] : array();
+            $users_deleted = isset( $state['users_deleted'] ) ? $state['users_deleted'] : array();
             if( !is_array( $users_created ) ) $users_created = array();
             if( !is_array( $users_updated ) ) $users_updated = array();
             if( !is_array( $users_ignored ) ) $users_ignored = array();
@@ -1424,7 +1615,7 @@ class ACUI_Import{
                 if( empty( $result['role'] ) )
                     $result['role'] = array();
 
-                $roles_appeared = array_unique( array_intersect( $roles_appeared, $result['role'] ) );
+                $roles_appeared = array_values( array_unique( array_merge( $roles_appeared, $result['role'] ) ) );
 
                 switch( $result['result'] ){
                     case 'created':
@@ -1446,7 +1637,7 @@ class ACUI_Import{
             }
 
             if( $limit > 0 && ($row - $initial_row) >= $limit + ($initial_row == 0 ? 1 : 0) ){
-                $this->save_transients( $columns, $headers, $headers_filtered, $positions, $errors, $errors_totals, $results, $users_created, $users_updated, $users_ignored, $roles_appeared, $users_deleted, $manager->ftell() );
+                $this->save_batch_state( $columns, $headers, $headers_filtered, $positions, $errors, $errors_totals, $results, $users_created, $users_updated, $users_ignored, $roles_appeared, $users_deleted, $manager->ftell() );
 
                 if( $is_cron ){
                     as_enqueue_async_action( 'acui_cron_process_step', array( 'step' => $step + 1, 'initial_row' => $row, 'session_id' => $this->session_id, 'caller_can_promote_users' => isset( $form_data['caller_can_promote_users'] ) ? $form_data['caller_can_promote_users'] : null ) );
@@ -1458,7 +1649,7 @@ class ACUI_Import{
             }
 
             if( $this->time_exceeded( $time_start, $time_per_step ) ){
-                $this->save_transients( $columns, $headers, $headers_filtered, $positions, $errors, $errors_totals, $results, $users_created, $users_updated, $users_ignored, $roles_appeared, $users_deleted, $manager->ftell() );
+                $this->save_batch_state( $columns, $headers, $headers_filtered, $positions, $errors, $errors_totals, $results, $users_created, $users_updated, $users_ignored, $roles_appeared, $users_deleted, $manager->ftell() );
 
                 if( $is_cron ){
                     as_enqueue_async_action( 'acui_cron_process_step', array( 'step' => $step + 1, 'initial_row' => $row, 'session_id' => $this->session_id, 'caller_can_promote_users' => isset( $form_data['caller_can_promote_users'] ) ? $form_data['caller_can_promote_users'] : null ) );
@@ -1533,7 +1724,7 @@ class ACUI_Import{
                 );
 
                 if( $settings['delete_users_only_specified_role'] || ($settings['not_present_same_role'] == 'yes') ){
-                    $args[ 'role__in' ] = $roles_appeared;
+                    $args[ 'role__in' ] = empty( $roles_appeared ) ? array( '' ) : $roles_appeared;
                 }
 
                 if( $settings['not_present_only_imported'] === 'yes' ){
@@ -1562,7 +1753,7 @@ class ACUI_Import{
                 );
 
                 if( $settings['not_present_same_role'] == 'yes' ){
-                    $args[ 'role__in' ] = $roles_appeared;
+                    $args[ 'role__in' ] = empty( $roles_appeared ) ? array( '' ) : $roles_appeared;
                 }
 
                 if( $settings['not_present_only_imported'] === 'yes' ){
@@ -1588,9 +1779,11 @@ class ACUI_Import{
 
                 if( !$is_frontend && !$is_cron )
                     ACUIHelper()->execute_datatable();
+
+                $this->delete_batch_state();
             }
             else{
-                $this->save_transients( $columns, $headers, $headers_filtered, $positions, $errors, $errors_totals, $results, $users_created, $users_updated, $users_ignored, $roles_appeared, $users_deleted );
+                $this->save_batch_state( $columns, $headers, $headers_filtered, $positions, $errors, $errors_totals, $results, $users_created, $users_updated, $users_ignored, $roles_appeared, $users_deleted );
             }
 
             @ini_set( 'auto_detect_line_endings', FALSE );

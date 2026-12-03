@@ -498,7 +498,7 @@ class Vc_ParamAnimation {
 			$styles = array_merge( $styles, $this->settings['settings']['custom'] );
 		}
 
-		if ( is_array( $styles ) && ! empty( $styles ) ) {
+		if ( ! empty( $styles ) ) {
 			foreach ( $styles as $style_key => $style ) {
 				if ( ! is_array( $style['values'] ) || empty( $style['values'] ) ) {
 					continue;

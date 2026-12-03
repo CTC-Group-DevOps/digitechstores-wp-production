@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Product Bundle display functions and filters.
  *
  * @class    WC_PB_Display
- * @version  8.5.16
+ * @version  8.6.0
  */
 class WC_PB_Display {
 
@@ -126,6 +126,8 @@ class WC_PB_Display {
 
 		// Keep quantities in sync.
 		add_filter( 'woocommerce_cart_item_quantity', array( $this, 'cart_item_quantity' ), 10, 2 );
+		// Priority 12: after the Min/Max Quantities compatibility module restores the bundled item input args.
+		add_filter( 'woocommerce_quantity_input_args', array( $this, 'cart_quantity_input_args' ), 12 );
 		add_filter( 'woocommerce_cart_item_remove_link', array( $this, 'cart_item_remove_link' ), 10, 2 );
 
 		// Visibility.
@@ -477,24 +479,43 @@ class WC_PB_Display {
 
 		if ( is_object( $product ) && $product->is_type( 'bundle' ) ) {
 
-			$bundle_price = $product->get_bundle_price();
+			/**
+			 * Narrowed by the is_type() check above.
+			 *
+			 * @var WC_Product_Bundle $product
+			 */
+
+			// Display prices, so the markup follows the 'woocommerce_tax_display_shop' setting like core does for simple products.
+			$bundle_price         = $product->get_bundle_price( 'min', true );
+			$bundle_regular_price = $product->get_bundle_regular_price( 'min', true );
+
+			// Nothing to replace core's values with.
+			if ( '' === $bundle_price ) {
+				return $data;
+			}
+
+			$bundle_price         = wc_format_decimal( $bundle_price, wc_get_price_decimals() );
+			$bundle_regular_price = '' === $bundle_regular_price ? $bundle_price : wc_format_decimal( $bundle_regular_price, wc_get_price_decimals() );
 
 			if ( isset( $data['price'] ) ) {
 				$data['price'] = $bundle_price;
 			}
 
 			if ( isset( $data['priceSpecification']['price'] ) ) {
-				$data['priceSpecification']['price'] = $bundle_price;
+				$is_list_price                       = isset( $data['priceSpecification']['priceType'] ) && 'https://schema.org/ListPrice' === $data['priceSpecification']['priceType'];
+				$data['priceSpecification']['price'] = $is_list_price ? $bundle_regular_price : $bundle_price;
 			}
 
-			// priceSpecification can be an array, find subarray with key '@type' set to 'UnitPriceSpecification' and set 'price' to $bundle_price.
+			// priceSpecification can be an array of UnitPriceSpecification entries: the current price, plus a ListPrice entry when on sale.
 			// see also https://github.com/woocommerce/woocommerce/pull/52871.
 			if ( isset( $data['priceSpecification'] ) && is_array( $data['priceSpecification'] ) ) {
 				foreach ( $data['priceSpecification'] as &$price_spec ) { // Reference, not a copy!
 					if ( isset( $price_spec['@type'] ) && 'UnitPriceSpecification' === $price_spec['@type'] ) {
-						$price_spec['price'] = $bundle_price;
+						$is_list_price       = isset( $price_spec['priceType'] ) && 'https://schema.org/ListPrice' === $price_spec['priceType'];
+						$price_spec['price'] = $is_list_price ? $bundle_regular_price : $bundle_price;
 					}
 				}
+				unset( $price_spec );
 			}
 		}
 
@@ -976,6 +997,62 @@ class WC_PB_Display {
 		}
 
 		return $subtotal;
+	}
+
+	/**
+	 * Limits the cart quantity inputs of bundles and bundled items to the stock of the bundled products.
+	 *
+	 * @since 8.6.0
+	 *
+	 * @param  mixed $args Quantity input arguments.
+	 * @return mixed
+	 */
+	public function cart_quantity_input_args( $args ) {
+
+		/**
+		 * The cart is not initialized outside frontend requests.
+		 *
+		 * @var WC_Cart|null $cart
+		 */
+		$cart = WC()->cart;
+		if ( ! is_array( $args ) || ! isset( $args['input_name'] ) || ! is_string( $args['input_name'] ) || ! $cart || ! preg_match( '/^cart\[(\w+)\]\[qty\]$/', $args['input_name'], $matches ) ) {
+			return $args;
+		}
+
+		$cart_item = $cart->get_cart_item( $matches[1] );
+		if ( empty( $cart_item['quantity'] ) ) {
+			return $args;
+		}
+
+		$min_value     = isset( $args['min_value'] ) && is_numeric( $args['min_value'] ) ? $args['min_value'] : 0;
+		$stock_manager = new WC_PB_Stock_Manager();
+
+		foreach ( wc_pb_is_bundled_cart_item( $cart_item ) ? array( $cart_item ) : wc_pb_get_bundled_cart_items( $cart_item ) as $item ) {
+
+			$product = $item['data'];
+			// Sold individually items stay at 1 regardless of the bundle quantity.
+			if ( empty( $item['quantity'] ) || ! $product->managing_stock() || $product->backorders_allowed() || $product->is_sold_individually() ) {
+				continue;
+			}
+
+			$stock_manager->add_item( $item['product_id'], $item['variation_id'], $item['quantity'] );
+		}
+
+		foreach ( $stock_manager->get_managed_items() as $product_id => $item ) {
+			$product = wc_get_product( $product_id );
+			if ( ! $product ) {
+				continue;
+			}
+			// Items sharing stock must consume it together as the bundle quantity changes.
+			$max_value = floor( $product->get_stock_quantity() * $cart_item['quantity'] / $item['quantity'] );
+
+			// Core hides the input when the maximum does not exceed the minimum: leave that case to the cart stock validation.
+			if ( $max_value > $min_value && ( ! isset( $args['max_value'] ) || ! is_numeric( $args['max_value'] ) || $args['max_value'] <= 0 || $max_value < $args['max_value'] ) ) {
+				$args['max_value'] = $max_value;
+			}
+		}
+
+		return $args;
 	}
 
 	/**

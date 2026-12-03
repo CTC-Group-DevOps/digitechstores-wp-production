@@ -246,7 +246,7 @@ if ( ! function_exists( 'woodmart_shortcode_tabs' ) ) {
 		</div>
 
 		<?php
-		return apply_filters( 'vc_shortcode_output', ob_get_clean(), new WD_WPBakeryShortCodeFix(), $attr, 'woodmart_tabs' );
+		return apply_filters( 'vc_shortcode_output', ob_get_clean(), new WD_WPBakeryShortCodeFix( 'woodmart_tabs' ), $attr, 'woodmart_tabs' );
 	}
 }
 

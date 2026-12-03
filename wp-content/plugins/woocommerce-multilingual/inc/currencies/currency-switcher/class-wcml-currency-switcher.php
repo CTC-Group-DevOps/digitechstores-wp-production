@@ -7,6 +7,12 @@ use WCML\StandAlone\NullSitePress;
 
 class WCML_Currency_Switcher {
 
+	const WIDGET_AREAS_AVAILABLE = 'available';
+	const WIDGET_AREAS_ALL_USED = 'all_used';
+	const WIDGET_AREAS_NONE = 'none';
+
+	const ARG_PREVIEW = 'preview';
+
 	private $woocommerce_wpml;
 	private $sitepress;
 
@@ -66,7 +72,7 @@ class WCML_Currency_Switcher {
 		$args = $this->check_and_convert_switcher_style( $args );
 
 		if (
-			! isset( $args['preview'] ) &&
+			! isset( $args[ self::ARG_PREVIEW ] ) &&
 			! isset( $args['switcher_style'] )
 		) {
 			$args['switcher_style'] = $currency_switcher_settings['switcher_style'] ?? $this->woocommerce_wpml->cs_templates->get_first_active();
@@ -96,21 +102,26 @@ class WCML_Currency_Switcher {
 
 		if ( $show_currency_switcher ) {
 
-			$currencies = Settings::getOrderedCurrencyCodes();
+			$currencies       = Settings::getOrderedCurrencyCodes();
+			$is_admin_preview = $this->is_admin_preview( $args );
 
-			if ( ! is_admin() ) {
+			if ( ! $is_admin_preview ) {
 				$currencies = $this->filter_allowed_currencies_on_frontend( $currencies );
 			}
 
 			if ( count( $currencies ) > 1 ) {
-				$template = $this->woocommerce_wpml->cs_templates->get_template( $args['switcher_style'] );
+				$resolved = $this->woocommerce_wpml->cs_templates->resolve_template( $args['switcher_style'] );
 
-				if ( $template ) {
+				if ( $resolved ) {
+					list( $args['switcher_style'], $template ) = $resolved;
 					$this->woocommerce_wpml->cs_templates->maybe_late_enqueue_template( $args['switcher_style'], $template );
 					$template->set_model( $this->get_model_data( $args, $currencies ) );
 					$preview = $template->get_view();
 				}
-			} elseif ( is_admin() ) {
+			} elseif ( $is_admin_preview && ! Settings::getMode() ) {
+				/* translators: Message shown in place of the currency switcher preview and the exchange-rates settings while no option is chosen under "Show currencies based on". Two short sentences. */
+				$preview = '<i>' . esc_html__( 'Choose an option under "Show currencies based on" first. Then you can use this section.', 'woocommerce-multilingual' ) . '</i>';
+			} elseif ( $is_admin_preview ) {
 				/* translators: Message shown in place of the currency switcher preview, the exchange-rates table and the status list while the shop has only one currency. */
 				$preview = '<i>' . esc_html__( "You haven't added any secondary currencies.", 'woocommerce-multilingual' ) . '</i>';
 			}
@@ -135,6 +146,10 @@ class WCML_Currency_Switcher {
 		}
 	}
 
+	private function is_admin_preview( array $args ): bool {
+		return is_admin() && ( ! wp_doing_ajax() || isset( $args[ self::ARG_PREVIEW ] ) );
+	}
+
 	private function filter_allowed_currencies_on_frontend( $currencies ) {
 		$ifDisallowedByLanguage = function( $currency ) {
 			return ! Settings::isValidCurrencyForLang( $currency, $this->sitepress->get_current_language() );
@@ -151,7 +166,9 @@ class WCML_Currency_Switcher {
 
 	public function get_model_data( $args, $currencies ) {
 
-		$css_classes = $this->get_css_classes( [ $args['switcher_style'], $args['switcher_id'], 'wcml_currency_switcher' ] );
+		$css_classes = $this->get_css_classes(
+			array_merge( [ $args['switcher_style'] ], self::get_switcher_id_classes( $args['switcher_id'] ), [ 'wcml_currency_switcher' ] )
+		);
 
 		$format = $args['format'] ?? '%name% (%symbol%) - %code%';
 
@@ -163,6 +180,22 @@ class WCML_Currency_Switcher {
 		];
 
 		return $model;
+	}
+
+	public static function get_switcher_id_class( $switcher_id ) {
+		return 'wcml-cs-' . $switcher_id;
+	}
+
+	private static function get_switcher_id_classes( $switcher_id ) {
+		if ( '' === (string) $switcher_id ) {
+			return [];
+		}
+
+		$classes = 'product' === (string) $switcher_id ? [] : [ (string) $switcher_id ];
+
+		$classes[] = self::get_switcher_id_class( $switcher_id );
+
+		return $classes;
 	}
 
 	public function get_css_classes( $classes = [] ) {
@@ -220,6 +253,14 @@ class WCML_Currency_Switcher {
 		}
 
 		return $sidebars;
+	}
+
+	public function get_widget_areas_status() {
+		if ( wp_is_block_theme() || ! $this->get_registered_sidebars() ) {
+			return self::WIDGET_AREAS_NONE;
+		}
+
+		return $this->get_available_sidebars() ? self::WIDGET_AREAS_AVAILABLE : self::WIDGET_AREAS_ALL_USED;
 	}
 
 	public function update_option_sidebars_widgets( $sidebars, $old_sidebars ) {

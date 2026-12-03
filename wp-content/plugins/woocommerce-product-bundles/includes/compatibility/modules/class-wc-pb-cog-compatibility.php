@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Cost of Goods Compatibility.
  *
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_COG_Compatibility {
 
@@ -29,7 +29,7 @@ class WC_PB_COG_Compatibility {
 		add_filter( 'wc_cost_of_goods_set_order_item_cost_meta_item_cost', array( __CLASS__, 'set_bundled_order_item_cost' ), 10, 3 );
 
 		// Update bundled item cost meta when calling 'WC_PB_Order::add_bundle_to_order'.
-		add_filter( 'woocommerce_bundle_added_to_order', array( __CLASS__, 'set_bundle_added_to_order_item_cost' ), 10, 2 );
+		add_action( 'woocommerce_bundle_added_to_order', array( __CLASS__, 'set_bundle_added_to_order_item_cost' ), 10, 2 );
 	}
 
 	/**

@@ -4,7 +4,7 @@
  *
  * @var string $class_key
  * @var string $selected
- * @var array $icon
+ * @var string $icon
  *
  * @since 8.2
  */

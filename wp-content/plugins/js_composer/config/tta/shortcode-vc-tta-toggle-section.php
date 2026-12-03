@@ -46,6 +46,18 @@ return [
 	],
 	'category' => esc_html__( 'Content', 'js_composer' ),
 	'description' => esc_html__( 'Section For Toggle Container.', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_tta_section.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_prepare_tab_content.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+	],
 	'params' => $params,
 	'js_view' => 'VcBackendTtaSectionView',
 	'custom_markup' => '
@@ -57,6 +69,7 @@ return [
 			<div class="{{ container-class }}">
 			{{ content }}
 			</div>
+			{{ editor_controls_bottom_add }}
 		</div>',
 	'default_content' => '',
 ];

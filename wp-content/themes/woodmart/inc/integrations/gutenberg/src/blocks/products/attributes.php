@@ -24,7 +24,7 @@ if ( ! function_exists( 'wd_get_block_products_attrs' ) ) {
 				),
 				'title'                               => array(
 					'type'    => 'string',
-					'default' => 'Tab title',
+					'default' => esc_html__( 'Tab title', 'woodmart' ),
 				),
 				'icon'                                => array(
 					'type'    => 'object',

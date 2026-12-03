@@ -4,7 +4,6 @@ use WCML\Orders\Helper as OrdersHelper;
 use WPML\FP\Fns;
 use WPML\FP\Maybe;
 use WPML\FP\Obj;
-use WCML\Utilities\WCTaxonomies;
 use function WPML\FP\curryN;
 use function WPML\FP\invoke;
 
@@ -44,9 +43,6 @@ class WCML_Orders {
 			11
 		);
 
-		add_action( 'woocommerce_before_order_itemmeta', [ $this, 'backend_before_order_itemmeta' ], 100, 3 );
-		add_action( 'woocommerce_after_order_itemmeta', [ $this, 'backend_after_order_itemmeta' ], 100, 3 );
-
 		add_filter( 'woocommerce_get_item_downloads', [ $this, 'filter_downloadable_product_items' ], 10, 3 );
 		add_filter(
 			'woocommerce_customer_get_downloadable_products',
@@ -78,65 +74,6 @@ class WCML_Orders {
 			->getOrElse( $comments );
 	}
 
-	public function backend_before_order_itemmeta( $item_id, $item, $product ) {
-		global $sitepress;
-
-		if ( $this->get_order_language_by_item_id( $item_id ) != $sitepress->get_user_admin_language( get_current_user_id(), true ) ) {
-			foreach ( $item['item_meta'] as $key => $item_meta ) {
-				if ( taxonomy_exists( wc_attribute_taxonomy_name( $key ) ) || WCTaxonomies::isProductAttribute( $key ) ) {
-					$item_meta = (array) $item_meta;
-					foreach ( $item_meta as $value ) {
-						$this->force_update_itemmeta( $item_id, $key, $value, $sitepress->get_user_admin_language( get_current_user_id(), true ) );
-					}
-				}
-			}
-		}
-	}
-
-	public function backend_after_order_itemmeta( $item_id, $item, $product ) {
-		global $sitepress;
-
-		$order_languge = $this->get_order_language_by_item_id( $item_id );
-		if ( $order_languge != $sitepress->get_user_admin_language( get_current_user_id(), true ) ) {
-			foreach ( $item['item_meta'] as $key => $item_meta ) {
-				if ( taxonomy_exists( wc_attribute_taxonomy_name( $key ) ) || WCTaxonomies::isProductAttribute( $key ) ) {
-					$item_meta = (array) $item_meta;
-					foreach ( $item_meta as $value ) {
-						$this->force_update_itemmeta( $item_id, $key, $value, $order_languge );
-					}
-				}
-			}
-		}
-	}
-
-	public function get_order_language_by_item_id( $item_id ) {
-		global $wpdb;
-
-		$order_id = $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM {$wpdb->prefix}woocommerce_order_items WHERE order_item_id = %d", $item_id ) );
-
-		return self::getLanguage( $order_id );
-	}
-
-	public function force_update_itemmeta( $item_id, $key, $value, $languge ) {
-		global $wpdb, $woocommerce_wpml;
-
-		$taxonomy        = ! WCTaxonomies::isProductAttribute( $key ) ? wc_attribute_taxonomy_name( $key ) : $key;
-		$term_id         = $woocommerce_wpml->terms->wcml_get_term_id_by_slug( $taxonomy, $value );
-		$translated_term = $woocommerce_wpml->terms->wcml_get_translated_term( $term_id, $taxonomy, $languge );
-
-		if ( $translated_term ) {
-			$value = $translated_term->slug;
-			$wpdb->update(
-				$wpdb->prefix . 'woocommerce_order_itemmeta',
-				[ 'meta_value' => $value ],
-				[
-					'order_item_id' => $item_id,
-					'meta_key'      => $key,
-				]
-			);
-		}
-	}
-
 	public function set_order_language( $order_id ) {
 		if ( ! self::getLanguage( $order_id ) ) {
 			self::setLanguage( $order_id, ICL_LANGUAGE_CODE );
@@ -156,11 +93,10 @@ class WCML_Orders {
 	public function append_query_parameters( $parameters ) {
 
 		if ( is_order_received_page() || is_checkout() ) {
-			if ( ! in_array( 'order', $parameters ) ) {
-				$parameters[] = 'order';
-			}
-			if ( ! in_array( 'key', $parameters ) ) {
-				$parameters[] = 'key';
+			foreach ( [ 'order', 'key', 'pay_for_order' ] as $parameter ) {
+				if ( ! in_array( $parameter, $parameters, true ) ) {
+					$parameters[] = $parameter;
+				}
 			}
 		}
 
@@ -250,11 +186,11 @@ JS;
 	}
 
 	private function set_dashboard_order_language_cookie( $language ) {
-		setcookie( self::DASHBOARD_COOKIE_NAME, $language, time() + self::COOKIE_TTL, COOKIEPATH, COOKIE_DOMAIN );
+		setcookie( self::DASHBOARD_COOKIE_NAME, $language, [ 'expires' => time() + self::COOKIE_TTL, 'path' => COOKIEPATH, 'domain' => COOKIE_DOMAIN, 'secure' => is_ssl(), 'samesite' => 'Lax' ] );
 	}
 
 	private function remove_dashboard_order_language_cookie() {
-		setcookie( self::DASHBOARD_COOKIE_NAME, '', time() - self::COOKIE_TTL, COOKIEPATH, COOKIE_DOMAIN );
+		setcookie( self::DASHBOARD_COOKIE_NAME, '', [ 'expires' => time() - self::COOKIE_TTL, 'path' => COOKIEPATH, 'domain' => COOKIE_DOMAIN, 'secure' => is_ssl(), 'samesite' => 'Lax' ] );
 	}
 
 	private function maybe_set_dashboard_cookie() {
@@ -276,6 +212,8 @@ JS;
 
 		$order_language = self::getLanguage( $object->get_id() );
 
+		$item = clone $item;
+
 		if ( $item->get_variation_id() > 0 ) {
 			$translated_variation_id = apply_filters( 'wpml_object_id', $item->get_variation_id(), 'product_variation', false, $order_language );
 			if ( ! is_null( $translated_variation_id ) ) {
@@ -292,9 +230,40 @@ JS;
 
 		$files = $item->get_item_downloads();
 
+		$product = $files ? null : $item->get_product();
+		if ( $product && $product->is_downloadable() && $object->is_download_permitted() ) {
+			$files = $this->get_downloads_of_other_translations( $item );
+		}
+
 		add_filter( 'woocommerce_get_item_downloads', [ $this, 'filter_downloadable_product_items' ], 10, 3 );
 
 		return $files;
+	}
+
+	private function get_downloads_of_other_translations( $item ) {
+		$is_variation = $item->get_variation_id() > 0;
+		$element_id   = $is_variation ? $item->get_variation_id() : $item->get_product_id();
+		$element_type = 'post_' . ( $is_variation ? 'product_variation' : 'product' );
+		$trid         = apply_filters( 'wpml_element_trid', null, $element_id, $element_type );
+
+		foreach ( (array) apply_filters( 'wpml_get_element_translations', [], $trid, $element_type ) as $translation ) {
+			if ( (int) $translation->element_id === (int) $element_id ) {
+				continue;
+			}
+
+			if ( $is_variation ) {
+				$item->set_variation_id( $translation->element_id );
+			} else {
+				$item->set_product_id( $translation->element_id );
+			}
+
+			$files = $item->get_item_downloads();
+			if ( $files ) {
+				return $files;
+			}
+		}
+
+		return [];
 	}
 
 	public function filter_customer_get_downloadable_products( $downloads ) {

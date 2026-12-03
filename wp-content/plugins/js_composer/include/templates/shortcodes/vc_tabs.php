@@ -5,6 +5,8 @@
  * This template can be overridden by copying it to yourtheme/vc_templates/vc_tabs.php.
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
+ *
+ * @deprecated 4.6
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -38,11 +40,8 @@ if ( 'vc_tour' === $shortcode ) {
 
 // Extract tab titles.
 preg_match_all( '/vc_tab([^\]]+)/i', $content, $matches, PREG_OFFSET_CAPTURE );
-$tab_titles = [];
 // vc_tabs.
-if ( isset( $matches[1] ) ) {
-	$tab_titles = $matches[1];
-}
+$tab_titles = $matches[1];
 $tabs_nav = '';
 $tabs_nav .= '<ul class="wpb_tabs_nav ui-tabs-nav vc_clearfix">';
 foreach ( $tab_titles as $tab ) {

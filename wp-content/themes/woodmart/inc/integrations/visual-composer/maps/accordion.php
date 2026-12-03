@@ -127,7 +127,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_accordion' ) ) {
 						'left'  => WOODMART_ASSETS_IMAGES . '/settings/align/left.jpg',
 						'right' => WOODMART_ASSETS_IMAGES . '/settings/align/right.jpg',
 					),
-					'std'              => 'left',
+					'settings'         => array( 'default' => 'left' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',
 				),
@@ -231,7 +231,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_accordion' ) ) {
 						esc_html__( 'Extra-Bold 800', 'woodmart' ) => 800,
 						esc_html__( 'Ultra-Bold 900', 'woodmart' ) => 900,
 					),
-					'std'              => 600,
+					'settings'         => array( 'default' => 600 ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -248,7 +248,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_accordion' ) ) {
 					'style'            => array(
 						'dark' => '#2d2a2a',
 					),
-					'std'              => 'inherit',
+					'settings'         => array( 'default' => 'inherit' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -334,7 +334,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_accordion' ) ) {
 						'left'  => WOODMART_ASSETS_IMAGES . '/settings/align/left.jpg',
 						'right' => WOODMART_ASSETS_IMAGES . '/settings/align/right.jpg',
 					),
-					'std'              => 'left',
+					'settings'         => array( 'default' => 'left' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',
 				),
@@ -392,7 +392,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_accordion' ) ) {
 						$text_font_label      => 'text',
 						$secondary_font_label => 'alt',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -476,7 +476,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_accordion' ) ) {
 					'style'            => array(
 						'dark' => '#2d2a2a',
 					),
-					'std'              => 'inherit',
+					'settings'         => array( 'default' => 'inherit' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -523,7 +523,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_accordion' ) ) {
 						esc_html__( 'Flip Y right', 'woodmart' ) => 'right-flip-y',
 						esc_html__( 'Zoom in', 'woodmart' ) => 'zoom-in',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -552,7 +552,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_accordion' ) ) {
 						'element'            => 'wd_animation',
 						'value_not_equal_to' => array( '' ),
 					),
-					'std'              => 'normal',
+					'settings'         => array( 'default' => 'normal' ),
 				),
 
 				woodmart_get_vc_responsive_spacing_map(),
@@ -614,10 +614,10 @@ if ( ! function_exists( 'woodmart_get_vc_map_accordion_item' ) ) {
 				 * Title.
 				 */
 				array(
-					'param_name' => 'title',
-					'type'       => 'textarea',
-					'holder'     => 'div',
-					'heading'    => esc_html__( 'Title', 'woodmart' ),
+					'param_name'  => 'title',
+					'type'        => 'textarea',
+					'admin_label' => true,
+					'heading'     => esc_html__( 'Title', 'woodmart' ),
 				),
 				/**
 				 * Content.

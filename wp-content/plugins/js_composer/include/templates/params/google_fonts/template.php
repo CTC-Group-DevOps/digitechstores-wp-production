@@ -6,7 +6,7 @@
  * @var string $value
  * @var array $fields
  * @var array $values
- * @var array $param_id
+ * @var string $param_id
  * @var array $font_style_options
  * @var Vc_Google_Fonts $this
  */
@@ -18,7 +18,10 @@ vc_include_template( 'params/font_container/font_family.php', [
 	'dropdown_atts' => [
 		'id' => wpbakery()->editForm()->get_value_control_id( $param_id, $settings['type'], 'font_family' ),
 		'classes' => 'vc_google_fonts_form_field-font_family-select',
-		'default-font-style' => $values['font_style'],
+		'has_search' => true,
+		'data' => [
+			'default_font_style' => $values['font_style'],
+		],
 		'options' => $font_style_options,
 	],
 	'fields' => $fields,
@@ -51,14 +54,6 @@ vc_include_template( 'params/font_container/font_family.php', [
 		</div>
 	</div>
 <?php endif ?>
-
-<div class="vc_row-fluid vc_column vc_google_fonts_form_field-preview-wrapper">
-	<div class="wpb_element_label"><?php esc_html_e( 'Font preview', 'js_composer' ); ?>:</div>
-	<div class="vc_google_fonts_form_field-preview-container">
-		<span><?php esc_html_e( 'Grumpy wizards make toxic brew for the evil Queen and Jack.', 'js_composer' ); ?></span>
-	</div>
-	<div class="vc_google_fonts_form_field-status-container"><span></span></div>
-</div>
 
 <input name="<?php echo esc_attr( $settings['param_name'] ); ?>"
 		class="wpb_vc_param_value  <?php echo esc_attr( $settings['param_name'] ) . ' ' . esc_attr( $settings['type'] ); ?>_field" type="hidden"

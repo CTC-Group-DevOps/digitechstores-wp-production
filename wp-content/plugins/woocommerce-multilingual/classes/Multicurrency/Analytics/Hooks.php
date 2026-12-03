@@ -13,21 +13,15 @@ use WCML\Utilities\WpAdminPages;
 
 class Hooks implements \IWPML_Action, IStandAloneAction {
 
-	const CURRENCY_FILTERED_EXPORT_REPORTS = [
-		'orders',
-		'products',
-		'variations',
-		'categories',
-		'coupons',
-		'taxes',
-		'revenue',
-	];
-
 	private $woocommerce_wpml;
 
 	private $wpdb;
 
 	private $requestedCurrencyForReport;
+
+	private $exportedReport;
+
+	private $joinClausesByContext = [];
 
 	public function __construct( \woocommerce_wpml $woocommerce_wpml, \wpdb $wpdb ) {
 		$this->woocommerce_wpml = $woocommerce_wpml;
@@ -35,47 +29,25 @@ class Hooks implements \IWPML_Action, IStandAloneAction {
 	}
 
 	public function add_hooks() {
-		if ( Functions::isAnalyticsPage() ) {
+		if ( Functions::isReportPage() ) {
 			add_action( 'admin_enqueue_scripts', [ $this, 'enqueueAssets' ] );
 		}
 
-		wpml_collect(
-			[
-				'revenue',
-				'orders',
-				'orders_stats',
-				'products',
-				'products_stats',
-				'categories',
-				'coupons',
-				'coupons_stats',
-				'taxes',
-				'taxes_stats',
-				'variations',
-				'variations_stats',
-			]
-		)->each(
-			function( $item ) {
-				add_filter( "woocommerce_analytics_{$item}_query_args", [ $this, 'addCurrencyArg' ] );
+		$allCurrenciesHooks = Scope::getQueryArgsHooks( Scope::getReportsWithAllCurrencies() );
+
+		wpml_collect( Scope::getQueryArgsHooks() )->each(
+			function( $hook ) use ( $allCurrenciesHooks ) {
+				add_filter(
+					$hook,
+					in_array( $hook, $allCurrenciesHooks, true )
+						? [ $this, 'addCurrencyArgWithAllCurrenciesDefault' ]
+						: [ $this, 'addCurrencyArg' ]
+				);
 			}
 		);
 
-		wpml_collect(
-			[
-				'products',
-				'orders',
-				'variations',
-				'categories',
-				'coupons',
-				'taxes',
-			]
-		)->each(
-			function( $item ) {
-				add_filter( "woocommerce_analytics_clauses_where_{$item}_subquery", [ $this, 'addWhere' ] );
-				add_filter( "woocommerce_analytics_clauses_where_{$item}_stats_total", [ $this, 'addWhere' ] );
-				add_filter( "woocommerce_analytics_clauses_where_{$item}_stats_interval", [ $this, 'addWhere' ] );
-			}
-		);
+		add_filter( 'woocommerce_analytics_clauses_join', [ $this, 'rememberJoinClauses' ], 10, 2 );
+		add_filter( 'woocommerce_analytics_clauses_where', [ $this, 'addWhere' ], 10, 2 );
 
 		add_action( 'woocommerce_admin_report_export', [ $this, 'saveRequestedCurrencyForReport' ], -PHP_INT_MAX, 4 );
 		add_filter( 'rest_request_before_callbacks', [ $this, 'saveRequestedCurrencyFromExportRequest' ], 10, 3 );
@@ -90,17 +62,24 @@ class Hooks implements \IWPML_Action, IStandAloneAction {
 			[
 				'name' => 'wcmlAnalytics',
 				'data' => [
-					'strings'         => [
+					'strings'             => [
 						/* translators: Column heading and field label for the currency of an order, in the WooCommerce analytics reports, the payment-gateway settings and the plugin's multicurrency screen. Noun, singular. */
-						'currencyLabel' => __( 'Currency', 'woocommerce-multilingual' ),
+						'currencyLabel'      => __( 'Currency', 'woocommerce-multilingual' ),
+						/* translators: Value of the currency filter on the WooCommerce Customers report. It shows the customers of every currency. */
+						'allCurrenciesLabel' => __( 'All currencies', 'woocommerce-multilingual' ),
 					],
-					'filterItems'     => $this->getCurrencyFilterItems( $currencies ),
-					'currencyConfigs' => $this->getCurrencyConfigs( $currencies, $multiCurrency ),
+					'filterItems'         => $this->getCurrencyFilterItems( $currencies ),
+					'currencyConfigs'     => $this->getCurrencyConfigs( $currencies, $multiCurrency ),
+					'filterHooks'         => Scope::getFilterHooks(),
+					'allCurrenciesFilter' => [
+						'value' => Scope::ALL_CURRENCIES,
+						'hooks' => Scope::getFilterHooks( Scope::getReportsWithAllCurrencies() ),
+					],
 				],
 			]
 		);
 
-		$source = WCML_PLUGIN_URL . '/dist/js/multicurrencyAnalytics/app.js?ver=' . WCML_VERSION;
+		$source = Resources::getAppUrl( 'multicurrencyAnalytics' );
 		echo '<link rel="preload" href="' . esc_url( $source ) . '" as="script" />', "\n";
 	}
 
@@ -139,10 +118,36 @@ class Hooks implements \IWPML_Action, IStandAloneAction {
 	}
 
 	public function addCurrencyArg( $args ) {
-		return Obj::assoc( 'currency', $this->getCurrency(), $args );
+		return Obj::assoc( 'currency', $this->getCurrencyForReport( false ), $args );
 	}
 
-	public function addWhere( $clauses ) {
+	public function addCurrencyArgWithAllCurrenciesDefault( $args ) {
+		return Obj::assoc( 'currency', $this->getCurrencyForReport( true ), $args );
+	}
+
+	public function rememberJoinClauses( $clauses, $context = '' ) {
+		$this->joinClausesByContext[ $context ] = (array) $clauses;
+
+		return $clauses;
+	}
+
+	public function addWhere( $clauses, $context = '' ) {
+		$clauses         = (array) $clauses;
+		$orderStatsTable = $this->wpdb->prefix . 'wc_order_stats';
+		$joinClauses     = $this->joinClausesByContext[ $context ] ?? [];
+
+		if ( ! Scope::appliesToQuery( $orderStatsTable, $clauses, $joinClauses ) ) {
+			return $clauses;
+		}
+
+		$currency = $this->getCurrencyForReport( Scope::isReportWithAllCurrencies( (string) $context ) );
+
+		return Scope::isAllCurrencies( $currency )
+			? $clauses
+			: $this->addCurrencyCondition( $clauses, $currency );
+	}
+
+	private function addCurrencyCondition( array $clauses, $currency ) {
 		if ( COTHelper::isUsageEnabled() ) {
 			$orderTable = COTHelper::getTableName();
 
@@ -152,7 +157,7 @@ class Hooks implements \IWPML_Action, IStandAloneAction {
 					  WHERE id = {$this->wpdb->prefix}wc_order_stats.order_id
 					  AND currency = %s
 				)",
-				$this->getCurrency()
+				$currency
 			);
 		} else {
 			$clauses[] = $this->wpdb->prepare(
@@ -162,7 +167,7 @@ class Hooks implements \IWPML_Action, IStandAloneAction {
 					  AND meta_key = '" . OrdersHelper::KEY_LEGACY_CURRENCY . "'
 					  AND meta_value = %s
 				)",
-				$this->getCurrency()
+				$currency
 			);
 		}
 
@@ -170,24 +175,26 @@ class Hooks implements \IWPML_Action, IStandAloneAction {
 	}
 
 	public function saveRequestedCurrencyForReport( $page, $id, $type, $args ) {
-		if ( in_array( $type, self::CURRENCY_FILTERED_EXPORT_REPORTS, true ) ) {
+		if ( in_array( $type, Scope::getReports(), true ) ) {
 			$this->requestedCurrencyForReport = $this->sanitizeCurrency( Obj::prop( 'currency', (array) $args ) );
+			$this->exportedReport             = $type;
 		}
 	}
 
 	public function saveRequestedCurrencyFromExportRequest( $response, $handler, $request ) {
 		$reportType = Functions::getReportExportType( $request );
 
-		if ( $reportType && in_array( $reportType, self::CURRENCY_FILTERED_EXPORT_REPORTS, true ) ) {
+		if ( $reportType && in_array( $reportType, Scope::getReports(), true ) ) {
 			$this->requestedCurrencyForReport = $this->sanitizeCurrency(
 				Obj::prop( 'currency', (array) $request->get_param( 'report_args' ) )
 			);
+			$this->exportedReport             = $reportType;
 		}
 
 		return $response;
 	}
 
-	private function getCurrency() {
+	private function getRequestedCurrency() {
 		if ( ! empty( $this->requestedCurrencyForReport ) ) {
 			return $this->requestedCurrencyForReport;
 		}
@@ -199,9 +206,35 @@ class Hooks implements \IWPML_Action, IStandAloneAction {
 			? Obj::prop( '_wcml_dashboard_currency', $_COOKIE )
 			: Obj::prop( 'currency', $_GET );
 
-		$currency = $this->sanitizeCurrency( $rawCurrency );
+		return $this->sanitizeCurrency( $rawCurrency );
+	}
 
-		return $currency ? $currency : wcml_get_woocommerce_currency_option();
+	private function getCurrencyForReport( $defaultsToAllCurrencies ) {
+		$currency = $this->getRequestedCurrency();
+
+		if ( $currency && ! Scope::isAllCurrencies( $currency ) ) {
+			return $currency;
+		}
+
+		return $defaultsToAllCurrencies && $this->isAllCurrenciesReportRequest()
+			? Scope::ALL_CURRENCIES
+			: wcml_get_woocommerce_currency_option();
+	}
+
+	private function isAllCurrenciesReportRequest() {
+		$reports = Scope::getReportsWithAllCurrencies();
+
+		if ( null !== $this->exportedReport ) {
+			return in_array( $this->exportedReport, $reports, true );
+		}
+
+		foreach ( $reports as $report ) {
+			if ( Functions::isReportDataRequest( $report ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function sanitizeCurrency( $value ) {
@@ -209,7 +242,13 @@ class Hooks implements \IWPML_Action, IStandAloneAction {
 			return null;
 		}
 
-		$currency = strtoupper( sanitize_text_field( wp_unslash( (string) $value ) ) );
+		$raw = sanitize_text_field( wp_unslash( (string) $value ) );
+
+		if ( Scope::isAllCurrencies( $raw ) ) {
+			return Scope::ALL_CURRENCIES;
+		}
+
+		$currency = strtoupper( $raw );
 
 		return $this->woocommerce_wpml->get_multi_currency()->is_currency_active( $currency ) ? $currency : null;
 	}

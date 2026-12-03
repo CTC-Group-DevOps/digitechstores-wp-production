@@ -22,6 +22,15 @@
 		<custom-field action="copy">_subscription_price</custom-field>
 		<custom-field action="copy">_subscription_sign_up_fee</custom-field>
 		<custom-field action="copy">_subscription_trial_length</custom-field>
+		<custom-field action="copy">_wcsatt_schemes</custom-field>
+		<custom-field action="copy">_wcsatt_schemes_status</custom-field>
+		<custom-field action="copy">_wcsatt_force_subscription</custom-field>
+		<custom-field action="copy">_wcsatt_allow_one_off</custom-field>
+		<custom-field action="copy">_wcsatt_default_status</custom-field>
+		<custom-field action="copy">_wcsatt_layout</custom-field>
+		<custom-field action="copy">_wcsatt_storewide_selection_mode</custom-field>
+		<custom-field action="copy">_wcsatt_selected_storewide_plans</custom-field>
+		<custom-field action="translate">_wcsatt_subscription_prompt</custom-field>
 		<custom-field action="copy">_subscription_trial_period</custom-field>
 		<custom-field action="copy">_tax_class</custom-field>
 		<custom-field action="copy">_tax_status</custom-field>
@@ -32,6 +41,9 @@
 		<custom-field action="copy">_width</custom-field>
 		<custom-field action="copy">_height</custom-field>
 		<custom-field action="copy">_length</custom-field>
+		<custom-field action="copy">_customs_commodity_code</custom-field>
+		<custom-field action="copy">_customs_country_of_origin</custom-field>
+		<custom-field action="copy">_customs_description</custom-field>
 		<custom-field action="copy">_woocommerce_exclude_image</custom-field>
 		<custom-field action="copy">total_sales</custom-field>
 		<custom-field action="translate">_product_url</custom-field>
@@ -50,6 +62,7 @@
 		<custom-field action="copy">_regular_price</custom-field>
 		<custom-field action="copy">_sale_price</custom-field>
 		<custom-field action="copy">_price</custom-field>
+		<custom-field action="copy">_cogs_total_value</custom-field>
 		<custom-field action="copy">_min_variation_regular_price</custom-field>
 		<custom-field action="copy">_min_variation_sale_price</custom-field>
 		<custom-field action="copy">_min_variation_price</custom-field>
@@ -66,12 +79,26 @@
 		<custom-field action="translate">_children</custom-field>
 		<custom-field action="copy">_subscription_limit</custom-field>
 		<custom-field action="copy">_low_stock_amount</custom-field>
+		<custom-field action="translate">wc_booking_resource_label</custom-field>
+		<custom-field action="translate">_wc_memberships_content_restricted_message</custom-field>
+		<custom-field action="copy">_wc_memberships_use_custom_content_restricted_message</custom-field>
+		<custom-field action="translate">_wc_memberships_page_content_restricted_message</custom-field>
+		<custom-field action="copy">_wc_memberships_use_custom_page_content_restricted_message</custom-field>
+		<custom-field action="translate">_wc_memberships_post_content_restricted_message</custom-field>
+		<custom-field action="copy">_wc_memberships_use_custom_post_content_restricted_message</custom-field>
+		<custom-field action="translate">_wc_memberships_product_viewing_restricted_message</custom-field>
+		<custom-field action="copy">_wc_memberships_use_custom_product_viewing_restricted_message</custom-field>
+		<custom-field action="translate">_wc_memberships_product_purchasing_restricted_message</custom-field>
+		<custom-field action="copy">_wc_memberships_use_custom_product_purchasing_restricted_message</custom-field>
 	</custom-fields>
 	<custom-types>
 		<custom-type translate="1">product</custom-type>
 		<custom-type translate="1" automatic="0">product_variation</custom-type>
 		<custom-type translate="0">shop_coupon</custom-type>
 		<custom-type translate="0">shop_order</custom-type>
+		<custom-type translate="0">shop_subscription</custom-type>
+		<custom-type translate="0">wc_membership_plan</custom-type>
+		<custom-type translate="0">wc_user_membership</custom-type>
 	</custom-types>
 	<taxonomies>
 		<taxonomy translate="1">product_cat</taxonomy>
@@ -79,6 +106,7 @@
 		<taxonomy translate="0">product_type</taxonomy>
 		<taxonomy translate="0">shop_order_status</taxonomy>
 		<taxonomy translate="0">product_visibility</taxonomy>
+		<taxonomy translate="0">wc_fulfillment_shipping_provider</taxonomy>
 		<taxonomy translate="1">product_shipping_class</taxonomy>
 	</taxonomies>
 	<admin-texts>
@@ -144,6 +172,7 @@
 		<key name="woocommerce_registration_privacy_policy_text" />
 		<key name="woocommerce_checkout_privacy_policy_text" />
 		<key name="woocommerce_checkout_terms_and_conditions_checkbox_text" />
+		<key name="wcsatt_subscribe_to_cart_prompt" />
 	</admin-texts>
 	<gutenberg-blocks>
 		<gutenberg-block type="woocommerce/checkout-contact-information-block" translate="1">

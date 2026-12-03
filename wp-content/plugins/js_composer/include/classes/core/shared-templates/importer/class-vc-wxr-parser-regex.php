@@ -380,8 +380,7 @@ class Vc_WXR_Parser_Regex {
 			return gzopen( $filename, $mode );
 		}
 
-		// @codingStandardsIgnoreLine
-		return fopen( $filename, $mode );
+		return fopen( $filename, $mode ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 	}
 
 	/**
@@ -395,7 +394,6 @@ class Vc_WXR_Parser_Regex {
 			return gzeof( $fp );
 		}
 
-		// @codingStandardsIgnoreLine
 		return feof( $fp );
 	}
 
@@ -411,7 +409,6 @@ class Vc_WXR_Parser_Regex {
 			return gzgets( $fp, $len );
 		}
 
-		// @codingStandardsIgnoreLine
 		return fgets( $fp, $len );
 	}
 
@@ -426,7 +423,6 @@ class Vc_WXR_Parser_Regex {
 			return gzclose( $fp );
 		}
 
-		// @codingStandardsIgnoreLine
-		return fclose( $fp );
+		return fclose( $fp ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 	}
 }

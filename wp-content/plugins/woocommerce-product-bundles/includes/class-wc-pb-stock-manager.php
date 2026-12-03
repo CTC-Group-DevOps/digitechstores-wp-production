@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Used to create and store a product_id / variation_id representation of a product collection based on the included items' inventory requirements.
  *
  * @class    WC_PB_Stock_Manager
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_Stock_Manager {
 
@@ -36,7 +36,7 @@ class WC_PB_Stock_Manager {
 	/**
 	 * Constructor.
 	 *
-	 * @param boolean|WC_Product $product Product object.
+	 * @param WC_Product|false $product Product object.
 	 */
 	public function __construct( $product = false ) {
 		$this->product = $product;

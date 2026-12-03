@@ -25,7 +25,6 @@ class Import_Feedback extends Singleton {
 	public function init() {
 		add_action( 'wp_ajax_woodmart_import_feedback_rating', array( $this, 'send_rating' ) );
 		add_action( 'wp_ajax_woodmart_import_feedback_message', array( $this, 'send_message' ) );
-		add_action( 'wp_ajax_woodmart_first_heard_about', array( $this, 'send_first_heard_about' ) );
 		add_action( 'wp_ajax_woodmart_dismiss_import_feedback', array( $this, 'dismiss_feedback' ) );
 	}
 
@@ -97,33 +96,6 @@ class Import_Feedback extends Singleton {
 	}
 
 	/**
-	 * Forward the first heard about answer to the external API.
-	 */
-	public function send_first_heard_about() {
-		check_ajax_referer( 'woodmart-import-feedback-nonce', 'security' );
-
-		$answer          = isset( $_POST['answer'] ) ? sanitize_key( wp_unslash( $_POST['answer'] ) ) : '';
-		$allowed_answers = array( 'themeforest', 'google', 'recommendations', 'ai-chatbot', 'other' );
-
-		if ( ! in_array( $answer, $allowed_answers, true ) ) {
-			wp_send_json_error();
-			return;
-		}
-
-		wp_remote_post(
-			WOODMART_API_URL . 'first-heard-about',
-			array(
-				'body'    => array(
-					'answer' => $answer,
-				),
-				'timeout' => 10,
-			)
-		);
-
-		wp_send_json_success();
-	}
-
-	/**
 	 * Send import feedback data to the external API.
 	 *
 	 * @param array $body Request body.
@@ -176,44 +148,6 @@ class Import_Feedback extends Singleton {
 		<?php
 	}
 
-
-	/**
-	 * Render the acquisition source question during the first Setup Wizard import.
-	 *
-	 * @return void
-	 */
-	public function render_first_heard_about_block() {
-		if ( ! Setup_Wizard::get_instance()->is_setup() ) {
-			return;
-		}
-
-		$answers = array(
-			'themeforest'     => esc_html__( 'ThemeForest', 'woodmart' ),
-			'google'          => esc_html__( 'Google', 'woodmart' ),
-			'recommendations' => esc_html__( 'Recommendations', 'woodmart' ),
-			'ai-chatbot'      => esc_html__( 'AI or chatbot', 'woodmart' ),
-			'other'           => esc_html__( 'Other', 'woodmart' ),
-		);
-
-		?>
-		<div class="xts-popup-feedback xts-first-heard-about-block xts-theme-style">
-			<a href="#" class="xts-popup-close xts-i-close xts-first-heard-about-close" aria-label="<?php esc_attr_e( 'Close', 'woodmart' ); ?>"></a>
-			<div class="xts-popup-feedback-thanks xts-notice xts-success xts-hidden">
-				<?php esc_html_e( 'Thank you for your feedback!', 'woodmart' ); ?>
-			</div>
-			<p class="xts-popup-feedback-question">
-				<?php esc_html_e( 'Where did you first hear about WoodMart?', 'woodmart' ); ?>
-			</p>
-			<div class="xts-popup-feedback-actions">
-				<?php foreach ( $answers as $value => $label ) : ?>
-					<a href="#" class="xts-first-heard-about-btn xts-bordered-btn xts-size-s xts-color-default" data-answer="<?php echo esc_attr( $value ); ?>">
-						<?php echo esc_html( $label ); ?>
-					</a>
-				<?php endforeach; ?>
-			</div>
-		</div>
-		<?php
-	}
 }
 
 Import_Feedback::get_instance();

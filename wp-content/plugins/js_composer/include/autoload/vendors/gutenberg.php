@@ -25,10 +25,7 @@ function vcv_disable_gutenberg_for_classic_editor( $post ) {
  * @param \Vc_Settings $settings
  */
 function vc_gutenberg_add_settings( $settings ) {
-	global $wp_version;
-	if ( function_exists( 'the_gutenberg_project' ) || version_compare( $wp_version, '4.9.8', '>' ) ) {
-		$settings->addField( 'general', esc_html__( 'Disable Gutenberg Editor', 'js_composer' ), 'gutenberg_disable', 'vc_gutenberg_sanitize_disable_callback', 'vc_gutenberg_disable_render_callback', [ 'info' => esc_html__( 'Disable Gutenberg Editor.', 'js_composer' ) ] );
-	}
+	$settings->addField( 'general', esc_html__( 'Disable Gutenberg Editor', 'js_composer' ), 'gutenberg_disable', 'vc_gutenberg_sanitize_disable_callback', 'vc_gutenberg_disable_render_callback', [ 'info' => esc_html__( 'Disable Gutenberg Editor.', 'js_composer' ) ] );
 }
 /**
  * Sanitize disable callback.
@@ -45,8 +42,7 @@ function vc_gutenberg_sanitize_disable_callback( $rules ) {
  * Not responsive checkbox callback function
  */
 function vc_gutenberg_disable_render_callback() {
-    // phpcs:ignore
-	$checked = ( $checked = get_option( 'wpb_js_gutenberg_disable' ) ) ? $checked : false;
+	$checked = ( $checked = get_option( 'wpb_js_gutenberg_disable' ) ) ? $checked : false; // phpcs:ignore WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
 
 	WPB_Form_Field_Checkbox::render( [
 		'name'    => 'wpb_js_gutenberg_disable',
@@ -147,10 +143,7 @@ function vc_is_wpb_content() {
  * Register [vc_lean_map] shortcode.
  */
 function vc_gutenberg_map() {
-	global $wp_version;
-	if ( function_exists( 'the_gutenberg_project' ) || version_compare( $wp_version, '4.9.8', '>' ) ) {
-		vc_lean_map( 'vc_gutenberg', null, vc_path_dir( 'CONFIG_DIR', 'content/shortcode-vc-gutenberg.php' ) );
-	}
+	vc_lean_map( 'vc_gutenberg', null, vc_path_dir( 'CONFIG_DIR', 'content/shortcode-vc-gutenberg.php' ) );
 }
 
 add_filter( 'classic_editor_enabled_editors_for_post', 'vc_gutenberg_check_disabled_regular', 10, 2 );

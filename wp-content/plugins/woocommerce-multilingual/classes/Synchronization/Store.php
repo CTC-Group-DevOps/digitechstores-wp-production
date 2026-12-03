@@ -31,6 +31,8 @@ class Store {
 
 	protected $syncHashManager;
 
+	private $stockStatusAction;
+
 	public function __construct(
 		\woocommerce_wpml $woocommerceWpml,
 		\SitePress        $sitepress,
@@ -49,6 +51,14 @@ class Store {
 
 	public function getSyncHashManager() {
 		return $this->syncHashManager;
+	}
+
+	private function getStockStatusAction() {
+		if ( ! $this->stockStatusAction ) {
+			$this->stockStatusAction = new StockStatusAction( $this->sitepress );
+		}
+
+		return $this->stockStatusAction;
 	}
 
 	public function getComponent( $component ) {
@@ -107,7 +117,8 @@ class Store {
 					$this->sitepress,
 					$this->postTranslations,
 					$this->wpdb,
-					$this->syncHashManager
+					$this->syncHashManager,
+					$this->getStockStatusAction()
 				);
 			case self::COMPONENT_TAXONOMIES:
 				return new Component\Taxonomies(

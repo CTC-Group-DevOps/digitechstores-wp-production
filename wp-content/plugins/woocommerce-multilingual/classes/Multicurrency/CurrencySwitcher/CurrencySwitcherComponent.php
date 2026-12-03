@@ -2,6 +2,8 @@
 
 namespace WCML\Multicurrency\CurrencySwitcher;
 
+use WCML\Utilities\Resources;
+
 class CurrencySwitcherComponent implements CurrencySwitcherTemplateInterface {
 	const TEMPLATE_FILENAME = 'template.php';
 
@@ -41,29 +43,18 @@ class CurrencySwitcherComponent implements CurrencySwitcherTemplateInterface {
 		$this->model = is_array( $model ) ? $model : [ $model ];
 	}
 
-	public function render() {
-		echo $this->get_view();
+	public function get_view() {
+		return $this->renderUsingPHPTemplate();
 	}
 
-	public function get_view( $template = null, $model = null ) {
-		if ( null === $template ) {
-			$template = $this->get_template();
-		}
+	public static function getFormattedPrice( string $currency, string $format ): string {
+		$currencies = get_woocommerce_currencies();
 
-		$output = '';
-
-		if ( null === $model ) {
-			$model = $this->model;
-		}
-
-		try {
-			$output = $this->renderUsingPHPTemplate( $template, $model );
-		} catch ( \WPML\Core\Twig\Error\Error $e ) {
-			$message = 'Invalid template string: ' . $e->getRawMessage() . "\n" . $template;
-			$this->getWPML_WP_APIInstance()->error_log( $message );
-		}
-
-		return $output;
+		return str_replace(
+			[ '%name%', '%symbol%', '%code%' ],
+			[ $currencies[ $currency ] ?? $currency, get_woocommerce_currency_symbol( $currency ), $currency ],
+			$format
+		);
 	}
 
 	public function has_styles(): bool {
@@ -89,17 +80,7 @@ class CurrencySwitcherComponent implements CurrencySwitcherTemplateInterface {
 	}
 
 	public static function addResourceVersion( $url ): string {
-		return $url . '?ver=' . WCML_VERSION;
-	}
-
-	public function is_path_valid(): bool {
-		foreach ( $this->templatePaths as $path ) {
-			if ( ! file_exists( $path ) ) {
-				return false;
-			}
-		}
-
-		return true;
+		return $url . '?ver=' . Resources::getAssetVersionFromUrl( $url );
 	}
 
 	public function get_resource_handler( string $index ): string {
@@ -117,14 +98,19 @@ class CurrencySwitcherComponent implements CurrencySwitcherTemplateInterface {
 		return $this->templateSetup;
 	}
 
-	private function renderUsingPHPTemplate( $template, $model ): string {
-		if ( ! is_array( $model ) ) {
-			$model = [];
-		}
+	private function renderUsingPHPTemplate(): string {
+		$template = $this->get_template();
+		$model    = is_array( $this->model ) ? $this->model : [];
 
 		foreach ( $this->templatePaths as $template_path ) {
 			$template_file = $template_path . DIRECTORY_SEPARATOR . $template;
 			if ( file_exists( $template_file ) ) {
+				if ( UploadsFolder::contains( $template_file ) ) {
+					$this->getWPML_WP_APIInstance()->error_log( 'WCML: the currency switcher template ' . $template_file . ' is in the uploads folder and was not run. Move its folder into your theme.' );
+
+					return '';
+				}
+
 				extract( $model );
 
 				ob_start();

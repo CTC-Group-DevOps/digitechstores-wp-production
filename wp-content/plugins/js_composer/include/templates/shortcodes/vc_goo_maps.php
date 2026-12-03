@@ -32,6 +32,7 @@ extract( $atts );
  * @var string $el_id
  * @var string $css
  * @var string $css_animation
+ * @var string $height
  */
 
 if ( '' === $location ) {

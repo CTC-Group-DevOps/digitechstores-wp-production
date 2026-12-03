@@ -207,9 +207,42 @@ class ACUI_Helper{
     function get_forbidden_meta_fields(){
         global $wpdb;
 
-        $acui_forbidden_meta_fields = array( "Username", "Email", "role", $wpdb->prefix . 'capabilities', $wpdb->prefix . 'user_level' );
+        $acui_forbidden_meta_fields = array( "Username", "Email", "role", $wpdb->prefix . 'capabilities', $wpdb->prefix . 'user_level', 'session_tokens' );
 
         return apply_filters( 'acui_forbidden_meta_fields', $acui_forbidden_meta_fields );
+    }
+
+    function is_forbidden_meta_key_name( $meta_key ){
+        global $wpdb;
+
+        $meta_key = strtolower( trim( (string) $meta_key, " \t\n\r\0\x0B" ) );
+
+        if( in_array( $meta_key, array_map( 'strtolower', $this->get_forbidden_meta_fields() ), true ) )
+            return true;
+
+        return (bool) preg_match( '/^' . preg_quote( strtolower( $wpdb->base_prefix ), '/' ) . '(\d+_)?(capabilities|user_level)$/', $meta_key );
+    }
+
+    function is_forbidden_meta_key( $meta_key, $user_id = 0 ){
+        global $wpdb;
+
+        if( !is_string( $meta_key ) || $meta_key === '' || $this->is_forbidden_meta_key_name( $meta_key ) )
+            return true;
+
+        if( preg_match( '/[\x00-\x1F\x7F]/', $meta_key ) )
+            return true;
+
+        if( empty( $user_id ) )
+            return false;
+
+        $stored_keys = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT meta_key FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s", $user_id, wp_unslash( $meta_key ) ) );
+
+        foreach( $stored_keys as $stored_key ){
+            if( $stored_key !== $meta_key && $this->is_forbidden_meta_key_name( $stored_key ) )
+                return true;
+        }
+
+        return false;
     }
 
     function get_not_meta_fields(){
@@ -300,6 +333,76 @@ class ACUI_Helper{
                 break;
         }
         return array( 'row' => $row, 'message' => $message, 'type' => $type );
+    }
+
+    static function clean_login_url( $method ){
+        if( !class_exists( 'CleanLogin_Controller' ) || !method_exists( 'CleanLogin_Controller', $method ) )
+            return '';
+
+        $url = call_user_func( array( 'CleanLogin_Controller', $method ) );
+        if( empty( $url ) )
+            return '';
+
+        $post_id = url_to_postid( $url );
+        return ( !empty( $post_id ) && get_post_status( $post_id ) === 'publish' ) ? $url : '';
+    }
+
+    static function login_url(){
+        $url = self::clean_login_url( 'get_login_url' );
+        return apply_filters( 'acui_login_url', empty( $url ) ? wp_login_url() : $url );
+    }
+
+    static function lostpassword_url(){
+        $url = self::clean_login_url( 'get_restore_password_url' );
+        return apply_filters( 'acui_lostpassword_url', empty( $url ) ? wp_lostpassword_url() : $url );
+    }
+
+    static function clean_login_note(){
+        if( self::clean_login_url( 'get_login_url' ) !== '' ){
+            echo '<p class="description">' . __( 'The login link of the email (<code>**loginurl**</code>) takes your users to the login page of Clean Login.', 'import-users-from-csv-with-meta' ) . '</p>';
+            return;
+        }
+
+        if( class_exists( 'CleanLogin_Controller' ) || !current_user_can( 'install_plugins' ) )
+            return;
+
+        add_thickbox();
+        printf(
+            '<p class="description">%s</p>',
+            sprintf(
+                __( 'The login link of the email takes your users to wp-login.php. To welcome them on a login page with the look of your site, use <a href="%s" class="thickbox open-plugin-details-modal">Clean Login</a>, our free plugin.', 'import-users-from-csv-with-meta' ),
+                esc_url( admin_url( 'plugin-install.php?tab=plugin-information&plugin=clean-login&TB_iframe=true&width=772&height=700' ) )
+            )
+        );
+    }
+
+    static function premium_url( $slug, $campaign ){
+        $url = empty( $slug ) ? 'https://import-wp.com/' : 'https://import-wp.com/plugins/' . $slug . '/';
+
+        return add_query_arg( array(
+            'utm_source'   => 'wp-free-dashboard',
+            'utm_medium'   => 'import-users-from-csv-with-meta',
+            'utm_campaign' => $campaign,
+        ), $url );
+    }
+
+    static function codection_url( $url, $campaign ){
+        return add_query_arg( array(
+            'utm_source'   => 'wp-free-dashboard',
+            'utm_medium'   => 'import-users-from-csv-with-meta',
+            'utm_campaign' => $campaign,
+        ), $url );
+    }
+
+    static function count_errors_with_message( $errors, $message ){
+        $count = 0;
+
+        foreach( (array) $errors as $error ){
+            if( isset( $error['message'] ) && $error['message'] === $message )
+                $count++;
+        }
+
+        return $count;
     }
 
     function maybe_update_email( $user_id, $email, $password, $update_emails_existing_users, $original_email, $first_name = '', $last_name = '' ){

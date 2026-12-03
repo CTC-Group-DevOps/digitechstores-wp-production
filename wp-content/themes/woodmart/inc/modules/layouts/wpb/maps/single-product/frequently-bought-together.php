@@ -95,7 +95,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_fbt_products' ) ) {
 						'5' => '5',
 						'6' => '6',
 					),
-					'std'              => '3',
+					'settings'         => array( 'default' => '3' ),
 					'wd_dependency'    => array(
 						'element' => 'slides_per_view_tabs',
 						'value'   => array( 'desktop' ),
@@ -111,7 +111,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_fbt_products' ) ) {
 						'2'                              => '2',
 						'3'                              => '3',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'wd_dependency'    => array(
 						'element' => 'slides_per_view_tabs',
 						'value'   => array( 'tablet' ),
@@ -126,7 +126,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_fbt_products' ) ) {
 						'1'                              => '1',
 						'2'                              => '2',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'wd_dependency'    => array(
 						'element' => 'slides_per_view_tabs',
 						'value'   => array( 'mobile' ),

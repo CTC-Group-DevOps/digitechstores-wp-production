@@ -3,14 +3,8 @@
 .vc_empty-container {
   .vc-empty;
   &:hover {
-    .opacity(0.5);
-  }
-}
-
-.vc_empty-column {
-  > .vc_controls {
-    .column_add {
-      display: none;
+    &::after {
+      background: rgba(44, 51, 57, 0.1);
     }
   }
 }

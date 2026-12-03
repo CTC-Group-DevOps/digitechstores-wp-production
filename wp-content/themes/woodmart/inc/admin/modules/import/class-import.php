@@ -314,6 +314,7 @@ class Import extends Singleton {
 									</ul>
 								<?php endif; ?>
 							</div>
+							<?php do_action( 'xts_spotlight_placement', 'prebuilt-websites-sidebar' ); ?>
 						</div>
 					</div>
 

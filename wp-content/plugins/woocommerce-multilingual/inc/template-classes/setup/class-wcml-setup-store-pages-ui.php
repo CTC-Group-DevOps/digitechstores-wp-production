@@ -75,7 +75,22 @@ class WCML_Setup_Store_Pages_UI extends WCML_Setup_Step {
 	}
 
 	public function get_template() {
-		return '/setup/store-pages.twig';
+		return '/setup/store-pages.php';
+	}
+
+	public static function allowed_html() {
+		return array_merge(
+			wp_kses_allowed_html( 'post' ),
+			[
+				'input' => [
+					'type'  => true,
+					'name'  => true,
+					'value' => true,
+					'id'    => true,
+					'class' => true,
+				],
+			]
+		);
 	}
 
 	private function get_secondary_languages() {

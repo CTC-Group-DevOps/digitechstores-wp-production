@@ -3,6 +3,7 @@
 namespace WCML\Compatibility\WcBookings;
 
 use WCML\Orders\Helper as OrdersHelper;
+use WCML\Utilities\FormString;
 
 class MulticurrencyHooks implements \IWPML_Action {
 
@@ -30,7 +31,6 @@ class MulticurrencyHooks implements \IWPML_Action {
 
 		add_filter( 'woocommerce_bookings_process_cost_rules_cost', [ $this, 'wc_bookings_process_cost_rules_cost' ], 10, 3 );
 		add_filter( 'woocommerce_bookings_process_cost_rules_base_cost', [ $this, 'wc_bookings_process_cost_rules_base_cost' ], 10, 3 );
-		add_filter( 'woocommerce_bookings_process_cost_rules_override_block', [ $this, 'wc_bookings_process_cost_rules_override_block_cost' ], 10, 3 );
 
 		add_action( 'woocommerce_bookings_after_create_booking_page', [ $this, 'booking_currency_dropdown' ] );
 		add_action( 'init', [ $this, 'set_booking_currency' ] );
@@ -52,11 +52,7 @@ class MulticurrencyHooks implements \IWPML_Action {
 	}
 
 	public function wcml_price_field_after_booking_block_cost( $postId ) {
-		if ( self::isWcBookingsBefore_1_10_9() ) {
-			$this->echo_wcml_price_field( $postId, 'wcml_wc_booking_base_cost' );
-		} else {
-			$this->echo_wcml_price_field( $postId, 'wcml_wc_booking_block_cost' );
-		}
+		$this->echo_wcml_price_field( $postId, 'wcml_wc_booking_block_cost' );
 	}
 
 	public function wcml_price_field_after_display_cost( $postId ) {
@@ -122,12 +118,7 @@ class MulticurrencyHooks implements \IWPML_Action {
 						);
 						break;
 					case 'wcml_wc_booking_block_cost':
-					case 'wcml_wc_booking_base_cost':
-						$block_cost_key = '_wc_booking_base_cost_';
-						if ( $field === 'wcml_wc_booking_block_cost' ) {
-							$block_cost_key = '_wc_booking_block_cost_';
-						}
-						$block_cost_key .= $currency_code;
+						$block_cost_key = '_wc_booking_block_cost_' . $currency_code;
 						woocommerce_wp_text_input(
 							[
 								'id'                => $field,
@@ -209,7 +200,7 @@ class MulticurrencyHooks implements \IWPML_Action {
 						break;
 
 					case 'wcml_wc_booking_resource_cost':
-						$resource_base_costs = maybe_unserialize( get_post_meta( $postId, '_resource_base_costs', true ) );
+						$resource_base_costs = \WCML\Utilities\SerializedMeta::decode( get_post_meta( $postId, '_resource_base_costs', true ) );
 
 						if ( isset( $resource_base_costs['custom_costs'][ $currency_code ][ $resourceId ] ) ) {
 							$value = $resource_base_costs['custom_costs'][ $currency_code ][ $resourceId ];
@@ -224,7 +215,7 @@ class MulticurrencyHooks implements \IWPML_Action {
 						break;
 
 					case 'wcml_wc_booking_resource_block_cost':
-						$resource_block_costs = maybe_unserialize( get_post_meta( $postId, '_resource_block_costs', true ) );
+						$resource_block_costs = \WCML\Utilities\SerializedMeta::decode( get_post_meta( $postId, '_resource_block_costs', true ) );
 
 						if ( isset( $resource_block_costs['custom_costs'][ $currency_code ][ $resourceId ] ) ) {
 							$value = $resource_block_costs['custom_costs'][ $currency_code ][ $resourceId ];
@@ -318,11 +309,6 @@ class MulticurrencyHooks implements \IWPML_Action {
 			'wcml_wc_booking_block_cost' => '_wc_booking_block_cost_',
 			'wcml_wc_display_cost'       => '_wc_display_cost_',
 		];
-
-		if ( self::isWcBookingsBefore_1_10_9() ) {
-			unset( $bookingOptions['wcml_wc_booking_block_cost'] );
-			$bookingOptions['wcml_wc_booking_base_cost'] = '_wc_booking_base_cost_';
-		}
 
 		foreach ( $currencies as $code => $currency ) {
 			foreach ( $bookingOptions as $bookingOptionsPostKey => $bookingOptionsMetaKeyPrefix ) {
@@ -465,10 +451,6 @@ class MulticurrencyHooks implements \IWPML_Action {
 		return $this->filter_pricing_cost( $base_cost, $fields, 'base_cost_', $key );
 	}
 
-	public function wc_bookings_process_cost_rules_override_block_cost( $override_cost, $fields, $key ) {
-		return $this->filter_pricing_cost( $override_cost, $fields, 'override_block_', $key );
-	}
-
 	public function filter_pricing_cost( $cost, $fields, $name, $key ) {
 		$currency = $this->woocommerce_wpml->multi_currency->get_client_currency();
 
@@ -477,10 +459,11 @@ class MulticurrencyHooks implements \IWPML_Action {
 		}
 
 		if ( isset( $_POST['form'] ) ) {
-			parse_str( $_POST['form'], $posted );
+			$posted = FormString::parse( $_POST['form'] );
 
-			$booking_id = $posted['add-to-cart'];
-
+			if ( isset( $posted['add-to-cart'] ) ) {
+				$booking_id = $posted['add-to-cart'];
+			}
 		} elseif ( isset( $_POST['add-to-cart'] ) ) {
 
 			$booking_id = $_POST['add-to-cart'];
@@ -491,8 +474,8 @@ class MulticurrencyHooks implements \IWPML_Action {
 			$original_id = $this->woocommerce_wpml->products->get_original_product_id( $booking_id );
 
 			if ( $booking_id != $original_id ) {
-				$fields = maybe_unserialize( get_post_meta( $original_id, '_wc_booking_pricing', true ) );
-				$fields = $fields[ $key ];
+				$fields = \WCML\Utilities\SerializedMeta::decode( get_post_meta( $original_id, '_wc_booking_pricing', true ) );
+				$fields = is_array( $fields ) && isset( $fields[ $key ] ) ? $fields[ $key ] : null;
 			}
 		}
 
@@ -514,7 +497,6 @@ class MulticurrencyHooks implements \IWPML_Action {
 		$modifier_skip_values = [ 'divide', 'times' ];
 
 		if (
-			'override_block_' === $name ||
 			( 'cost_' === $name && ! in_array( $fields['modifier'], $modifier_skip_values ) ) ||
 			( 'base_cost_' === $name && ! in_array( $fields['base_modifier'], $modifier_skip_values ) )
 		) {
@@ -595,7 +577,7 @@ JS;
 		}
 
 		if ( $currency_code ) {
-			setcookie( $cookie_name, $currency_code, time() + 86400, COOKIEPATH, COOKIE_DOMAIN );
+			setcookie( $cookie_name, $currency_code, [ 'expires' => time() + 86400, 'path' => COOKIEPATH, 'domain' => COOKIE_DOMAIN, 'secure' => is_ssl(), 'samesite' => 'Lax' ] );
 		}
 	}
 
@@ -629,7 +611,7 @@ JS;
 		global $pagenow;
 
 		if ( wpml_is_ajax() && isset( $_POST['form'] ) ) {
-			parse_str( $_POST['form'], $posted );
+			$posted = FormString::parse( $_POST['form'] );
 		}
 
 		if ( ( $pagenow == 'edit.php' && isset( $_GET['page'] ) && $_GET['page'] == 'create_booking' ) || ( isset( $posted['_wp_http_referer'] ) && strpos( $posted['_wp_http_referer'], 'page=create_booking' ) !== false ) ) {
@@ -716,7 +698,7 @@ JS;
 					}
 				} else {
 
-					$costs = maybe_unserialize( get_post_meta( $object_id, $meta_key, true ) );
+					$costs = \WCML\Utilities\SerializedMeta::decode( get_post_meta( $object_id, $meta_key, true ) );
 
 					if ( ! $costs ) {
 						$value = $check;
@@ -770,9 +752,5 @@ JS;
 		}
 
 		return $check;
-	}
-
-	public static function isWcBookingsBefore_1_10_9() {
-		return version_compare( WC_BOOKINGS_VERSION, '1.10.9', '<' );
 	}
 }

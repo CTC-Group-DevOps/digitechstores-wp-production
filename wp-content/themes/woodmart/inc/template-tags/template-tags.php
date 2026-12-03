@@ -1245,7 +1245,12 @@ if ( ! function_exists( 'woodmart_get_carousel_attributes' ) ) {
 			}
 
 			if ( is_array( $value ) ) {
-				$value = '\'' . wp_json_encode( $value ) . '\'';
+				// The JSON is emitted inside a single-quoted attribute, but
+				// wp_json_encode() does not escape single quotes. esc_attr() encodes
+				// them (and double quotes) so a crafted array value can't break out
+				// of the attribute; the browser decodes the entities back to valid
+				// JSON before JSON.parse().
+				$value = '\'' . esc_attr( wp_json_encode( $value ) ) . '\'';
 			} else {
 				$value = '"' . esc_attr( $value ) . '"';
 			}

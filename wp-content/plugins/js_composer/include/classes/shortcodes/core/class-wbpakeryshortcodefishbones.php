@@ -28,8 +28,9 @@ class WPBakeryShortCodeFishBones extends WPBakeryShortCode {
 		if ( ! $settings ) {
 			throw new Exception( 'Element must have settings to register' );
 		}
-		$this->settings = $settings;
-		$this->shortcode = $this->settings['base'];
+
+		parent::__construct( $settings );
+
 		add_action( 'admin_init', [
 			$this,
 			'hookAdmin',
@@ -46,11 +47,19 @@ class WPBakeryShortCodeFishBones extends WPBakeryShortCode {
 	 * Fire up shortcode admin hooks.
 	 */
 	public function hookAdmin() {
-		$this->enqueueAssets();
-		add_action( 'admin_init', [
-			$this,
-			'enqueueAssets',
-		] );
+		$backend_editor = vc_manager()->backendEditor();
+		$process_assets = function () use ( $backend_editor ) {
+			if ( vc_is_frontend_editor() ) {
+				return;
+			}
+			$settings = vc_manager()->backendEditor()->set_special_enqueue_params( 'js', $this->settings, [
+				'args' => [ 'in_footer' => 'true' ],
+				'deps' => [ 'jquery-core' ],
+			] );
+			$settings = vc_manager()->backendEditor()->set_special_enqueue_params( 'css', $settings, [ 'deps' => [ 'js_composer' ] ] );
+			$backend_editor->assets_service->process_element_assets( $settings );
+		};
+
 		if ( vc_is_page_editable() ) {
 			// fix for page editable.
 			add_action( 'wp_head', [
@@ -63,20 +72,14 @@ class WPBakeryShortCodeFishBones extends WPBakeryShortCode {
 			$this,
 			'printIconStyles',
 		] ); // fe+be.
-		add_action( 'admin_print_scripts-post.php', [
-			$this,
-			'enqueueAssets',
-		] );
-		add_action( 'admin_print_scripts-post-new.php', [
-			$this,
-			'enqueueAssets',
-		] );
+		add_action( 'admin_print_scripts-post.php', $process_assets );
+		add_action( 'admin_print_scripts-post-new.php', $process_assets );
 	}
 
 	/**
 	 * Get shortcode class.
 	 *
-	 * @return WPBakeryShortCodeFishBones
+	 * @return WPBakeryShortCode
 	 * @throws \Exception
 	 */
 	public function shortcodeClass() {
@@ -111,8 +114,8 @@ class WPBakeryShortCodeFishBones extends WPBakeryShortCode {
 	 *
 	 * @param string $tag
 	 *
-	 * @return \WPBakeryShortCodeFishBones
-	 * @throws \Exception
+	 * @return WPBakeryShortCode
+	 * @throws Exception
 	 * @since 4.9
 	 */
 	public static function getElementClass( $tag ) {
@@ -146,13 +149,15 @@ class WPBakeryShortCodeFishBones extends WPBakeryShortCode {
 	 * Retrieve output.
 	 *
 	 * @param array $atts
-	 * @param null $content
-	 * @param null $tag
+	 * @param string|null $content
+	 * @param string $tag
 	 *
 	 * @return string
 	 * @throws \Exception
 	 */
 	public function render( $atts, $content = null, $tag = null ) {
+		$tag = null === $tag ? $this->shortcode : $tag;
+
 		return self::getElementClass( $tag )->output( $atts, $content ); // nosemgrep - escaping handled inside templates.
 	}
 

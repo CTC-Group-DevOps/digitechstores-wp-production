@@ -51,7 +51,7 @@ class WPBakeryShortCode_Vc_Text_Separator extends WPBakeryShortCode {
 	 * Get CSS of separator as it is using same file.
 	 *
 	 * @since 9.0
-	 * @return string
+	 * @return string|array
 	 */
 	public function get_shortcode_css_files() {
 		return 'vc_separator';

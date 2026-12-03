@@ -32,7 +32,9 @@ class Vc_WXR_Parser_SimpleXML {
 		$dom = new DOMDocument();
 		$old_value = null;
 		if ( function_exists( 'libxml_disable_entity_loader' ) && version_compare( PHP_VERSION, '8.0.0', '<' ) ) {
-            // phpcs:ignore Generic.PHP.DeprecatedFunctions.Deprecated
+			// libxml_disable_entity_loader() is only needed (and non-deprecated) on PHP < 8.0;
+			// on PHP >= 8.0 external entity loading is disabled by default.
+			// phpcs:ignore Generic.PHP.DeprecatedFunctions.Deprecated, PHPCompatibility.FunctionUse.RemovedFunctions.libxml_disable_entity_loaderDeprecated
 			$old_value = libxml_disable_entity_loader( true );
 		}
 		// WP_Filesystem_Direct $wp_filesystem.
@@ -43,7 +45,7 @@ class Vc_WXR_Parser_SimpleXML {
 		}
 		$success = $dom->loadXML( $wp_filesystem->get_contents( $file ) );
 		if ( ! is_null( $old_value ) && version_compare( PHP_VERSION, '8.0.0', '<' ) ) {
-            // phpcs:ignore Generic.PHP.DeprecatedFunctions.Deprecated
+			// phpcs:ignore Generic.PHP.DeprecatedFunctions.Deprecated, PHPCompatibility.FunctionUse.RemovedFunctions.libxml_disable_entity_loaderDeprecated
 			libxml_disable_entity_loader( $old_value );
 		}
 

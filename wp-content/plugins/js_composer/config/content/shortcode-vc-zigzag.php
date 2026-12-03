@@ -15,7 +15,9 @@ $params = [
 		'heading' => esc_html__( 'Alignment', 'js_composer' ),
 		'param_name' => 'align',
 		'value'       => vc_config()->get_text_align_param_value( [ 'justify' ] ),
-		'std' => 'center',
+		'settings' => [
+			'default' => 'center',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 	],
 	[
@@ -31,7 +33,9 @@ $params = [
 		'type' => 'button_group',
 		'heading' => esc_html__( 'Border width', 'js_composer' ),
 		'param_name' => 'el_border_width',
-		'std' => '12',
+		'settings' => [
+			'default' => '12',
+		],
 		'value' => [
 			'8'      => [
 				'label' => esc_html__( 'XS', 'js_composer' ),
@@ -68,6 +72,7 @@ $params = [
 		'value' => 100,
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Zigzag separator', 'js_composer' ),

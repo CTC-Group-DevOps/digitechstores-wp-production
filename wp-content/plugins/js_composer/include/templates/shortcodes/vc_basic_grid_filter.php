@@ -20,12 +20,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 $output = '';
 if ( 'yes' === $atts['show_filter'] && ! empty( $filter_terms ) ) {
 	$unique_terms = array_unique( $filter_terms );
-	$terms_ids = ! empty( $atts['exclude_filter'] ) ? array_diff( $unique_terms, // Posts filter terms.
-		array_map( 'abs', preg_split( '/\s*\,\s*/', $atts['exclude_filter'] ) ) ) : $unique_terms;
-	// phpcs:ignore
-	$terms = count( $terms_ids ) > 0 ? get_terms( $atts['filter_source'], array(
+	$excluded_term_id_strings = preg_split( '/\s*\,\s*/', $atts['exclude_filter'] );
+	$excluded_term_ids = array_map( static function ( $term_id ) {
+		return abs( (int) $term_id );
+	}, $excluded_term_id_strings );
+	// Posts filter terms.
+	$terms_ids = empty( $atts['exclude_filter'] ) ? $unique_terms : array_diff( $unique_terms, $excluded_term_ids );
+	$terms = count( $terms_ids ) > 0 ? get_terms( [
+		'taxonomy' => $atts['filter_source'],
 		'include' => implode( ',', $terms_ids ),
-	) ) : [];
+	] ) : [];
 
 	$filter_default = $atts['filter_default_title'];
 	if ( empty( $filter_default ) ) {

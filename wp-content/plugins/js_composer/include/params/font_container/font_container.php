@@ -56,6 +56,13 @@ class Vc_Font_Container {
 		$initial = $settings['settings']['fields'] ?? [];
 		extract( $this->_vc_font_container_parse_attributes( $initial, $value ) );
 
+		/**
+		 * Extracted above into local scope:
+		 *
+		 * @var array $fields Field definitions, keyed by field name.
+		 * @var array $values Parsed field values, keyed by field name.
+		 */
+
 		$output = vc_get_template( 'params/font_container/input.php', [
 			'settings' => $settings,
 			'value'    => $value,

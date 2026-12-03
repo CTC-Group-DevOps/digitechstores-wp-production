@@ -28,7 +28,7 @@ extract( $atts );
 
 $height = wpb_format_with_css_unit( $height );
 if ( empty( $height ) ) {
-	$height = wpb_format_with_css_unit( 0 );
+	$height = wpb_format_with_css_unit( '0' );
 }
 
 $inline_css = ( (float) $height >= 0.0 ) ? ' style="height: ' . esc_attr( $height ) . '"' : '';

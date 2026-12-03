@@ -59,7 +59,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_text_block' ) ) {
 					'holder'     => 'div',
 					'heading'    => esc_html__( 'Text', 'woodmart' ),
 					'param_name' => 'content',
-					'std'        => 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus, luctus nec ullamcorper mattis, pulvinar dapibus leo.',
+					'settings'   => array( 'default' => 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus, luctus nec ullamcorper mattis, pulvinar dapibus leo.' ),
 				),
 				array(
 					'type'             => 'woodmart_button_set',
@@ -447,7 +447,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_text_block' ) ) {
 						esc_html__( 'Classic', 'woodmart' ) => 'classic',
 						esc_html__( 'Gradient', 'woodmart' ) => 'gradient',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'group'            => esc_html__( 'Highlight', 'woodmart' ),
 					'edit_field_class' => 'vc_col-sm-12 vc_column',
 				),
@@ -496,7 +496,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_text_block' ) ) {
 						esc_html__( 'Classic', 'woodmart' ) => 'classic',
 						esc_html__( 'Gradient', 'woodmart' ) => 'gradient',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'edit_field_class' => 'vc_col-sm-12 vc_column',
 				),
 				array(
@@ -860,3 +860,29 @@ if ( ! function_exists( 'woodmart_get_vc_map_text_block' ) ) {
 		);
 	}
 }
+
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound, PEAR.NamingConventions.ValidClassName.Invalid, Universal.Files.SeparateFunctionsFromOO.Mixed, Generic.Files.OneObjectStructurePerFile.MultipleFound
+
+if ( class_exists( 'WPBakeryShortCode' ) ) {
+	/**
+	 * Shortcode name must be in format: WPBakeryShortCode_[your_base_name_from_mapping]
+	 */
+	class WPBakeryShortCode_woodmart_text_block extends WPBakeryShortCode {
+		/**
+		 * Show only the text content in the backend editor, like the default WPBakery text block.
+		 * The element icon is visible only in the compact view.
+		 *
+		 * @param string $title Element title.
+		 * @return string
+		 */
+		protected function outputTitle( $title ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+			if ( ! method_exists( $this, 'output_compact_view_icon' ) ) {
+				return parent::outputTitle( $title );
+			}
+
+			return $this->output_compact_view_icon( $title );
+		}
+	}
+}
+
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound, PEAR.NamingConventions.ValidClassName.Invalid, Universal.Files.SeparateFunctionsFromOO.Mixed, Generic.Files.OneObjectStructurePerFile.MultipleFound

@@ -50,8 +50,7 @@ vc_include_template( 'editors/popups/vc_ui-header.tpl.php', [
 					</div>
 				</div>
 				<?php
-                // @codingStandardsIgnoreLine
-                print $box->getPresets();
+				print $box->getPresets(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				?>
 			</div>
 		</div>

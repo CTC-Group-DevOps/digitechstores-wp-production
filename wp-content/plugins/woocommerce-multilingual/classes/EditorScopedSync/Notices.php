@@ -2,6 +2,8 @@
 
 namespace WCML\EditorScopedSync;
 
+use WCML\Utilities\RequestValue;
+
 class Notices implements \IWPML_Backend_Action {
 
 	const SYNC_SUMMARY_TRANSIENT_PREFIX = 'wcml_editor_scoped_last_save_';
@@ -396,10 +398,10 @@ class Notices implements \IWPML_Backend_Action {
 
 	private function isProductSaveRequest(): bool {
 		$pagenow = isset( $GLOBALS['pagenow'] ) ? $GLOBALS['pagenow'] : '';
-		$action  = isset( $_REQUEST['action'] ) ? (string) $_REQUEST['action'] : '';
+		$action  = sanitize_text_field( wp_unslash( $_REQUEST['action'] ?? '' ) );
 
-		$isSavingPostFromEditor       = 'post.php' === $pagenow && 'editpost' === $action;
-		$isSavingVariationsFromEditor = 'woocommerce_save_variations' === $action;
+		$isSavingPostFromEditor       = 'post.php' === $pagenow && RequestValue::isOneOf( $action, [ 'editpost' ] );
+		$isSavingVariationsFromEditor = RequestValue::isOneOf( $action, [ 'woocommerce_save_variations' ] );
 
 		return $isSavingPostFromEditor || $isSavingVariationsFromEditor;
 	}

@@ -2,12 +2,22 @@
 
 use WCML\Multicurrency\CurrencySwitcher\CurrencySwitcherComponent;
 use WCML\Multicurrency\CurrencySwitcher\CurrencySwitcherTemplateInterface;
+use WCML\Multicurrency\CurrencySwitcher\UploadsFolder;
 use WCML\Utilities\AdminPages;
+use WCML\Utilities\Resources;
 use function WPML\Container\make;
 
 class WCML_Currency_Switcher_Templates {
 	const CONFIG_FILE = 'config.json';
 	const OPTION_NAME = 'wcml_currency_switcher_template_objects';
+
+	const TEMPLATE_FILENAME_LEGACY_TWIG = 'template.twig';
+
+	const FALLBACK_SLUG = 'wcml-dropdown';
+
+	const UPLOADS_PREFIXES_OPTION = 'wcml_cs_uploads_style_prefixes';
+
+	private $uploads_prefixes;
 
 	private $woocommerce_wpml;
 
@@ -130,36 +140,15 @@ class WCML_Currency_Switcher_Templates {
 		}
 
 		if ( [] === $this->templates ) {
-			$templates    = [];
-			$dirs_to_scan = [];
+			$templates = [];
 
-			$sub_dir = $this->ds . 'templates' . $this->ds . 'currency-switchers';
-
-			$wcml_core_path   = WCML_PLUGIN_PATH . $sub_dir;
-			$theme_path       = get_template_directory() . $this->ds . 'wpml' . $sub_dir;
-			$child_theme_path = get_stylesheet_directory() . $this->ds . 'wpml' . $sub_dir;
-			$uploads_path     = $this->get_uploads_path() . $this->ds . 'wpml' . $sub_dir;
-
-			array_unshift( $dirs_to_scan, $wcml_core_path, $theme_path, $child_theme_path, $uploads_path );
-
-			$dirs_to_scan = apply_filters( 'wcml_cs_directories_to_scan', $dirs_to_scan );
-
-			$templates_paths = $this->scan_template_paths( $dirs_to_scan );
+			$templates_paths = $this->scan_template_paths( $this->get_dirs_to_scan() );
 
 			foreach ( $templates_paths as $template_path ) {
 				$template_path = $this->wpml_file->fix_dir_separator( $template_path );
 
-				if ( apply_filters( 'wcml_force_currency_switcher_twig_template', false ) ) {
-					if ( file_exists( $template_path . $this->ds . WCML_Currency_Switcher_Template::TEMPLATE_FILENAME_LEGACY_TWIG ) ) {
-						$templates = $this->createCurrencySwitcher( $template_path, $templates, WCML_Currency_Switcher_Template::class );
-					}
-					continue;
-				}
-
-				if ( file_exists( $template_path . $this->ds . CurrencySwitcherComponent::TEMPLATE_FILENAME ) ) {
+				if ( ! $this->is_php_in_uploads( $template_path ) && $this->has_php_template( $template_path ) ) {
 					$templates = $this->createCurrencySwitcher( $template_path, $templates, CurrencySwitcherComponent::class );
-				} elseif ( file_exists( $template_path . $this->ds . WCML_Currency_Switcher_Template::TEMPLATE_FILENAME_LEGACY_TWIG ) ) {
-					$templates = $this->createCurrencySwitcher( $template_path, $templates, WCML_Currency_Switcher_Template::class );
 				}
 			}
 
@@ -167,6 +156,19 @@ class WCML_Currency_Switcher_Templates {
 
 			$this->set_templates( $templates );
 		}
+	}
+
+	private function get_dirs_to_scan() {
+		$sub_dir = $this->ds . 'templates' . $this->ds . 'currency-switchers';
+
+		$dirs_to_scan = [
+			WCML_PLUGIN_PATH . $sub_dir,
+			get_template_directory() . $this->ds . 'wpml' . $sub_dir,
+			get_stylesheet_directory() . $this->ds . 'wpml' . $sub_dir,
+			$this->get_uploads_path() . $this->ds . 'wpml' . $sub_dir,
+		];
+
+		return (array) apply_filters( 'wcml_cs_directories_to_scan', $dirs_to_scan );
 	}
 
 	private function get_templates_from_transient() {
@@ -181,15 +183,201 @@ class WCML_Currency_Switcher_Templates {
 	private function are_template_paths_valid( $templates ) {
 		$paths_are_valid = true;
 		foreach ( $templates as $template ) {
-			if (
-				$template instanceof WCML_Currency_Switcher_Template &&
-				! $template->is_path_valid()
-			) {
+			if ( ! $template instanceof CurrencySwitcherComponent ) {
+				$paths_are_valid = false;
+				break;
+			}
+
+			if ( $this->is_php_in_uploads( $this->get_template_dir( $template ) ) ) {
 				$paths_are_valid = false;
 				break;
 			}
 		}
 		return $paths_are_valid;
+	}
+
+	private function is_in_uploads( $path ) {
+		return UploadsFolder::contains( $path, (string) $this->get_uploads_path() );
+	}
+
+	private function is_php_in_uploads( $template_path ) {
+		return $this->is_in_uploads( $template_path . $this->ds . CurrencySwitcherComponent::TEMPLATE_FILENAME );
+	}
+
+	private function get_template_dir( $template ) {
+		$path = $template->get_template_data()['path'] ?? '';
+
+		return (string) ( is_array( $path ) ? reset( $path ) : $path );
+	}
+
+	public function resolve_template( $slug ) {
+		$slug     = (string) $slug;
+		$template = $this->get_template( $slug );
+
+		if ( $template ) {
+			return [ $slug, $template ];
+		}
+
+		$moved = $this->get_moved_from_uploads( $slug );
+
+		if ( $moved ) {
+			return [ $moved, $this->templates[ $moved ] ];
+		}
+
+		if (
+			self::FALLBACK_SLUG === $slug
+			|| ! array_key_exists( self::FALLBACK_SLUG, $this->templates )
+			|| ! apply_filters( 'wcml_cs_fallback_to_core_template', true, $slug )
+		) {
+			return null;
+		}
+
+		return [ self::FALLBACK_SLUG, $this->templates[ self::FALLBACK_SLUG ] ];
+	}
+
+	private function get_moved_from_uploads( $slug ) {
+		foreach ( $this->get_moved_slug_candidates( $slug ) as $candidate ) {
+			$template = $this->get_template( $candidate );
+
+			if ( $template && empty( $template->get_template_data()['is_core'] ) && ! $this->is_php_in_uploads( $this->get_template_dir( $template ) ) ) {
+				return $candidate;
+			}
+		}
+
+		return null;
+	}
+
+	public function find_moved_from_uploads( $slug ) {
+		$candidates = $this->get_moved_slug_candidates( (string) $slug );
+
+		if ( ! $candidates ) {
+			return null;
+		}
+
+		foreach ( $this->get_template_folders( false ) as $template_slug ) {
+			if ( in_array( $template_slug, $candidates, true ) ) {
+				return $template_slug;
+			}
+		}
+
+		return null;
+	}
+
+	public function is_uploads_slug( $slug ) {
+		return (bool) $this->get_moved_slug_candidates( (string) $slug );
+	}
+
+	private function get_moved_slug_candidates( $slug ) {
+		foreach ( $this->get_uploads_prefixes() as $prefix ) {
+			if ( 0 === strpos( $slug, $prefix . '-' ) ) {
+				$name = substr( $slug, strlen( $prefix ) + 1 );
+
+				return [ sanitize_title_with_dashes( wp_get_theme() . ' - ' . $name ), $name ];
+			}
+		}
+
+		return [];
+	}
+
+	private function get_uploads_prefixes() {
+		if ( null === $this->uploads_prefixes ) {
+			$stored = get_option( self::UPLOADS_PREFIXES_OPTION );
+
+			if ( ! is_array( $stored ) || ( $stored['version'] ?? '' ) !== WCML_VERSION || ! is_array( $stored['prefixes'] ?? null ) ) {
+				$stored = [
+					'version'  => WCML_VERSION,
+					'prefixes' => $this->read_uploads_translations(),
+				];
+				update_option( self::UPLOADS_PREFIXES_OPTION, $stored, false );
+			}
+
+			$prefixes = array_merge(
+				/* translators: Name of the WordPress uploads folder, shown in front of a currency-switcher template's name to say where the template file lives. */
+				[ 'uploads', sanitize_title_with_dashes( __( 'Uploads', 'woocommerce-multilingual' ) ) ],
+				$stored['prefixes']
+			);
+
+			$this->uploads_prefixes = array_values( array_unique( array_filter( array_map( 'strval', $prefixes ) ) ) );
+		}
+
+		return $this->uploads_prefixes;
+	}
+
+	private function read_uploads_translations() {
+		$prefixes = [];
+
+		foreach ( glob( WCML_PLUGIN_PATH . '/locale/woocommerce-multilingual-*.l10n.php' ) ?: [] as $file ) {
+			$translations = include $file;
+			$translated   = is_array( $translations ) ? ( $translations['messages']['Uploads'] ?? '' ) : '';
+
+			if ( is_string( $translated ) && '' !== $translated ) {
+				$prefixes[] = sanitize_title_with_dashes( $translated );
+			}
+		}
+
+		return $prefixes;
+	}
+
+	public function refresh_templates() {
+		delete_option( self::OPTION_NAME );
+		$this->templates = [];
+		$this->init_available_templates();
+	}
+
+	public function get_uploads_php_templates() {
+		return $this->get_template_folders( true );
+	}
+
+	public function get_twig_only_templates() {
+		$found = [];
+
+		foreach ( $this->scan_template_paths( $this->get_dirs_to_scan() ) as $template_path ) {
+			$template_path = $this->wpml_file->fix_dir_separator( $template_path );
+
+			if ( $this->is_core_template( $template_path ) || $this->has_php_template( $template_path ) ) {
+				continue;
+			}
+
+			$config = $this->parse_template_config( $template_path );
+			$name   = $this->get_unique_name( $config['name'] ?? null, $template_path );
+
+			$found[ $template_path ] = sanitize_title_with_dashes( $name );
+		}
+
+		return $found;
+	}
+
+	private function get_template_folders( $in_uploads ) {
+		$found = [];
+		$dirs  = $this->get_dirs_to_scan();
+
+		if ( $in_uploads ) {
+			$dirs = array_filter(
+				$dirs,
+				function ( $dir ) {
+					return is_string( $dir ) && $this->is_in_uploads( $dir );
+				}
+			);
+		}
+
+		foreach ( $this->scan_template_paths( $dirs ) as $template_path ) {
+			$template_path = $this->wpml_file->fix_dir_separator( $template_path );
+
+			if ( $this->is_core_template( $template_path ) || $this->is_php_in_uploads( $template_path ) !== $in_uploads ) {
+				continue;
+			}
+
+			if ( $in_uploads && ! file_exists( $template_path . $this->ds . CurrencySwitcherComponent::TEMPLATE_FILENAME ) ) {
+				continue;
+			}
+
+			$config = $this->parse_template_config( $template_path );
+			$name   = $this->get_unique_name( $config['name'] ?? null, $template_path );
+
+			$found[ $template_path ] = sanitize_title_with_dashes( $name );
+		}
+
+		return $found;
 	}
 
 	private function scan_template_paths( $dirs_to_scan ) {
@@ -334,11 +522,11 @@ class WCML_Currency_Switcher_Templates {
 		$this->enqueued_templates[] = $slug;
 
 		foreach ( $template->get_scripts() as $k => $url ) {
-			wp_enqueue_script( $template->get_resource_handler( $k ), $url, [], WCML_VERSION, true );
+			wp_enqueue_script( $template->get_resource_handler( $k ), $url, [], Resources::getAssetVersionFromUrl( $url ), true );
 		}
 
 		foreach ( $template->get_styles() as $k => $url ) {
-			wp_enqueue_style( $template->get_resource_handler( $k ), $url, [], WCML_VERSION );
+			wp_enqueue_style( $template->get_resource_handler( $k ), $url, [], Resources::getAssetVersionFromUrl( $url ) );
 		}
 	}
 
@@ -364,7 +552,7 @@ class WCML_Currency_Switcher_Templates {
 
 	public function get_color_picket_css( $switcher_id, $switcher_data ) {
 		$css           = '';
-		$wrapper_class = '.' . $switcher_id . '.' . $switcher_data['switcher_style'];
+		$wrapper_class = '.' . WCML_Currency_Switcher::get_switcher_id_class( $switcher_id ) . '.' . $switcher_data['switcher_style'];
 
 		if ( $switcher_data['color_scheme']['border_normal'] ) {
 			$css .= "$wrapper_class, $wrapper_class li, $wrapper_class li li{";
@@ -470,7 +658,11 @@ class WCML_Currency_Switcher_Templates {
 	}
 
 	private function is_template_file_exists( string $template_path ): bool {
-		return file_exists( $template_path . $this->ds . CurrencySwitcherComponent::TEMPLATE_FILENAME )
-			|| file_exists( $template_path . $this->ds . WCML_Currency_Switcher_Template::TEMPLATE_FILENAME_LEGACY_TWIG );
+		return $this->has_php_template( $template_path )
+			|| file_exists( $template_path . $this->ds . self::TEMPLATE_FILENAME_LEGACY_TWIG );
+	}
+
+	private function has_php_template( string $template_path ): bool {
+		return file_exists( $template_path . $this->ds . CurrencySwitcherComponent::TEMPLATE_FILENAME );
 	}
 }

@@ -2,9 +2,11 @@
 
 use WCML\StandAlone\NullSitePress;
 use WCML\Utilities\DB;
+use WCML\Utilities\SerializedMeta;
 use WPML\Core\ISitePress;
 use WPML\FP\Obj;
 use WPML\FP\Str;
+use WCML\Utilities\Resources;
 
 class WCML_Downloadable_Products {
 
@@ -85,11 +87,10 @@ class WCML_Downloadable_Products {
 		}
 
 		$wcml_plugin_url = $this->sitepress->get_wp_api()->constant( 'WCML_PLUGIN_URL' );
-		$wcml_version    = $this->sitepress->get_wp_api()->constant( 'WCML_VERSION' );
 		$wcml_js_min     = $this->sitepress->get_wp_api()->constant( 'WCML_JS_MIN' );
 
-		wp_register_style( 'wpml-wcml-files', $wcml_plugin_url . '/res/css/wcml-files.css', null, $wcml_version );
-		wp_register_script( 'wcml-scripts-files', $wcml_plugin_url . '/res/js/files' . $wcml_js_min . '.js', [ 'jquery' ], $wcml_version, true );
+		wp_register_style( 'wpml-wcml-files', $wcml_plugin_url . '/res/css/wcml-files.css', null, Resources::getAssetVersion( '/res/css/wcml-files.css' ) );
+		wp_register_script( 'wcml-scripts-files', $wcml_plugin_url . '/res/js/files' . $wcml_js_min . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/files' . $wcml_js_min . '.js' ), true );
 
 		wp_enqueue_style( 'wpml-wcml-files' );
 		wp_enqueue_script( 'wcml-scripts-files' );
@@ -122,9 +123,9 @@ class WCML_Downloadable_Products {
 	}
 
 	private function duplicateDownloadableFilesToTranslatedProduct( $original_id, $trnsl_id ) {
-		$orig_file_path = maybe_unserialize( get_post_meta( $original_id, self::DOWNLOADABLE_FILES_META, true ) );
+		$orig_file_path = SerializedMeta::decodeWithoutObjects( get_post_meta( $original_id, self::DOWNLOADABLE_FILES_META, true ) );
 
-		update_post_meta( $trnsl_id, self::DOWNLOADABLE_FILES_META, $orig_file_path );
+		update_post_meta( $trnsl_id, self::DOWNLOADABLE_FILES_META, $orig_file_path ?? [] );
 	}
 
 	public function saveProductMode( $postId, $post ) {
@@ -323,8 +324,8 @@ class WCML_Downloadable_Products {
 
 		$files = [];
 		foreach ( $downloadableDataFiltered as $variationId => $variationData ) {
-			$variationFiles = maybe_unserialize( Obj::prop( self::DOWNLOADABLE_FILES_META, $variationData ) );
-			if ( ! $variationFiles ) {
+			$variationFiles = SerializedMeta::decodeWithoutObjects( Obj::prop( self::DOWNLOADABLE_FILES_META, $variationData ) );
+			if ( ! $variationFiles || ! is_array( $variationFiles ) ) {
 				continue;
 			}
 			$files[ $variationId ] = [];
@@ -344,9 +345,9 @@ class WCML_Downloadable_Products {
 	}
 
 	public function get_files_data( $product_id ) {
-		$files      = maybe_unserialize( get_post_meta( $product_id, self::DOWNLOADABLE_FILES_META, true ) );
+		$files      = SerializedMeta::decodeWithoutObjects( get_post_meta( $product_id, self::DOWNLOADABLE_FILES_META, true ) );
 		$files_data = [];
-		if ( $files ) {
+		if ( $files && is_array( $files ) ) {
 			foreach ( $files as $file ) {
 				$files_info          = [];
 				$files_info['value'] = $file['file'];

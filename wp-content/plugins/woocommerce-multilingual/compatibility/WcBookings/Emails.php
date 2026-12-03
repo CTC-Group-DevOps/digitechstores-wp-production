@@ -2,6 +2,7 @@
 
 namespace WCML\Compatibility\WcBookings;
 
+use WCML\Email\Registry;
 use WPML\FP\Fns;
 use WPML\FP\Maybe;
 use WPML\FP\Obj;
@@ -21,8 +22,6 @@ class Emails implements \IWPML_Action {
 
 	private $woocommerce;
 
-	private $classes;
-
 	private $initialStates = [];
 
 	public function __construct( \SitePress $sitepress, \woocommerce_wpml $woocommerce_wpml, \WooCommerce $woocommerce ) {
@@ -32,11 +31,7 @@ class Emails implements \IWPML_Action {
 	}
 
 	public function add_hooks() {
-		$this->init();
-
-		add_filter( 'wcml_emails_options_to_translate', [ $this, 'optionsToTranslate' ] );
-		add_filter( 'wcml_emails_text_keys_to_translate', [ $this, 'keysToTranslate' ] );
-		add_filter( 'woocommerce_email_get_option', [ $this, 'translateHeadingAndSubject' ], 20, 4 );
+		add_filter( 'wcml_emails_to_translate', [ $this, 'registerEmails' ] );
 
 		wpml_collect( [
 			'woocommerce_admin_new_booking_notification'              => [ \WC_Email_New_Booking::class ],
@@ -65,50 +60,19 @@ class Emails implements \IWPML_Action {
 		} );
 	}
 
-	public function init() {
-		$this->classes = wpml_collect( [
-			\WC_Email_New_Booking::class             => true,
-			\WC_Email_Booking_Confirmed::class       => false,
-			\WC_Email_Booking_Reminder::class        => false,
-			\WC_Email_Booking_Cancelled::class       => false,
-			\WC_Email_Admin_Booking_Cancelled::class => true,
-		] );
-	}
-
-	public function optionsToTranslate( $options ) {
-		$options[] = 'woocommerce_new_booking_settings';
-		$options[] = 'woocommerce_booking_reminder_settings';
-		$options[] = 'woocommerce_booking_confirmed_settings';
-		$options[] = 'woocommerce_booking_cancelled_settings';
-		$options[] = 'woocommerce_admin_booking_cancelled_settings';
-
-		return $options;
-	}
-
-	public function keysToTranslate( $keys ) {
-		$keys[] = 'subject_confirmation';
-		$keys[] = 'heading_confirmation';
-
-		return $keys;
-	}
-
-	public function translateHeadingAndSubject( $value, $object, $oldValue, $key ) {
-		$class = get_class( $object );
-		$keys  = [
-			'subject',
-			'subject_confirmation',
-			'heading',
-			'heading_confirmation',
-		];
-
-		$translatedValue = false;
-
-		if ( in_array( $key, $keys, true ) && $this->classes->has( $class ) ) {
-			$isAdmin         = $this->classes->get( $class );
-			$translatedValue = $this->woocommerce_wpml->emails->get_email_translated_string( $key, $object, $isAdmin, $value, self::DOMAIN );
-		}
-
-		return $translatedValue ?: $value;
+	public function registerEmails( $emails ) {
+		return Registry::add(
+			$emails,
+			[
+				\WC_Email_New_Booking::class,
+				\WC_Email_Booking_Pending_Confirmation::class,
+				\WC_Email_Booking_Confirmed::class,
+				\WC_Email_Booking_Reminder::class,
+				\WC_Email_Booking_Cancelled::class,
+				\WC_Email_Admin_Booking_Cancelled::class,
+			],
+			self::DOMAIN
+		);
 	}
 
 	private function closeEmailLanguageScope() {
@@ -125,25 +89,27 @@ class Emails implements \IWPML_Action {
 	}
 
 	public function sendWithoutDuplicates( $bookingId, $class ) {
-		if ( $this->classes->get( $class ) ) {
-			Maybe::fromNullable( $this->getAdminUserLanguage( $class ) )
-				->map( [ $this->woocommerce_wpml->emails, 'change_email_language' ] );
-		} else {
-			$this->woocommerce_wpml->emails->refresh_email_lang( $bookingId );
+		$emailObject = $this->getEmailObject( $class );
+		if ( ! $emailObject ) {
+			return;
 		}
 
-		$emailObject = $this->getEmailObject( $class );
-		if ( $emailObject ) {
-			if ( ! array_key_exists( $class, $this->initialStates ) ) {
-				$this->initialStates[ $class ] = $emailObject->enabled;
-			} else {
-				$emailObject->enabled = $this->initialStates[ $class ];
-			}
-			if ( method_exists( $emailObject, 'trigger' ) ) {
-				$emailObject->trigger( $bookingId );
-			}
-			$emailObject->enabled = 'no';
+		if ( $emailObject->is_customer_email() ) {
+			$this->woocommerce_wpml->emails->refresh_email_lang( $bookingId );
+		} else {
+			Maybe::fromNullable( $this->getAdminUserLanguage( $class ) )
+				->map( [ $this->woocommerce_wpml->emails, 'change_email_language' ] );
 		}
+
+		if ( ! array_key_exists( $class, $this->initialStates ) ) {
+			$this->initialStates[ $class ] = $emailObject->enabled;
+		} else {
+			$emailObject->enabled = $this->initialStates[ $class ];
+		}
+		if ( method_exists( $emailObject, 'trigger' ) ) {
+			$emailObject->trigger( $bookingId );
+		}
+		$emailObject->enabled = 'no';
 	}
 
 	private function getAdminUserLanguage( $class ) {

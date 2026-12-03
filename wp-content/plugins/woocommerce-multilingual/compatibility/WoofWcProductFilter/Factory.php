@@ -4,6 +4,7 @@ namespace WCML\Compatibility\WoofWcProductFilter;
 
 use WCML\Compatibility\ComponentFactory;
 use WCML\StandAlone\IStandAloneAction;
+use function WCML\functions\isStandAlone;
 
 class Factory extends ComponentFactory implements IStandAloneAction {
 
@@ -12,6 +13,10 @@ class Factory extends ComponentFactory implements IStandAloneAction {
 
 		if ( wcml_is_multi_currency_on() ) {
 			$hooks[] = new MulticurrencyHooks();
+		}
+
+		if ( ! isStandAlone() ) {
+			$hooks[] = new LanguageSwitcherHooks();
 		}
 
 		return $hooks;

@@ -30,7 +30,7 @@ class WCML_Switch_Lang_Request implements \IWPML_Frontend_Action, \IWPML_Backend
 
 		if ( ! $this->wp_api->constant( 'DOING_AJAX' ) ) {
 
-			$lang_from = $this->get_cookie_lang();
+			$lang_from = $this->get_previous_lang();
 			$lang_to   = $this->get_requested_lang();
 
 			if ( $lang_from && $lang_from !== $lang_to ) {
@@ -38,6 +38,12 @@ class WCML_Switch_Lang_Request implements \IWPML_Frontend_Action, \IWPML_Backend
 			}
 		}
 
+	}
+
+	public function get_previous_lang() {
+		$lang_from = WCML_xDomain_Data::get_lang_from( apply_filters( 'wpml_get_cross_domain_language_data', [] ) );
+
+		return $lang_from ?: $this->get_cookie_lang();
 	}
 
 	public function get_cookie_lang() {

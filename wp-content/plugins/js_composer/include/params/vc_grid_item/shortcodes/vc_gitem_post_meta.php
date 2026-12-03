@@ -38,10 +38,13 @@ $list['vc_gitem_post_meta'] = [
 			'heading' => esc_html__( 'Alignment', 'js_composer' ),
 			'param_name' => 'align',
 			'value'       => vc_config()->get_text_align_param_value(),
-			'std' => 'left',
+			'settings' => [
+				'default' => 'left',
+			],
 			'description' => esc_html__( 'Select alignment.', 'js_composer' ),
 		],
 		vc_config()->get_extra_class_params(),
 	],
 	'post_type' => Vc_Grid_Item_Editor::postType(),
 ];
+$list['vc_gitem_post_meta']['params'] = vc_config()->attach_deprecated_default( $list['vc_gitem_post_meta']['params'] );

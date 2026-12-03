@@ -6,18 +6,10 @@
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
  *
- * @deprecated
+ * @deprecated 4.6
  *
- * Shortcode attributes
- * @var array $atts
- * @var string $title
- * @var string $el_class
- * @var string $collapsible
- * @var string $disable_keyboard
- * @var string $active_tab
- * @var string $content - shortcode content
- *  Shortcode class
  * @var WPBakeryShortCode_Vc_Accordion $this
+ * @var array $atts
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -27,6 +19,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 $title = $el_class = $collapsible = $disable_keyboard = $active_tab = '';
 $atts = vc_map_get_attributes( $this->getShortcode(), $atts );
 extract( $atts );
+/**
+ * Shortcode attributes.
+ *
+ * @var string $title
+ * @var string $el_class
+ * @var string $collapsible
+ * @var string $disable_keyboard
+ * @var string $active_tab
+ * @var string $content - shortcode content
+ */
 
 wp_enqueue_script( 'jquery-ui-accordion' );
 $el_class = $this->getExtraClass( $el_class );

@@ -22,8 +22,8 @@ if ( ! function_exists( 'vc_checkbox_param_defaults' ) ) :
 	function vc_checkbox_param_defaults( $value, $param ) {
 		if ( 'checkbox' === $param['type'] ) {
 			$value = '';
-			if ( isset( $param['std'] ) ) {
-				$value = $param['std'];
+			if ( isset( $param['settings']['default'] ) ) {
+				$value = $param['settings']['default'];
 			}
 		}
 

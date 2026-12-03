@@ -43,7 +43,9 @@ class Loop_Item extends Layout_Type {
 	public function init() {
 		parent::init();
 
-		add_action( 'init', array( $this, 'register_meta_fields' ), 100 );
+		add_action( 'admin_init', array( $this, 'register_meta_fields' ) );
+		add_action( 'rest_api_init', array( $this, 'register_meta_fields' ) );
+		add_action( 'init', array( $this, 'register_frontend_meta_defaults' ), 100 );
 		add_action( 'rest_pre_insert_woodmart_layout', array( $this, 'handle_rest_post_save' ), 10, 3 );
 		add_filter( 'woodmart_post_blocks_css', array( $this, 'render_css' ), 10, 3 );
 
@@ -220,6 +222,64 @@ class Loop_Item extends Layout_Type {
 				$settings
 			);
 		}
+	}
+
+	/**
+	 * Register default values for front-end requests.
+	 *
+	 * On the front end we deliberately skip register_post_meta() so these keys
+	 * never enter the global $wp_meta_keys registry. That keeps core's
+	 * filter_default_metadata() — which scans every registered post meta key on
+	 * each missing-meta read, regardless of post type — from running across the
+	 * whole site. The registered `default` is the only thing the front-end
+	 * render relies on, so we reproduce it here with a single O(1) filter keyed
+	 * by meta key and guarded by post type (matching core's subtype behaviour).
+	 *
+	 * @return void
+	 */
+	public function register_frontend_meta_defaults() {
+		if ( is_admin() || wp_doing_cron() ) {
+			return;
+		}
+
+		$attributes = $this->get_attributes();
+
+		if ( ! $attributes ) {
+			return;
+		}
+
+		$defaults = array();
+
+		foreach ( $attributes as $key => $value ) {
+			if ( in_array( $key, array( 'blockId', 'blockVersion' ), true ) ) {
+				continue;
+			}
+
+			if ( isset( $value['default'] ) ) {
+				$defaults[ $key ] = $value['default'];
+			}
+		}
+
+		if ( ! $defaults ) {
+			return;
+		}
+
+		add_filter(
+			'default_post_metadata',
+			function ( $value, $object_id, $meta_key, $single ) use ( $defaults ) {
+				if ( ! array_key_exists( $meta_key, $defaults ) ) {
+					return $value;
+				}
+
+				if ( 'woodmart_layout' !== get_post_type( $object_id ) ) {
+					return $value;
+				}
+
+				return $single ? $defaults[ $meta_key ] : array( $defaults[ $meta_key ] );
+			},
+			10,
+			4
+		);
 	}
 
 	/**

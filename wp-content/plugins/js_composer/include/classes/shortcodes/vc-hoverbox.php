@@ -13,6 +13,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Class WPBakeryShortCode_Vc_Hoverbox
  */
 class WPBakeryShortCode_Vc_Hoverbox extends WPBakeryShortCode {
+	/**
+	 * Get CSS file names for vc_hoverbox shortcode.
+	 *
+	 * @since 9.1
+	 * @return string[] CSS file names.
+	 */
+	public function get_shortcode_css_files() {
+		return [ $this->shortcode, 'wpb_button' ];
+	}
 
 	/**
 	 * Get element heading.
@@ -66,9 +75,14 @@ class WPBakeryShortCode_Vc_Hoverbox extends WPBakeryShortCode {
 	 * @throws \Exception
 	 */
 	public function renderButton( $atts ) {
-		$button_atts = vc_map_integrate_parse_atts( $this->shortcode, 'vc_btn', $atts, 'hover_btn_' );
-		$button = wpbakery()->getShortCode( 'vc_btn' );
+		$button_atts = vc_map_integrate_parse_atts( $this->shortcode, 'wpb_btn', $atts, 'hover_btn_' );
+		if ( $button_atts ) {
+			$button = wpbakery()->getShortCode( 'wpb_btn' );
+			if ( is_object( $button ) ) {
+				return $button->render( array_filter( $button_atts ) );
+			}
+		}
 
-		return $button->render( array_filter( $button_atts ) );
+		return '';
 	}
 }

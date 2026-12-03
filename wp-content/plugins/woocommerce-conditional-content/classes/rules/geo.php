@@ -1,6 +1,6 @@
 <?php
 
-class WC_Conditional_Content_Rule_Geo_Country_Code extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Geo_Country_Code extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'geo_country_code' );
@@ -24,23 +24,32 @@ class WC_Conditional_Content_Rule_Geo_Country_Code extends WC_Conditional_Conten
 		return 'Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result = false;
-		if ( isset( $rule_data['condition'] ) && isset( $rule_data['operator'] ) ) {
+	/**
+	 * The visitor's country: geolocated from the request, with the store's
+	 * base country as the fallback the collector already applies.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'geo.country' => array() );
+	}
 
-			$location = WC_Geolocation::geolocate_ip();
-
-			// Base fallback
-			if ( empty( $location['country'] ) ) {
-				$location = wc_format_country_state_string( apply_filters( 'woocommerce_customer_default_location', get_option( 'woocommerce_default_country' ) ) );
-			}
-
-			if ( ! empty( $location['country'] ) ) {
-				$is_match = $location['country'] === $rule_data['condition'];
-				$result   = $rule_data['operator'] === '==' ? $is_match : ! $is_match;
-			}
+	/**
+	 * Whether the visitor's country is (or is not) the selected one. A
+	 * country that resolved to nothing decides false either way, as before.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries geo.country, a two-letter code or null.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $rule_data['condition'], $rule_data['operator'] ) || empty( $facts['geo.country'] ) ) {
+			return false;
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		$is_match = $facts['geo.country'] === $rule_data['condition'];
+
+		return WCCC_Compare::truth( (bool) $is_match, $rule_data['operator'] ?? '' );
 	}
 }

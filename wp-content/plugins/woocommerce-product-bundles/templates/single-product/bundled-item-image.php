@@ -8,7 +8,7 @@
  * We try to do this as little as possible, but it does happen.
  * When this occurs the version of the template file will be bumped and the readme will list any important changes.
  *
- * @version 6.21.0
+ * @version 8.5.17
  * @package WooCommerce Product Bundles
  */
 
@@ -44,7 +44,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$html = '<figure class="bundled_product_image woocommerce-product-gallery__image">';
 		/* translators: %1$s: Image link, %2$s: Image title, %3$s: Image rel, %4$s: Aria label, %5$s: Image */
 		$html .= sprintf(
-			'<a href="%1$s" class="image zoom" data-rel="%2$s" role="button" aria-haspopup="dialog" aria-label="%3$s" aria-controls="photoswipe-fullscreen-dialog">%4$s</a>',
+			'<a href="%1$s" class="image zoom" data-rel="%2$s" aria-label="%3$s">%4$s</a>',
 			$image_link,
 			$image_rel,
 			$aria_label,

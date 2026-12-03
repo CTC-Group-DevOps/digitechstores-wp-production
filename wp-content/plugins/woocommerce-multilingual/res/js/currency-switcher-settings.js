@@ -77,6 +77,12 @@ jQuery( function($){
             // The preview renders the switcher itself, whose currency items are buttons too.
             dialog.find(':submit,:button').not('.wcml-currency-preview :button').prop('disabled', true);
 
+            // A refused save keeps the dialog open, so nothing looks saved that was not.
+            var saveFailed = function() {
+                dialog.find(':submit,:button').not('.wcml-currency-preview :button').prop('disabled', false);
+                ajaxLoader.remove();
+            };
+
             var template = dialog.find('input[name="wcml_curr_template"]').val();
             if(!template){
                 template = dialog.find('#currency_switcher_default').val();
@@ -101,7 +107,12 @@ jQuery( function($){
                     template: template,
                     color_scheme: color_scheme
                 },
-                success: function(e) {
+                success: function(resp) {
+                    if( ! resp || ! resp.success ){
+                        saveFailed();
+                        return;
+                    }
+
                     dialog.find('.ui-dialog-titlebar-close').trigger('click');
 
                     if( typeof widget_id == 'undefined' ){
@@ -114,8 +125,10 @@ jQuery( function($){
                         }
                     });
 
-                    if( $('#wcml_currency_switcher_options_form_new_widget #wcml-cs-widget option').length == 0 ){
+                    // Only real widget areas carry a value; the "choose" placeholder does not.
+                    if( $('#wcml_currency_switcher_options_form_new_widget #wcml-cs-widget option[value]').length == 0 ){
                         $('.wcml_add_cs_sidebar').fadeOut();
+                        $('.wcml-cs-sidebars-full').fadeIn();
                     }
 
                     if( $('#currency-switcher-widget .wcml-cs-list').find('thead tr').is(':hidden') ){
@@ -146,7 +159,8 @@ jQuery( function($){
                     ajaxLoader.remove();
 
                     WCML_Currency_Switcher_Settings.currency_switcher_preview( dialog, true );
-                }
+                },
+                error: saveFailed
             });
 
             return false;
@@ -159,7 +173,12 @@ jQuery( function($){
             var switcher_id = $(this).data( 'switcher' );
             var switcher_row = $(this).closest('tr');
             var ajaxLoader = $('<span class="spinner" style="visibility: visible;">');
-            $(this).parent().html( ajaxLoader );
+            var actionCell = $(this).parent();
+            var actionCellHtml = actionCell.html();
+            var deleteFailed = function() {
+                actionCell.html( actionCellHtml );
+            };
+            actionCell.html( ajaxLoader );
 
             $.ajax({
                 type: 'POST',
@@ -170,7 +189,12 @@ jQuery( function($){
                     wcml_nonce: $('#wcml_delete_currency_switcher_nonce').val(),
                     switcher_id: switcher_id
                 },
-                success: function(e){
+                success: function(resp){
+                    if( ! resp || ! resp.success ){
+                        deleteFailed();
+                        return;
+                    }
+
                     var sidebar_name = switcher_row.find('.wcml-cs-widget-name').html();
                     $('#wcml_currency_switcher_options_form_new_widget #wcml-cs-widget').append( '<option value="'+switcher_id+'">'+sidebar_name+'</option>');
 
@@ -179,10 +203,12 @@ jQuery( function($){
                     if( $('#currency-switcher-widget .wcml-cs-list').find('tbody tr').length == 1 ){
                         $('#currency-switcher-widget .wcml-cs-list').find('thead tr').fadeOut();
                     }
+                    $('.wcml-cs-sidebars-full').hide();
                     if( $('.wcml_add_cs_sidebar').is(':hidden') ){
                         $('.wcml_add_cs_sidebar').fadeIn();
                     }
-                }
+                },
+                error: deleteFailed
             });
         },
 

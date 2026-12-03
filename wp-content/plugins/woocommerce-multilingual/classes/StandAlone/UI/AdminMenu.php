@@ -44,20 +44,20 @@ class AdminMenu extends \WCML_Menu_Wrap_Base {
 					'url'    => \WCML\Utilities\AdminUrl::getMultiCurrencyTab(),
 				],
 			],
-			'content'       => $this->get_current_menu_content( $current_tab ),
+			'show_content'  => $this->get_current_menu_content( $current_tab ),
 		];
 
 		return $model;
 	}
 
 	protected function get_current_menu_content( $current_tab ) {
-		$content = '';
 		switch ( $current_tab ) {
 			case AdminUrl::TAB_MULTILINGUAL_STANDALONE:
 				$inP       = Str::wrap( '<p>', '</p>' );
 				$inWrapper = Str::wrap( '<div class="wcml-banner">', '</div>' );
 
-				$wrapLink = function( $text, $url, $isExternal = true ) {
+				$content   = '';
+				$wrapLink  = function( $text, $url, $isExternal = true ) {
 					$attrs = $isExternal ? ' target="_blank" class="wpml-external-link" ' : '';
 					return sprintf( $text, '<a href="' . $url . '"' . $attrs . '">', '</a>' );
 				};
@@ -82,20 +82,19 @@ class AdminMenu extends \WCML_Menu_Wrap_Base {
 				);
 
 				$content = $inWrapper( $content );
-				break;
+
+				return function () use ( $content ) {
+					echo wp_kses_post( $content );
+				};
 
 			case AdminUrl::TAB_MULTICURRENCY:
 			default:
 				if ( current_user_can( 'wpml_operate_woocommerce_multilingual' ) ) {
-					$wcml_mc_ui = new WCML_Multi_Currency_UI( $this->woocommerce_wpml, $this->sitepress );
-					$content    = $wcml_mc_ui->get_view();
+					return [ new WCML_Multi_Currency_UI( $this->woocommerce_wpml, $this->sitepress ), 'show' ];
 				}
 
-				break;
+				return function () {};
 		}
-
-		return $content;
-
 	}
 
 }

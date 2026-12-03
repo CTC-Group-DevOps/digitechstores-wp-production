@@ -17,7 +17,7 @@ use Automattic\WooCommerce\Admin\API\Reports\SqlQuery;
 /**
  * WC_PB_REST_Reports_Bundles_Data_Store class.
  *
- * @version 8.5.16
+ * @version 8.5.17
  */
 class WC_PB_Analytics_Stock_Data_Store extends WC_PB_Analytics_Data_Store {
 
@@ -108,6 +108,11 @@ class WC_PB_Analytics_Stock_Data_Store extends WC_PB_Analytics_Data_Store {
 	 */
 	protected function include_extended_info( &$products_data, $query_args ) {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 		$product_names = array();
 		foreach ( $products_data as $key => $product_data ) {
 			$extended_info = new \ArrayObject();
@@ -156,6 +161,11 @@ class WC_PB_Analytics_Stock_Data_Store extends WC_PB_Analytics_Data_Store {
 	 */
 	public function get_data( $query_args ) {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$table_name = self::get_db_table_name();
 		// These defaults are only partially applied when used via REST API, as that has its own defaults.
@@ -272,6 +282,11 @@ class WC_PB_Analytics_Stock_Data_Store extends WC_PB_Analytics_Data_Store {
 	 */
 	protected function add_sql_query_params( $query_args ) {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 		$bundled_items_table = self::get_db_table_name();
 
 		$this->add_time_period_sql_params( $query_args, $bundled_items_table );

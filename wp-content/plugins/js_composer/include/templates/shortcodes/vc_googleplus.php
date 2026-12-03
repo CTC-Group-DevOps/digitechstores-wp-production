@@ -9,17 +9,22 @@
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
  * @see WPBakeryShortCode_Vc_GooglePlus::contentInline()
  *
- * @deprecated
+ * @deprecated 6.0
+ *
+ * @var WPBakeryShortCode_Vc_GooglePlus $this
+ * @var array $atts
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
+$type = $annotation = $widget_width = $css = $el_class = $el_id = $css_animation = '';
+$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
+extract( $atts );
 /**
- * Shortcode attributes
+ * Shortcode attributes.
  *
- * @var array $atts
  * @var string $type
  * @var string $el_class
  * @var string $el_id
@@ -27,19 +32,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $widget_width
  * @var string $css
  * @var string $css_animation
- * Shortcode class
- * @var WPBakeryShortCode_Vc_GooglePlus $this
  */
-$type = $annotation = $widget_width = $css = $el_class = $el_id = $css_animation = '';
-$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
-extract( $atts );
 
 if ( empty( $annotation ) ) {
 	$annotation = 'bubble';
 }
 $params = '';
 $params .= ( '' !== $type ) ? ' size="' . esc_attr( $type ) . '"' : '';
-$params .= ( '' !== $annotation ) ? ' annotation="' . esc_attr( $annotation ) . '"' : '';
+$params .= ' annotation="' . esc_attr( $annotation ) . '"';
 
 if ( empty( $type ) ) {
 	$type = 'standard';

@@ -17,13 +17,11 @@ $post_type = $post->post_type;
 $post_type_object = get_post_type_object( $post_type );
 $post_title = trim( $post->post_title );
 $nonce_action = $nonce_action = 'update-post_' . $editor->post_id;
-$user_ID = isset( $editor->current_user ) && isset( $editor->current_user->ID ) ? (int) $editor->current_user->ID : 0;
+$user_ID = isset( $editor->current_user ) ? (int) $editor->current_user->ID : 0;
 $form_action = 'editpost';
 $menu = [];
 $plugin_page = 'js_composer';
 $title = __( 'Frontend Editor', 'js_composer' );
-// we use it in case to repair editor if iframe url has redirect.
-$editor->setFrontendEditorTransient( $post_ID );
 add_thickbox();
 wp_enqueue_media( [ 'post' => $editor->post_id ] );
 require_once $editor->adminFile( 'admin-header.php' );
@@ -53,7 +51,7 @@ $nav_bar->render();
 // [/vc_navbar frontend]
 if ( vc_modules_manager()->is_module_on( 'vc-post-custom-layout' ) ) {
 	$custom_layout = vc_modules_manager()->get_module( 'vc-post-custom-layout' );
-	if ( $custom_layout->get_custom_layout_name() ) {
+	if ( $custom_layout && $custom_layout->get_custom_layout_name() ) {
 		$template_class = ' vc_post-custom-layout-selected';
 	} else {
 		$template_class = '';
@@ -116,7 +114,7 @@ vc_include_template(
 	window.vcAdminNonce = '<?php echo esc_js( vc_generate_nonce( 'vc-admin-nonce' ) ); ?>';
 	window.wpb_js_google_fonts_save_nonce = '<?php echo esc_js( wp_create_nonce( 'wpb_js_google_fonts_save' ) ); ?>';
 	window.wpb_vc_js_status = '<?php echo esc_js( wp_json_encode( $wpb_vc_status ) ); ?>';
-	window.vc_post_id = <?php echo esc_js( $post_ID ); ?>;
+	window.vc_post_id = <?php echo esc_js( (string) $post_ID ); ?>;
 	window.vc_auto_save = <?php echo wp_json_encode( get_option( 'wpb_js_auto_save' ) ); ?>;
 </<?php echo esc_attr( $custom_tag ); ?>>
 
@@ -127,14 +125,13 @@ vc_include_template(
 	<div style="height: 1px; visibility: hidden; overflow: hidden;">
 		<?php
 		// Disable notice in edit-form-advanced.php.
-		$is_IE = false;
 		wp_editor( '', 'vc-hidden-editor', [
 			'editor_height' => 300,
 			'tinymce' => [
 				'resize' => false,
 				'wp_autoresize_on' => false,
 				'add_unload_trigger' => false,
-				'wp_keep_scroll_position' => ! $is_IE,
+				'wp_keep_scroll_position' => true,
 			],
 		] );
 		// Fix: WP 4.0.

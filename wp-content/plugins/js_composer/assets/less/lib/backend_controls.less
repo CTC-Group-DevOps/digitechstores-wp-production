@@ -1,20 +1,12 @@
 /* Row Controls
 ---------------------------------------------------------- */
+@wpb-controls-spacing: 5px;
+@wpb-control-icon-size: 12px;
+@wpb-control-size: @vc_backend_control_size;
+@wpb-control-border-radius: @vc_border_radius;
+
 .vc_controls {
   .box-sizing(border-box);
-  > div {
-    border-radius: @vc_border_radius;
-    > :first-child {
-      .vc_btn-content {
-        .border-left-radius(@vc_border_radius);
-      }
-    }
-    > :last-child {
-      .vc_btn-content {
-        .border-right-radius(@vc_border_radius);
-      }
-    }
-  }
 }
 
 .vc_column_color, .vc_color-helper {
@@ -34,7 +26,6 @@
   margin-right: 3px;
   background-size: cover;
   border-radius: 8px;
-
 }
 
 .vc_icon {
@@ -45,18 +36,22 @@
 }
 
 .vc_control {
+  box-sizing: border-box;
   cursor: pointer;
-  display: inline-block;
-  border-radius: 2px 2px 0 0;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 0;
   border: 1px solid transparent;
   padding: 0;
   text-decoration: none;
-  color: #888888;
-  font-size: 14px;
+  color: @textGray;
+  font-size: 12px;
 
   &:focus:not(:focus-visible) {
-    color: #888888;
+    color: @textGray;
     box-shadow: none;
+    border-radius: 0;
   }
 
   &.column_add, .vc-controls-add {
@@ -84,70 +79,99 @@
       background-position: -16px -96px;
     }
   }
-  // Row drag handler
-  &.column_move, .vc-controls-move {
-    cursor: move;
-  }
   &:hover {
-    color: #888888;
+    background: @vc_row_control_bg_hover;
+    color: @textGrayDark;
     .vc-composer-icon {
       .opacity(0.7);
     }
+    .vc_control-set-column .vc-composer-icon {
+      .opacity(1);
+    }
+  }
+
+  .vc-c-add-circle {
+    font-size: 14px;
+  }
+
+  .vc-c-trash {
+    font-size: 14px;
   }
 }
 
 .vc_controls-row {
   display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;  line-height: 1px;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  line-height: 1px;
   position: relative;
   z-index: 1;
-  visibility: visible; // TODO: set as default
-  .opacity(1); // TODO: set as default
-  height: auto; // TODO: set as default
+  visibility: visible;
+  .opacity(1);
+  height: auto;
   width: 100%;
+  margin-bottom: @wpb-controls-spacing;
   &:hover {
     z-index: 10;
   }
-  > div {
-    position: relative;
-    display: flex;
-    margin-right: auto;
+
+  > :first-child {
+    border-top-left-radius: @wpb-control-border-radius;
+    border-bottom-left-radius: @wpb-control-border-radius;
   }
+
+  > :last-child,
+  .vc_column-delete,
+  .wpb-inner-row-controls-menu {
+    border-top-right-radius: @wpb-control-border-radius;
+    border-bottom-right-radius: @wpb-control-border-radius;
+  }
+
   .vc_row_edit_clone_delete {
     display: flex;
     flex-direction: row-reverse;
-    margin-left: auto;
   }
   .vc_control {
+    min-width: @wpb-backend-control-compact-width;
+    max-width: @wpb-control-size;
+    height: @wpb-control-size;
     background-color: @vc_row_control_bg;
-    padding: 3px 10px;
-  }
-  .column_add, .vc_control-add-column {
-    margin-left: 1px;
-  }
-  .column_move {
-    padding: 6px 10px 5px;
-    font-size: 13px;
-  }
-  .column_edit, .vc_column-copy, .vc_column-clone, .vc_column-paste {
-    padding: 5px 12px;
-  }
+    flex: 1 1 auto;
 
-  .vc_control.column_add.vc_column-add {
-    .vc-c-add-circle {
-      height: 20px;
+    &:hover {
+      background: @vc_row_control_bg_hover;
+      color: @textGrayDark;
+    }
+
+    // Row drag handler
+    &.column_move,
+    .vc-controls-move {
+      min-width: @wpb-control-size;
+      width: auto !important; // to fit Row/Section name
+      padding: 10px;
+      cursor: move;
+      flex: unset;
+      max-width: unset;
+
+      &.wpb-no-drag {
+        cursor: default;
+
+        .vc_row_title {
+          margin-left: 0;
+          margin-right: 0;
+        }
+      }
     }
   }
 
-  .vc-c-add-circle,
-  .vc-c-trash,
+  &.controls_section {
+    margin-bottom: 0;
+  }
+
   .vc-c-icon-content_copy {
     position: relative;
-    font-size: 14px;
+    font-size: @wpb-control-icon-size;
     display: inline-block;
-    width: 18px;
-    height: 18px;
 
     &::before {
       position: absolute;
@@ -158,88 +182,75 @@
   }
 
   .vc-c-trash {
-    font-size: 12px;
-  }
-
-  .vc-c-icon-content_copy {
     font-size: 14px;
   }
 
-  .vc-c-icon-mode_edit {
-    font-size: 14px;
+  .vc-c-layout {
+    font-size: 10px;
   }
 
-  .vc-c-icon-arrow_drop_down {
-    font-size: 18px;
+  .vc-c-chevron-down {
+    font-size: 8px;
   }
 
-  .vc_row_layouts, .vc_control-row-layout {
-    display: block;
-    height: 16px;
-    overflow: hidden;
-    padding: 3px 0 7px 4px;
-    text-align: left;
-    margin-left: 1px;
-    background: #e6e6e6;
-    border: 1px solid transparent;
-    border-radius: 2px 2px 0 0;
-    .vc_active {
-      display: inline-block;
-    }
-    &:hover,
+  .vc_row_layouts {
+    position: relative;
+
     &.vc_active {
-      width: auto;
-      height: auto;
-      position: absolute;
-      left: 36px;
-      z-index: 1;
-      a {
-        display: inline-block;
-        &:hover,
-        &.vc_active {
-          background-color: #FBEED5;
-        }
+      background: @vc_row_control_bg_hover;
+      color: @textGrayDark;
+
+      .vc_row_layouts-dropdown {
+        display: flex;
       }
     }
   }
-  .vc_control-set-column {
+
+  .vc_row_layouts-dropdown {
     display: none;
+    position: absolute;
+    top: 20%;
+    left: 0;
+    gap: 4px;
+    margin-top: 2px;
+    padding: 4px;
+    width: max-content;
+    max-width: calc(100vw - 40px);
+    border: 1px solid #1F1F1F !important;
+    border-radius: @wpb-control-border-radius;
+    box-shadow: inset 0 0 0 1px #818484 !important;
+    background: #616464;
+    z-index: 1000;
+  }
+
+  .vc_control-set-column {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
     border: none;
-    width: 32px;
-    height: 20px;
+    width: 50px;
+    height: 30px;
+    border-radius: @vc_border_radius;
     background-color: transparent;
     cursor: pointer;
-    font-size: 12px;
-    color: #A0A0A0;
+    font-size: 14px;
+    color: @white;
     position: relative;
+    text-decoration: none;
+    transition: background-color @wpb_transition_duration_slow @wpb_transition_easing;
+
     &:active {
       outline: none;
     }
-    &.vc_active {
-      background-color: transparent;
-    }
 
-    .vc-composer-icon {
-      position: absolute;
-      top: 50%;
-      left: 15px;
-      .translate(-50%, -50%);
+    &.vc_active,
+    &:hover {
+      background-color: #599CEC;
     }
 
     &.custom_columns {
       background-image: none;
-      border-bottom: 1px dotted;
-      font-size: 11px;
-      height: auto;
-      line-height: 12px;
-      margin: 0 3px;
-      padding: 4px 0 0 0;
-      width: auto;
-      color: #0073aa;
-
-      &:hover {
-        color: #00a0d2;
-      }
+      font-size: 12px;
     }
 
     &.l_12_12 {
@@ -313,18 +324,31 @@
     + .select2-container {
       vertical-align: middle;
       width: auto !important;
-      margin-left: 1px;
+      display: block !important;
+
+      .selection {
+        display: inline-flex;
+        width: 100%;
+        height: 100%;
+      }
 
       .select2-selection {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
         background-color: @vc_row_control_bg;
         border: none;
         border-radius: 0;
-        height: auto;
-        padding: 5px 12px;
+        height: @wpb-control-size;
+        width: 100%;
+        padding: 0;
         cursor: pointer;
 
-        &:hover .select2-selection__rendered::before {
-          .opacity(0.7);
+        &:hover {
+          background: @vc_row_control_bg_hover;
+          .select2-selection__rendered::before {
+            color: @textGrayDark;
+          }
         }
       }
 
@@ -332,19 +356,19 @@
         font-size: 0;
         color: transparent;
         padding: 0 !important;
-        width: 18px;
-        height: 18px;
+        width: @wpb-control-icon-size;
+        height: @wpb-control-icon-size;
         position: relative;
 
         &::before {
           content: @vc-c-controls-menu;
           font-family: 'vcpb-plugin-icons' !important;
-          font-size: 12px;
-          color: #888888;
+          font-size: 10px;
+          color: @textGray;
           display: inline-block;
-          width: 18px;
-          height: 18px;
-          line-height: 18px;
+          width: @wpb-control-icon-size;
+          height: @wpb-control-icon-size;
+          line-height: @wpb-control-icon-size;
           text-align: center;
         }
       }
@@ -374,33 +398,18 @@
   }
 }
 
-.vc_row_title {
-  text-align: left;
+.vc_controls .vc_row_title,
+.vc_controls .vc_row-hash-id {
+  position: relative;
   max-width: 120px;
-  padding-bottom: 7px;
-  font-style: italic;
-  color: #aaaaaa;
-}
-
-.wpb_vc_section {
-  padding-bottom: 30px;
-  > .vc_controls-row {
-
-  }
-
-  > .wpb_element_wrapper {
-    padding: 25px 30px 0;
-    margin: 0 -15px;
-    border-top: 1px solid #e6e6e6;
-  }
-
-  .vc_section-bottom-controls {
-    text-align: center;
-    border-bottom: 1px solid #e6e6e6;
-    padding-bottom: 40px;
-    margin-left: -15px;
-    margin-right: -15px;
-  }
+  margin-left: 10px;
+  font-weight: @wpb_font-weight;
+  font-size: @wpb_font-size-sm;
+  line-height: 1;
+  color: @textGray;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
 }
 
 .vc_control-align {
@@ -433,6 +442,88 @@
   }
 }
 
+.metabox-composer-content {
+  .vc_controls-container,
+  .vc_controls-parent {
+    > div {
+      > .vc_element,
+      > .vc_parent,
+      > .element-vc_section,
+      > .element-vc_grid_container,
+      > .element-vc_flexbox_container {
+        .vc-copypaste-select-colors(@vc_backend_controls_inactive_color, @vc_backend_controls_active_color);
+      }
+    }
+  }
+
+  .vc_controls-parent > div > .vc_element {
+    .vc-copypaste-select-colors(@vc_backend_controls_inactive_color, @vc_backend_controls_active_color);
+  }
+
+  .vc_copypaste-select + .select2-container .select2-selection__rendered::before {
+    color: @textGray;
+  }
+
+  .vc_control-container {
+    background: @vc_backend_controls_inactive_color;
+    border-color: @vc_backend_controls_inactive_color;
+
+    .vc_control-btn {
+      .vc_btn-content {
+        &:hover {
+          background-color: @vc_backend_controls_active_color;
+        }
+      }
+
+      &:focus .vc_btn-content,
+      &:focus-visible .vc_btn-content {
+        background-color: @vc_backend_controls_active_color;
+      }
+    }
+
+    .vc-copypaste-select-colors(@vc_backend_controls_inactive_color, @vc_backend_controls_active_color);
+  }
+
+  .vc_controls-content-widget {
+    background: transparent;
+    border-color: transparent;
+    top: 0 !important;
+    .vc-copypaste-select-colors(@vc_backend_controls_inactive_color, @vc_backend_controls_active_color);
+
+    .vc_control-btn .vc_btn-content {
+      background: @vc_backend_controls_inactive_color;
+      color: @textGray;
+
+      &:focus,
+      &:hover {
+        background-color: @vc_backend_controls_active_color;
+      }
+    }
+
+    .vc_control-btn {
+      &:first-of-type {
+        .vc_btn-content {
+          border-top-left-radius: @vc_border_radius;
+          border-bottom-left-radius: @vc_border_radius;
+        }
+      }
+
+      &:last-of-type {
+        .vc_btn-content {
+          border-top-right-radius: @vc_border_radius;
+          border-bottom-right-radius: @vc_border_radius;
+        }
+      }
+
+      .vc-composer-icon {
+        color: @textGray;
+      }
+    }
+
+    .vc-copypaste-select-colors(@vc_backend_controls_inactive_color, @vc_backend_controls_active_color);
+  }
+}
+
 .vc_control-align-left {
   .vc_icon {
     background-position: -16px -143px;
@@ -449,6 +540,12 @@
   .vc_icon {
     background-position: -16px -175px;
   }
+}
+
+.vc_control-btn.vc_control-btn-copypaste {
+  min-width: @wpb-backend-control-compact-width;
+  max-width: @vc_backend_control_size;
+  flex: 1 1 auto;
 }
 
 .controls_column {
@@ -470,15 +567,5 @@ body:not(.vc-dnd-dragging--start) .wpb_content_element {
         .opacity(1);
       }
     }
-  }
-}
-
-@media screen and (max-width: 510px) {
-  .vc_controls-row .vc_row_layouts.vc_active,
-  .vc_controls-row .vc_row_layouts:hover{
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    width: 70vw;
   }
 }

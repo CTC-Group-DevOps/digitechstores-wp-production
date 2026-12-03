@@ -12,21 +12,164 @@
   position: relative;
 
   .wpb_element_title {
+    display: flex;
+    align-items: center;
     margin: 0 !important;
+    color: @textGray;
   }
   > .wpb_element_wrapper {
-    padding: 10px;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: @wpb_element_wrapper_padding;
     border: 1px solid transparent;
-    .border-radius(2px);
-    background-color: #ffffff;
-    background-position: 10px 10px;
-    background-repeat: no-repeat;
-    min-height: 33px;
+    .border-radius(@vc_border_radius);
+    background-color: @white;
+    min-height: @vc_element_container_min_height;
+    box-sizing: border-box;
+
     > .wpb_element_title {
       .vc_element-icon {
         float: left;
         margin-right: @vc_backend_editor_margin_right;
       }
     }
+
+    // Let long titles/admin labels shrink and wrap next to the icon
+    // instead of pushing the whole container to a new line.
+    > .wpb_element_title_container {
+      min-width: 0;
+    }
   }
+}
+
+.wpb-compact-view-icon {
+  display: none;
+}
+
+// Allow element content to wrap only once the parent container becomes
+// narrow enough for its controls to switch to the compact state.
+.vc_controls.vc_controls-compact ~ .wpb_element_wrapper {
+  .wpb_content_element > .wpb_element_wrapper {
+    flex-wrap: wrap;
+  }
+}
+
+.wpb_content_element.wpb-compact-view,
+.wpb_content_holder:not(.wpb_vc_tta_section, .wpb_vc_tta_toggle_section).wpb-compact-view {
+  // hide text/labels in compact view
+  > .wpb_element_title_container,
+  > .wpb_element_title,
+  > .vc_admin_label,
+  .wpb_element_title,
+  .vc_admin_label,
+  .vc_btn3-container,
+  .wpb_btn-container,
+  .textarea_html,
+  .vc_toggle_title,
+  .messagebox_text,
+  .vc_tta-container {
+    display: none !important;
+  }
+
+  > .wpb_element_wrapper {
+    padding: 10px 5px;
+    gap: 0;
+    justify-content: center;
+  }
+
+  .wpb-compact-view-icon {
+    display: flex;
+    justify-content: center;
+  }
+
+  .wpb_element_wrapper.vc_message_box {
+    background: @white;
+  }
+
+  .vc_message_box.wpb_element_wrapper {
+    padding: 10px 5px;
+  }
+
+  .vc_message_box-icon {
+    display: none;
+  }
+
+  &.vc_tta-container .wpb_element_wrapper {
+    padding: 0;
+  }
+
+  &.vc_tta-container.vc_shortcodes_container {
+    padding: 10px 5px;
+  }
+
+  &.vc_tta-container .vc_controls {
+    opacity: 0 !important;
+    visibility: hidden;
+    position: absolute;
+    z-index: 1;
+    left: -50%;
+    transform: translate(50%, 0);
+
+    .vc_control-btn .vc_btn-content,
+    .vc_copypaste-select + .select2-container.select2 .select2-selection {
+      background-color: @vc_main_color;
+      color: @white;
+
+      .vc-composer-icon,
+      .select2-selection__rendered::before {
+        color: @white;
+      }
+
+      &:hover {
+        background-color: @vc_main_color_hover;
+      }
+    }
+  }
+
+  &.vc_tta-container:hover {
+    .vc_controls {
+      opacity: 1 !important;
+      visibility: visible;
+    }
+  }
+
+  &.wpb_vc_separator .textfield,
+  &.wpb_vc_text_separator .textfield {
+    padding: 0;
+  }
+}
+
+.wpb_content_element.wpb-icon-hidden,
+.wpb_content_holder.wpb-icon-hidden {
+  .wpb_element_image_container,
+  .vc_btn3-container,
+  .wpb_btn-container,
+  .vc_toggle_title,
+  .textarea_html,
+  .vc_tta-container {
+    transform: scale(0.5);
+  }
+
+  .wpb_element_wrapper,
+  .vc_message_box.wpb_element_wrapper,
+  &.vc_tta-container,
+  &.vc_tta-container .wpb_element_wrapper,
+  &.vc_tta-container.vc_shortcodes_container {
+    padding: 0;
+  }
+}
+
+.wpb_element_title_container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  word-break: break-word;
+}
+
+// Vendors
+
+.wpb_ess_grid.wpb_content_element div.wpb_element_wrapper {
+  background-image: none !important; // to override 3rd party style
 }

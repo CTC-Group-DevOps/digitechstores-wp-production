@@ -164,12 +164,13 @@
     // Outline Style
     // ------------------------
     &.vc_tta-style-outline {
+      @outline-active: ~"var(--vc-tta-active-color, var(--vc-tta-color))";
       .vc_tta-make-panel-color(
       @text: @bg;
       @text-hover: @text;
-      @text-active: @bg;
+      @text-active: @outline-active;
       @border: @bg;
-      @border-active: @bg;
+      @border-active: @outline-active;
       @background: transparent;
       @background-active: transparent;
       @background-hover: @bg;
@@ -177,13 +178,44 @@
       .vc_tta-make-tabs-color(
       @text: @bg;
       @text-hover: @text;
-      @text-active: @bg;
+      @text-active: @outline-active;
       @border: @bg;
-      @border-active: @bg;
+      @border-active: @outline-active;
       @background: transparent;
       @background-active: transparent;
       @background-hover: @bg;
       );
+
+      // Inactive tabs' own border would otherwise paint over the panels'
+      // border on the shared edge. Match it to the accent color instead.
+      &.vc_tta-tabs-position-left {
+        .vc_tta-tab:not(.vc_active) {
+          a {
+            border-right-color: @outline-active;
+          }
+        }
+      }
+      &.vc_tta-tabs-position-right {
+        .vc_tta-tab:not(.vc_active) {
+          a {
+            border-left-color: @outline-active;
+          }
+        }
+      }
+      &.vc_tta-tabs-position-top {
+        .vc_tta-tab:not(.vc_active) {
+          a {
+            border-bottom-color: @outline-active;
+          }
+        }
+      }
+      &.vc_tta-tabs-position-bottom {
+        .vc_tta-tab:not(.vc_active) {
+          a {
+            border-top-color: @outline-active;
+          }
+        }
+      }
     }
 
     // Flat Style

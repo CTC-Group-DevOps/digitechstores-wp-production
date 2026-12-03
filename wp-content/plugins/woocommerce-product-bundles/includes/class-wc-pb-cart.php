@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Product Bundle cart functions and filters.
  *
  * @class    WC_PB_Cart
- * @version  8.5.16
+ * @version  8.7.1
  */
 class WC_PB_Cart {
 	/**
@@ -691,7 +691,7 @@ class WC_PB_Cart {
 			}
 		}
 
-		return $posted_config;
+		return $this->complete_variation_attributes( $posted_config );
 	}
 
 	/**
@@ -724,7 +724,7 @@ class WC_PB_Cart {
 			$product = wc_get_product( $product );
 		}
 
-		if ( ! is_object( $product ) || ! $product->is_type( 'bundle' ) ) {
+		if ( ! $product instanceof WC_Product_Bundle ) {
 			return $posted_config;
 		}
 
@@ -807,6 +807,41 @@ class WC_PB_Cart {
 	}
 
 	/**
+	 * Fill omitted attributes that are fixed by a chosen variation.
+	 *
+	 * @since 8.6.0
+	 *
+	 * @param mixed $configuration Bundle configuration.
+	 * @return mixed
+	 */
+	public function complete_variation_attributes( $configuration ) {
+		if ( ! is_array( $configuration ) ) {
+			return $configuration;
+		}
+		foreach ( $configuration as $item_id => $item ) {
+			if ( ! is_array( $item ) || empty( $item['variation_id'] ) || ! is_numeric( $item['variation_id'] ) ) {
+				continue;
+			}
+			$attributes = isset( $item['attributes'] ) ? $item['attributes'] : array();
+			if ( is_array( $attributes ) ) {
+				// Preserve explicit choices and leave "Any" attributes for the customer to select.
+				$variation_attributes = wc_get_product_variation_attributes( absint( $item['variation_id'] ) );
+				$fixed_attributes     = array_filter(
+					$variation_attributes,
+					static function ( $value ) {
+						return is_scalar( $value ) && '' !== (string) $value;
+					}
+				);
+				// A complete configuration is left untouched, so that its cart stamp does not change.
+				if ( array_diff_key( $fixed_attributes, $attributes ) ) {
+					$configuration[ $item_id ]['attributes'] = array_replace( array_intersect_key( $variation_attributes, $fixed_attributes + $attributes ), $attributes );
+				}
+			}
+		}
+		return $configuration;
+	}
+
+	/**
 	 * Validates the selected bundled items in a bundle configuration.
 	 *
 	 * @throws Exception If the configuration is invalid.
@@ -832,7 +867,9 @@ class WC_PB_Cart {
 			$product = wc_get_product( $product );
 		}
 
-		if ( is_object( $product ) && $product->is_type( 'bundle' ) ) {
+		if ( $product instanceof WC_Product_Bundle ) {
+
+			$configuration = $this->complete_variation_attributes( $configuration );
 
 			try {
 
@@ -1268,6 +1305,9 @@ class WC_PB_Cart {
 		} elseif ( 'props' === $discount_method ) {
 
 			$cart_item['data']->set_price( $bundled_item->get_raw_price( $cart_item['data'], 'cart' ) );
+			if ( WC_PB()->compatibility->is_subscription( $cart_item['data'] ) ) {
+				WC_PB()->product_data->set( $cart_item['data'], 'bundled_subscription_item', $bundled_item );
+			}
 
 			if ( $bundled_item->is_on_sale( 'cart' ) ) {
 				$cart_item['data']->set_sale_price( $cart_item['data']->get_price( 'edit' ) );
@@ -1852,6 +1892,8 @@ class WC_PB_Cart {
 
 				$cart_item_data['stamp'] = $configuration;
 			}
+
+			$cart_item_data['stamp'] = $this->complete_variation_attributes( $cart_item_data['stamp'] );
 
 			// Prepare additional data for later use.
 			if ( ! isset( $cart_item_data['bundled_items'] ) ) {
@@ -2521,12 +2563,17 @@ class WC_PB_Cart {
 								$bundled_weight = 0.0;
 								$bundled_value  = 0.0;
 
+								$container_has_totals = isset( $cart_item['line_total'], $cart_item['line_subtotal'] );
+
 								$bundle_totals = array(
-									'line_subtotal'     => $cart_item['line_subtotal'],
-									'line_total'        => $cart_item['line_total'],
-									'line_subtotal_tax' => $cart_item['line_subtotal_tax'],
-									'line_tax'          => $cart_item['line_tax'],
-									'line_tax_data'     => $cart_item['line_tax_data'],
+									'line_subtotal'     => $cart_item['line_subtotal'] ?? null,
+									'line_total'        => $cart_item['line_total'] ?? null,
+									'line_subtotal_tax' => $cart_item['line_subtotal_tax'] ?? null,
+									'line_tax'          => $cart_item['line_tax'] ?? null,
+									'line_tax_data'     => $cart_item['line_tax_data'] ?? array(
+										'subtotal' => array(),
+										'total'    => array(),
+									),
 								);
 
 								foreach ( wc_pb_get_bundled_cart_items( $cart_item, WC()->cart->cart_contents, true ) as $child_item_key ) {
@@ -2543,7 +2590,8 @@ class WC_PB_Cart {
 									 * 3. When a different instance of WC_Cart is used (e.g., Cloning the instance like PayPal Payments does when simulating the cart on Product pages + one of the above conditions is met).
 									 */
 									if ( ! isset( $child_cart_item_data['data'] ) || ! isset( $child_cart_item_data['line_total'] ) || ! isset( $child_cart_item_data['line_subtotal'] ) ) {
-										if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+										// Early package lookups can see both lines before totals exist.
+										if ( defined( 'WP_DEBUG' ) && WP_DEBUG && ( $container_has_totals || ! isset( $child_cart_item_data['data'] ) ) ) {
 											_doing_it_wrong( __FUNCTION__, 'Skipping child. Bundled products must have calculated totals and an instantiated Product.', '8.5.5' );
 										}
 

@@ -3,7 +3,7 @@
  * Custom JS template.
  *
  * @var array $value
- * @var array $field_prefix
+ * @var string $field_prefix
  * @var string $area
  */
 

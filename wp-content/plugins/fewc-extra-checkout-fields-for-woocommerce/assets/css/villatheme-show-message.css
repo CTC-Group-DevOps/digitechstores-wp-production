@@ -25,11 +25,11 @@
   border-radius: 3px;
 }
 .villatheme-show-message-container .villatheme-show-message-item.villatheme-show-message-message-error .villatheme-show-message-title {
-  background: #ff4747;
+  background: rgb(255, 71, 71);
   padding: 20px 25px !important;
 }
 .villatheme-show-message-container .villatheme-show-message-item.villatheme-show-message-message-success .villatheme-show-message-title {
-  background: #61c369;
+  background: rgb(97, 195, 105);
 }
 .villatheme-show-message-container .villatheme-show-message-item.villatheme-show-message-new-added-item {
   margin-left: -350px;
@@ -50,7 +50,7 @@
   color: #d35656;
 }
 .villatheme-show-message-container .villatheme-show-message-item .villatheme-show-message-title {
-  background: #008cc3;
+  background: rgb(0, 140, 195);
   color: #ffffff;
   padding: 20px 25px;
   border-top-left-radius: 3px;
@@ -73,7 +73,7 @@
   color: #000000;
   padding: 10px 25px !important;
   line-height: 1.5;
-  background: white;
+  background: rgb(255, 255, 255);
   border-bottom-left-radius: 3px;
   border-bottom-right-radius: 3px;
   border: 1px solid rgba(1, 1, 1, 0.1);

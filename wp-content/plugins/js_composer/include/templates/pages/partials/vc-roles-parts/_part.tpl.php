@@ -73,7 +73,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$add_box = new Vc_Add_Element_Box();
 		?>
 		<tr data-vc-role-related-part="<?php echo esc_attr( $part . '-' . $role ); ?>"
-			data-vc-role-part-state="<?php echo esc_attr( isset( $custom_value ) ? $custom_value : '*' ); ?>"
+			data-vc-role-part-state="<?php echo esc_attr( $custom_value ?? '*' ); ?>"
 			class="vc_role-custom-settings<?php echo ! isset( $custom_value ) || (string) $controller->getState() === (string) $custom_value ? ' vc_visible' : ''; ?>">
 			<th scope="row"></th>
 			<td>
@@ -145,8 +145,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 										<?php
 										$shortcode = new class( $cap ) extends WPBakeryShortCode {};
 										$shortcode->printIconStyles();
-										// @codingStandardsIgnoreLine
-										print $add_box->renderIcon( $cap );
+										print $add_box->renderIcon( $cap ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 										?>
 										<div>
 											<?php echo esc_html( $cap['name'] ); ?>
@@ -182,7 +181,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</td>
 		</tr>
 	<?php else : ?>
-		<tr data-vc-role-related-part="<?php echo esc_attr( $part . '-' . $role ); ?>" data-vc-role-part-state="<?php echo esc_attr( isset( $custom_value ) ? $custom_value : '*' ); ?>" class="vc_role-custom-settings<?php echo ! isset( $custom_value ) || $controller->getState() === $custom_value ? ' vc_visible' : ''; ?>">
+		<tr data-vc-role-related-part="<?php echo esc_attr( $part . '-' . $role ); ?>" data-vc-role-part-state="<?php echo esc_attr( $custom_value ?? '*' ); ?>" class="vc_role-custom-settings<?php echo ! isset( $custom_value ) || $controller->getState() === $custom_value ? ' vc_visible' : ''; ?>">
 			<th scope="row"></th>
 			<td>
 				<fieldset>

@@ -3,6 +3,7 @@
  * Class that handles specific [vc_tabs] shortcode.
  *
  * @see js_composer/include/templates/shortcodes/vc_tabs.php
+ * @deprecated
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -11,6 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Class WPBakeryShortCode_Vc_Tabs
+ *
+ * @deprecated
  */
 class WPBakeryShortCode_Vc_Tabs extends WPBakeryShortCode {
 	/**
@@ -58,7 +61,7 @@ class WPBakeryShortCode_Vc_Tabs extends WPBakeryShortCode {
 	 * Get admin output.
 	 *
 	 * @param array $atts
-	 * @param null $content
+	 * @param null|string $content
 	 * @return mixed|string
 	 * @throws \Exception
 	 */
@@ -67,8 +70,8 @@ class WPBakeryShortCode_Vc_Tabs extends WPBakeryShortCode {
 		$shortcode_attributes = [ 'width' => '1/1' ];
 		foreach ( $this->settings['params'] as $param ) {
 			if ( 'content' !== $param['param_name'] ) {
-				$shortcode_attributes[ $param['param_name'] ] = isset( $param['value'] ) ? $param['value'] : null;
-			} elseif ( 'content' === $param['param_name'] && null === $content ) {
+				$shortcode_attributes[ $param['param_name'] ] = $param['value'] ?? null;
+			} elseif ( null === $content ) {
 				$content = $param['value'];
 			}
 		}
@@ -77,18 +80,15 @@ class WPBakeryShortCode_Vc_Tabs extends WPBakeryShortCode {
 		// Extract tab titles.
 		preg_match_all( '/vc_tab title="([^\"]+)"(\stab_id\=\"([^\"]+)\"){0,1}/i', $content, $matches, PREG_OFFSET_CAPTURE );
 
-		$tab_titles = [];
+		$tab_titles = $matches[0];
 
-		if ( isset( $matches[0] ) ) {
-			$tab_titles = $matches[0];
-		}
 		$tmp = '';
 		if ( count( $tab_titles ) ) {
 			$tmp .= '<ul class="clearfix tabs_controls">';
 			foreach ( $tab_titles as $tab ) {
 				preg_match( '/title="([^\"]+)"(\stab_id\=\"([^\"]+)\"){0,1}/i', $tab[0], $tab_matches, PREG_OFFSET_CAPTURE );
 				if ( isset( $tab_matches[1][0] ) ) {
-					$tmp .= '<li><a href="#tab-' . ( isset( $tab_matches[3][0] ) ? $tab_matches[3][0] : sanitize_title( $tab_matches[1][0] ) ) . '">' . $tab_matches[1][0] . '</a></li>';
+					$tmp .= '<li><a href="#tab-' . ( $tab_matches[3][0] ?? sanitize_title( $tab_matches[1][0] ) ) . '">' . $tab_matches[1][0] . '</a></li>';
 
 				}
 			}
@@ -99,7 +99,7 @@ class WPBakeryShortCode_Vc_Tabs extends WPBakeryShortCode {
 
 		$iner = '';
 		foreach ( $this->settings['params'] as $param ) {
-			$param_value = isset( ${$param['param_name']} ) ? ${$param['param_name']} : '';
+			$param_value = ${$param['param_name']} ?? '';
 			if ( is_array( $param_value ) ) {
 				// Get first element from the array.
 				reset( $param_value );
@@ -112,7 +112,7 @@ class WPBakeryShortCode_Vc_Tabs extends WPBakeryShortCode {
 		if ( isset( $this->settings['custom_markup'] ) && '' !== $this->settings['custom_markup'] ) {
 			if ( '' !== $content ) {
 				$custom_markup = str_ireplace( '%content%', $tmp . $content, $this->settings['custom_markup'] );
-			} elseif ( '' === $content && isset( $this->settings['default_content_in_template'] ) && '' !== $this->settings['default_content_in_template'] ) {
+			} elseif ( isset( $this->settings['default_content_in_template'] ) && '' !== $this->settings['default_content_in_template'] ) {
 				$custom_markup = str_ireplace( '%content%', $this->settings['default_content_in_template'], $this->settings['custom_markup'] );
 			} else {
 				$custom_markup = str_ireplace( '%content%', '', $this->settings['custom_markup'] );

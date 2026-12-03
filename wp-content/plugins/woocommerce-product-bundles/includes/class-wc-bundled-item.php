@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The bundled item class is a product container that initializes and holds pricing, availability and variation/attribute-related data for a bundled product.
  *
  * @class    WC_Bundled_Item
- * @version  8.5.16
+ * @version  8.7.0
  *
  * @property-read int|null $item_id Bundled item ID, same as get_id().
  */
@@ -279,7 +279,7 @@ class WC_Bundled_Item {
 	/**
 	 * Raw min prices used in the min/max bundle price calculation.
 	 *
-	 * @var string
+	 * @var string|int|float|null
 	 */
 	public $min_price;
 	/**
@@ -291,7 +291,7 @@ class WC_Bundled_Item {
 	/**
 	 * Raw min regular prices used in the min/max bundle price calculation.
 	 *
-	 * @var string
+	 * @var string|int|float|null
 	 */
 	public $min_regular_price;
 	/**
@@ -626,6 +626,7 @@ class WC_Bundled_Item {
 
 		$bundled_product = $this->product;
 		$quantity        = max( 1, $this->get_quantity() );
+		$this->max_stock = null;
 
 		/*
 		 * ------------------------------
@@ -688,6 +689,7 @@ class WC_Bundled_Item {
 			$variation_in_stock_exists     = false;
 			$variation_on_backorder_exists = false;
 			$all_variations_on_backorder   = true;
+			$max_variation_stock           = 0;
 
 			$variation_ids    = $this->get_children();
 			$manage_stock_ids = array();
@@ -747,6 +749,8 @@ class WC_Bundled_Item {
 					$this->max_stock = '';
 					continue;
 				} else {
+					// Any quantity from the item minimum up to the variation stock can be selected, so do not round this one.
+					$max_variation_stock = max( $max_variation_stock, $variation_stock_qty >= $quantity ? intval( $variation_stock_qty ) : 0 );
 					$variation_stock_qty = intval( floor( $variation_stock_qty / $quantity ) * $quantity );
 				}
 
@@ -768,6 +772,7 @@ class WC_Bundled_Item {
 			} else {
 				$this->stock_status = 'in_stock';
 			}
+			$this->data->update_meta( 'max_variation_stock', $max_variation_stock );
 		}
 
 		$this->data->update_meta( 'stock_status', $this->stock_status );
@@ -819,7 +824,9 @@ class WC_Bundled_Item {
 			$this->min_recurring_price         = $this->max_recurring_price;
 
 			// Sign up price.
-			$signup_fee   = WC_Subscriptions_Product::get_sign_up_fee( $bundled_product );
+			$this->add_price_filters();
+			$signup_fee = WC_Subscriptions_Product::get_sign_up_fee( $bundled_product );
+			$this->remove_price_filters();
 			$trial_length = WC_Subscriptions_Product::get_trial_length( $bundled_product );
 
 			// Up-front price.
@@ -896,7 +903,7 @@ class WC_Bundled_Item {
 				$this->min_price_product         = $min_variation;
 				$this->min_regular_price_product = $min_variation;
 				$this->max_price_product         = $max_variation;
-				$this->min_regular_price_product = $max_variation;
+				$this->max_regular_price_product = $max_variation;
 
 				if ( 'variable-subscription' === $bundled_product->get_type() ) {
 
@@ -905,7 +912,9 @@ class WC_Bundled_Item {
 					$this->max_regular_recurring_price = $this->get_raw_regular_price( $min_variation );
 					$this->min_regular_recurring_price = $this->max_regular_recurring_price;
 
-					$min_signup_fee   = WC_Subscriptions_Product::get_sign_up_fee( $min_variation );
+					$this->add_price_filters();
+					$min_signup_fee = WC_Subscriptions_Product::get_sign_up_fee( $min_variation );
+					$this->remove_price_filters();
 					$min_trial_length = WC_Subscriptions_Product::get_trial_length( $min_variation );
 
 					$min_up_front_fee         = $min_trial_length > 0 ? $min_signup_fee : (float) $min_signup_fee + (float) $this->min_recurring_price;
@@ -1357,7 +1366,7 @@ class WC_Bundled_Item {
 			 * @since 5.0.0
 			 * @param  boolean          $is_weight_aggregated
 			 * @param  WC_Product       $product
-			 * @param  int              $item_id
+			 * @param  int|null         $item_id
 			 * @param  WC_Product_Bundle $bundle
 			 */
 			$is_weight_aggregated = apply_filters( 'woocommerce_bundled_item_has_bundled_weight', $bundle->get_aggregate_weight() && ! $bundle->is_virtual_bundle(), $product ? $product : $this->get_product(), $this->get_id(), $bundle );
@@ -1396,6 +1405,7 @@ class WC_Bundled_Item {
 	/**
 	 * Bundled item exists status.
 	 *
+	 * @phpstan-assert-if-true WC_Product $this->product
 	 * @return boolean
 	 */
 	public function exists() {
@@ -1980,8 +1990,8 @@ class WC_Bundled_Item {
 	/**
 	 * Filter variable product children to exclude filtered out variations and improve the performance of 'WC_Product_Variable::get_available_variations()'.
 	 *
-	 * @param  array               $children     Array of variation IDs.
-	 * @param  WC_Product_Variable $bundled_product The variable product.
+	 * @param  array      $children     Array of variation IDs.
+	 * @param  WC_Product $bundled_product The variable product.
 	 * @return array
 	 */
 	public function filter_children( $children, $bundled_product ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
@@ -2089,6 +2099,13 @@ class WC_Bundled_Item {
 
 		// Add flag for 3-p code.
 		$variation_data['is_bundled'] = true;
+
+		// Keep the item-specific image when a variation is selected.
+		$thumbnail_id = $this->get_thumbnail_override_image_id();
+		if ( $thumbnail_id ) {
+			$variation_data['image_id'] = $thumbnail_id;
+			$variation_data['image']    = wc_get_product_attachment_props( $thumbnail_id );
+		}
 
 		// Modify variation images as we don't want the single-product sizes here.
 		$variation_thumbnail_size = $this->get_bundled_item_thumbnail_size();
@@ -2312,7 +2329,7 @@ class WC_Bundled_Item {
 	 *
 	 * @param  string $type 'min' or 'max'.
 	 * @param  array  $args Additional arguments.
-	 * @return int|string
+	 * @return ($type is 'min' ? int : int|'')
 	 */
 	public function get_quantity( $type = 'min', $args = array() ) {
 
@@ -2333,6 +2350,11 @@ class WC_Bundled_Item {
 		 * @param  array            $args
 		 */
 		$qty = apply_filters( 'woocommerce_bundled_item_quantity', $qty, $this, $args );
+
+		if ( 'min' === $type ) {
+			// The stored min quantity is an absint-sanitized int; a filter callback must not turn it into a string.
+			return absint( $qty );
+		}
 
 		if ( in_array( $type, array( 'max', 'default' ), true ) ) {
 
@@ -2443,7 +2465,7 @@ class WC_Bundled_Item {
 			 * @param  mixed            $discount
 			 * @param  WC_Bundled_Item  $bundled_item
 			 * @param  string           $context
-			 * @param  WC_Product       $product  The product the discount is calculated for: the chosen variation when the
+			 * @param  WC_Product|null  $product  The product the discount is calculated for: the chosen variation when the
 			 *                                    caller knows it, otherwise the bundled product held by the item -- the
 			 *                                    variable parent, in the variable case. Pinpointing the variation lets
 			 *                                    filtering code apply a discount assigned to a single variation. Since 8.5.12.
@@ -2461,10 +2483,17 @@ class WC_Bundled_Item {
 	/**
 	 * Item sign-up discount.
 	 *
-	 * @return double
+	 * @return mixed
 	 */
 	public function get_sign_up_discount() {
-		// No sign-up discount has been stored since 5.0.0, so the filter keeps receiving null.
+		if ( ! $this->is_priced_individually() ) {
+			return '';
+		}
+
+		// Keep the legacy filter default for missing or blank values.
+		$sign_up_discount = $this->item_data['sign_up_discount'] ?? null;
+		$sign_up_discount = '' === $sign_up_discount ? null : $sign_up_discount;
+
 		/**
 		 * 'woocommerce_bundled_item_sign_up_discount' filter.
 		 *
@@ -2472,7 +2501,7 @@ class WC_Bundled_Item {
 		 * @param  mixed            $sign_up_discount
 		 * @param  WC_Bundled_Item  $bundled_item
 		 */
-		return $this->is_priced_individually() ? apply_filters( 'woocommerce_bundled_item_sign_up_discount', null, $this ) : '';
+		return apply_filters( 'woocommerce_bundled_item_sign_up_discount', $sign_up_discount, $this );
 	}
 
 	/**
@@ -2518,6 +2547,17 @@ class WC_Bundled_Item {
 		}
 
 		return $checked;
+	}
+
+	/**
+	 * Get the image that replaces the product image of this bundled item, if any.
+	 *
+	 * @since 8.7.0
+	 * @return int
+	 */
+	public function get_thumbnail_override_image_id() {
+		$image_id = isset( $this->item_data['thumbnail_id'] ) ? absint( $this->item_data['thumbnail_id'] ) : 0;
+		return $image_id && wp_attachment_is_image( $image_id ) ? $image_id : 0;
 	}
 
 	/**
@@ -2611,7 +2651,7 @@ class WC_Bundled_Item {
 		 * @param  string           $availability_html
 		 * @param  array            $availability
 		 * @param  WC_Bundled_Item  $bundled_item
-		 * @param  WC_Product       $product
+		 * @param  WC_Product|null  $product
 		 */
 		return apply_filters( 'woocommerce_get_bundled_item_stock_html', $availability_html, $availability, $this, $product );
 	}
@@ -2702,7 +2742,7 @@ class WC_Bundled_Item {
 		 * @since 5.2.0
 		 * @param  string           $availability_class
 		 * @param  WC_Bundled_Item  $bundled_item
-		 * @param  WC_Product       $product
+		 * @param  WC_Product|null  $product
 		 */
 		$availability_class = apply_filters( 'woocommerce_get_bundled_item_availability_class', $availability_class, $this, $product );
 
@@ -2712,7 +2752,7 @@ class WC_Bundled_Item {
 		 * @since 5.2.0
 		 * @param  string           $availability_text
 		 * @param  WC_Bundled_Item  $bundled_item
-		 * @param  WC_Product       $product
+		 * @param  WC_Product|null  $product
 		 */
 		$availability_text = apply_filters( 'woocommerce_get_bundled_item_availability_text', $availability_text, $this, $product );
 
@@ -2724,7 +2764,7 @@ class WC_Bundled_Item {
 		 * @since 5.2.0
 		 * @param  array            $availability
 		 * @param  WC_Bundled_Item  $bundled_item
-		 * @param  WC_Product       $product
+		 * @param  WC_Product|null  $product
 		 */
 		return apply_filters(
 			'woocommerce_get_bundled_item_availability',
@@ -3110,7 +3150,9 @@ class WC_Bundled_Item {
 	 * @return void
 	 */
 	public function set_discount( $discount ) {
-		$this->discount = $discount;
+		if ( WC_PB_Helpers::is_valid_discount( $discount ) ) {
+			$this->discount = $discount;
+		}
 	}
 
 	/**

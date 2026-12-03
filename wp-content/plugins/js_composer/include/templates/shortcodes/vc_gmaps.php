@@ -6,6 +6,8 @@
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
  *
+ * @deprecated 8.3
+ *
  * @var array $atts
  * @var WPBakeryShortCode_Vc_Gmaps $this
  */
@@ -37,7 +39,6 @@ if ( '' === $link ) {
 	return null;
 }
 $link = trim( vc_value_from_safe( $link ) );
-$bubble = ( '' !== $bubble && '0' !== $bubble ) ? '&amp;iwloc=near' : '';
 $size = str_replace( [
 	'px',
 	' ',

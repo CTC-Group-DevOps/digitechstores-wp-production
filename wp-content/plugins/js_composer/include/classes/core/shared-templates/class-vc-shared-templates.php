@@ -76,7 +76,7 @@ class Vc_Shared_Templates {
 	/**
 	 * Render template on a backend.
 	 *
-	 * @param int $templateId
+	 * @param string $templateId
 	 * @param string $templateType
 	 * @return string
 	 */
@@ -84,7 +84,7 @@ class Vc_Shared_Templates {
 		if ( 'shared_templates' === $templateType ) {
 			$templates = get_posts( [
 				'post_type' => 'vc4_templates',
-				'include' => intval( $templateId ),
+				'include' => [ intval( $templateId ) ],
 				'numberposts' => 1,
 			] );
 			if ( ! empty( $templates ) ) {
@@ -111,7 +111,7 @@ class Vc_Shared_Templates {
 		if ( 'shared_templates' === $templateType ) {
 			$templates = get_posts( [
 				'post_type' => 'vc4_templates',
-				'include' => intval( $templateId ),
+				'include' => [ intval( $templateId ) ],
 				'numberposts' => 1,
 			] );
 			if ( ! empty( $templates ) ) {
@@ -143,7 +143,7 @@ class Vc_Shared_Templates {
 		if ( 'shared_templates' === $templateType ) {
 			$templates = get_posts( [
 				'post_type' => 'vc4_templates',
-				'include' => intval( $templateId ),
+				'include' => [ intval( $templateId ) ],
 				'numberposts' => 1,
 			] );
 			if ( ! empty( $templates ) ) {
@@ -232,7 +232,7 @@ class Vc_Shared_Templates {
 	 *
 	 * @param string $requestUrl
 	 *
-	 * @return bool|string
+	 * @return bool|string|array
 	 */
 	private function downloadTemplate( $requestUrl ) {
 		// FIX SSL SNI.
@@ -279,7 +279,7 @@ class Vc_Shared_Templates {
 			return $downloadedTemplateFile;
 		} elseif ( isset( $body['error'] ) ) {
 			// new flow for error messages.
-			if ( ! empty( [ 'errorHtml' ] ) ) {
+			if ( ! empty( $body['errorHtml'] ) ) {
 				return [
 					'code' => 1,
 					'message' => $body['errorHtml'],
@@ -355,7 +355,10 @@ class Vc_Shared_Templates {
 	 * @return array
 	 */
 	public function getTemplates() {
-		$posts = get_posts( 'post_type=vc4_templates&numberposts=-1' );
+		$posts = get_posts( [
+			'post_type' => 'vc4_templates',
+			'numberposts' => -1,
+		] );
 		$templates = [];
 		if ( ! empty( $posts ) ) {
 			foreach ( $posts as $post ) {

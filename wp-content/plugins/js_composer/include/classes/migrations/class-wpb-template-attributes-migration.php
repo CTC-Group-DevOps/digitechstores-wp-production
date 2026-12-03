@@ -267,7 +267,7 @@ class Wpb_Template_Attributes_Migration extends Wpb_Attributes_Migration_Abstrac
 	 * @since 9.0
 	 */
 	public function convert_cta_classic_color_to_custom( array $out, $pairs, array $atts ): array {
-		$style = isset( $out['style'] ) ? $out['style'] : 'classic';
+		$style = $out['style'] ?? 'classic';
 		if ( 'classic' !== $style ) {
 			return $out;
 		}
@@ -892,7 +892,26 @@ class Wpb_Template_Attributes_Migration extends Wpb_Attributes_Migration_Abstrac
 		$out = $this->convert_btn_3d_dropdown_color_to_custom( $out, $pairs, $atts, $prefix );
 		$out = $this->convert_btn_default_outline_dropdown_color_to_custom( $out, $pairs, $atts, $prefix );
 		$out = $this->convert_btn_default_3d_dropdown_color_to_custom( $out, $pairs, $atts, $prefix );
+		$out = $this->convert_btn_outline_custom_style_to_outline( $out, $pairs, $atts, $prefix );
 		return $this->convert_btn_gradient_style_to_gradient_custom( $out, $pairs, $atts, $prefix );
+	}
+
+	/**
+	 * Converts removed outline-custom button style to outline style with custom colors.
+	 *
+	 * @param array  $out   Merged shortcode attributes.
+	 * @param array  $pairs Registered attribute defaults.
+	 * @param array  $atts  Original raw shortcode attributes.
+	 * @param string $prefix
+	 * @return array
+	 * @since 9.1
+	 */
+	public function convert_btn_outline_custom_style_to_outline( array $out, $pairs, $atts, string $prefix = '' ): array {
+		if ( ! isset( $out[ $prefix . 'style' ] ) || 'outline-custom' !== $out[ $prefix . 'style' ] ) {
+			return $out;
+		}
+
+		return $this->apply_btn_outline_custom_color( $out, $atts, $prefix );
 	}
 
 	/**
@@ -1005,7 +1024,7 @@ class Wpb_Template_Attributes_Migration extends Wpb_Attributes_Migration_Abstrac
 	 * Keeps content saved without `autoplay` (legacy "none" = 0) from being
 	 * rewritten to the new `save_always` default of 7 on the next save.
 	 *
-	 * @param string $content Post content shown in the editor textarea.
+	 * @param mixed $content Post content shown in the editor textarea.
 	 * @return string
 	 * @since 9.0
 	 */

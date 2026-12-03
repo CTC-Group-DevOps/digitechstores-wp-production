@@ -3,6 +3,7 @@
  * Class that handles specific [vc_accordion] shortcode.
  *
  * @see js_composer/include/templates/shortcodes/vc_accordion.php
+ * @deprecated
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * WPBakery Page Builder shortcodes
  *
  * @package WPBakeryPageBuilder
+ * @deprecated
  */
 class WPBakeryShortCode_Vc_Accordion extends WPBakeryShortCode {
 	/**
@@ -26,7 +28,7 @@ class WPBakeryShortCode_Vc_Accordion extends WPBakeryShortCode {
 	 * Get admin output.
 	 *
 	 * @param array $atts
-	 * @param null $content
+	 * @param null|string $content
 	 * @return mixed|string
 	 * @throws \Exception
 	 */
@@ -35,8 +37,8 @@ class WPBakeryShortCode_Vc_Accordion extends WPBakeryShortCode {
 		$shortcode_attributes = [ 'width' => '1/1' ];
 		foreach ( $this->settings['params'] as $param ) {
 			if ( 'content' !== $param['param_name'] ) {
-				$shortcode_attributes[ $param['param_name'] ] = isset( $param['value'] ) ? $param['value'] : null;
-			} elseif ( 'content' === $param['param_name'] && null === $content ) {
+				$shortcode_attributes[ $param['param_name'] ] = $param['value'] ?? null;
+			} elseif ( null === $content ) {
 				$content = $param['value'];
 			}
 		}
@@ -46,7 +48,7 @@ class WPBakeryShortCode_Vc_Accordion extends WPBakeryShortCode {
 
 		$inner = '';
 		foreach ( $this->settings['params'] as $param ) {
-			$param_value = isset( ${$param['param_name']} ) ? ${$param['param_name']} : '';
+			$param_value = ${$param['param_name']} ?? '';
 			if ( is_array( $param_value ) ) {
 				// Get first element from the array.
 				reset( $param_value );
@@ -61,7 +63,7 @@ class WPBakeryShortCode_Vc_Accordion extends WPBakeryShortCode {
 		if ( isset( $this->settings['custom_markup'] ) && '' !== $this->settings['custom_markup'] ) {
 			if ( '' !== $content ) {
 				$custom_markup = str_ireplace( '%content%', $tmp . $content, $this->settings['custom_markup'] );
-			} elseif ( '' === $content && isset( $this->settings['default_content_in_template'] ) && '' !== $this->settings['default_content_in_template'] ) {
+			} elseif ( isset( $this->settings['default_content_in_template'] ) && '' !== $this->settings['default_content_in_template'] ) {
 				$custom_markup = str_ireplace( '%content%', $this->settings['default_content_in_template'], $this->settings['custom_markup'] );
 			} else {
 				$custom_markup = str_ireplace( '%content%', '', $this->settings['custom_markup'] );

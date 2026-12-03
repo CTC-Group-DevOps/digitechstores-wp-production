@@ -8,7 +8,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language-Team: Element Stark\n"
 "Last-Translator: Element Stark\n"
-"POT-Creation-Date: 2026-10-18 15:55+0000\n"
+"POT-Creation-Date: 2026-11-22 05:15+0000\n"
 "X-Poedit-Basepath: ..\n"
 "X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
 "X-Poedit-SearchPath-0: .\n"
@@ -16,373 +16,695 @@ msgstr ""
 "X-Poedit-SourceCharset: UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ../../woocommerce-conditional-content-main.php:102
+#: ../../woocommerce-conditional-content-main.php:140
 msgid "General"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:103
+#: ../../woocommerce-conditional-content-main.php:141
 msgid "Always"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:105
+#: ../../woocommerce-conditional-content-main.php:143
 msgid "Product"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:106, ../../classes/inputs/cart-product-select.php:26
+#: ../../woocommerce-conditional-content-main.php:144, ../../classes/inputs/cart-product-select.php:26
 msgid "Products"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:107
+#: ../../woocommerce-conditional-content-main.php:145
 msgid "Product Type"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:108
+#: ../../woocommerce-conditional-content-main.php:146
 msgid "Product Category"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:109
+#: ../../woocommerce-conditional-content-main.php:147
 msgid "Product Attributes"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:110
+#: ../../woocommerce-conditional-content-main.php:148
 msgid "Product Tag"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:111
+#: ../../woocommerce-conditional-content-main.php:149
 msgid "Product Price"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:112
+#: ../../woocommerce-conditional-content-main.php:150
 msgid "Product Custom Field"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:114
+#: ../../woocommerce-conditional-content-main.php:152
 msgid "Schedule"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:115
+#: ../../woocommerce-conditional-content-main.php:153
 msgid "Date"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:116
+#: ../../woocommerce-conditional-content-main.php:154
 msgid "Day"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:117
+#: ../../woocommerce-conditional-content-main.php:155
 msgid "Time"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:119
+#: ../../woocommerce-conditional-content-main.php:157
 msgid "Stock"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:120
+#: ../../woocommerce-conditional-content-main.php:158
 msgid "Stock Status"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:121
+#: ../../woocommerce-conditional-content-main.php:159
 msgid "Stock Level"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:123
+#: ../../woocommerce-conditional-content-main.php:161
 msgid "Sales"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:124
+#: ../../woocommerce-conditional-content-main.php:162
 msgid "Sale Date"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:125
+#: ../../woocommerce-conditional-content-main.php:163
 msgid "Sale Status"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:127
+#: ../../woocommerce-conditional-content-main.php:165
 msgid "Membership"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:128
+#: ../../woocommerce-conditional-content-main.php:166
 msgid "User"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:129
+#: ../../woocommerce-conditional-content-main.php:167
 msgid "Role"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:130
+#: ../../woocommerce-conditional-content-main.php:168
 msgid "Authentication"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:132
+#: ../../woocommerce-conditional-content-main.php:170
 msgid "Store"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:133
+#: ../../woocommerce-conditional-content-main.php:171
 msgid "Order Count and Status"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:134
+#: ../../woocommerce-conditional-content-main.php:172
 msgid "Ordered Product(s)"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:136
+#: ../../woocommerce-conditional-content-main.php:173
+msgid "Total Spent"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:174
+msgid "Days Since Last Order"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:176
 msgid "Cart"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:137
+#: ../../woocommerce-conditional-content-main.php:177
 msgid "Cart Total Quantity"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:138
+#: ../../woocommerce-conditional-content-main.php:178
 msgid "Cart Total Monetary Amount"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:139
+#: ../../woocommerce-conditional-content-main.php:179
 msgid "Cart Products"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:140
+#: ../../woocommerce-conditional-content-main.php:180
 msgid "Cart Categories"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:141
+#: ../../woocommerce-conditional-content-main.php:181
 msgid "Cart Line Item Product"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:142
+#: ../../woocommerce-conditional-content-main.php:182
 msgid "Cart Line Item Quantity"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:144
+#: ../../woocommerce-conditional-content-main.php:184
 msgid "Geography"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:145
+#: ../../woocommerce-conditional-content-main.php:185
 msgid "Country"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:146
+#: ../../woocommerce-conditional-content-main.php:186
 msgid "WPML Language Code"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:148
+#: ../../woocommerce-conditional-content-main.php:188
 msgid "Taxonomy"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:165, ../../classes/rules/base.php:37, ../../classes/rules/cart.php:11, ../../classes/rules/cart.php:82, ../../classes/rules/cart.php:336, ../../classes/rules/products.php:333, ../../classes/rules/products.php:408, ../../classes/rules/schedule.php:125, ../../classes/rules/stock.php:58, ../../classes/rules/store.php:11
+#: ../../woocommerce-conditional-content-main.php:191, ../../woocommerce-conditional-content-main.php:192
+msgid "Page"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:193
+msgid "Post Type"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:194
+msgid "Singular or Archive"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:200
+msgid "Product Brand"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:215, ../../classes/rules/base.php:37, ../../classes/rules/cart.php:11, ../../classes/rules/cart.php:61, ../../classes/rules/cart.php:321, ../../classes/rules/products.php:467, ../../classes/rules/products.php:525, ../../classes/rules/schedule.php:142, ../../classes/rules/stock.php:68, ../../classes/rules/store.php:11, ../../classes/rules/store.php:135, ../../classes/rules/store.php:186
 msgid "is equal to"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:166, ../../classes/rules/base.php:38, ../../classes/rules/cart.php:12, ../../classes/rules/cart.php:83, ../../classes/rules/cart.php:337, ../../classes/rules/products.php:334, ../../classes/rules/products.php:409, ../../classes/rules/schedule.php:126, ../../classes/rules/stock.php:59, ../../classes/rules/store.php:12
+#: ../../woocommerce-conditional-content-main.php:216, ../../classes/rules/base.php:38, ../../classes/rules/cart.php:12, ../../classes/rules/cart.php:62, ../../classes/rules/cart.php:322, ../../classes/rules/products.php:468, ../../classes/rules/products.php:526, ../../classes/rules/schedule.php:143, ../../classes/rules/stock.php:69, ../../classes/rules/store.php:12, ../../classes/rules/store.php:136, ../../classes/rules/store.php:187
 msgid "is not equal to"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:183
+#: ../../woocommerce-conditional-content-main.php:233
 msgid "WooCommerce"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:184, ../../woocommerce-conditional-content-main.php:202, ../../woocommerce-conditional-content-main.php:220
+#: ../../woocommerce-conditional-content-main.php:234, ../../woocommerce-conditional-content-main.php:252, ../../woocommerce-conditional-content-main.php:270
 msgid "The single product page"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:189
+#: ../../woocommerce-conditional-content-main.php:239
 msgid "Before main content"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:195
+#: ../../woocommerce-conditional-content-main.php:245
 msgid "After main content"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:201
+#: ../../woocommerce-conditional-content-main.php:251
 msgid "Shop"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:207
+#: ../../woocommerce-conditional-content-main.php:257
 msgid "Before shop loop"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:213
+#: ../../woocommerce-conditional-content-main.php:263
 msgid "After shop loop"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:219
+#: ../../woocommerce-conditional-content-main.php:269
 msgid "Single Product"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:225
+#: ../../woocommerce-conditional-content-main.php:275
 msgid "Before single product summary"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:231
+#: ../../woocommerce-conditional-content-main.php:281
 msgid "After single product summary"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:237
-msgid "Before sale flash"
+#: ../../woocommerce-conditional-content-main.php:287
+msgid "After sale flash"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:243
-msgid "Before product images"
+#: ../../woocommerce-conditional-content-main.php:293
+msgid "After product images"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:249
+#: ../../woocommerce-conditional-content-main.php:299
 msgid "After product title"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:255
+#: ../../woocommerce-conditional-content-main.php:305
 msgid "After product price"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:261
+#: ../../woocommerce-conditional-content-main.php:311
 msgid "After product description"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:267
+#: ../../woocommerce-conditional-content-main.php:317
 msgid "After add to cart"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:273
+#: ../../woocommerce-conditional-content-main.php:323
 msgid "After product meta"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:279
+#: ../../woocommerce-conditional-content-main.php:329
 msgid "After product sharing"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:285
+#: ../../woocommerce-conditional-content-main.php:335
 msgid "After product data tabs"
 msgstr ""
 
-#: ../../woocommerce-conditional-content-main.php:291
+#: ../../woocommerce-conditional-content-main.php:341
 msgid "After related products"
 msgstr ""
 
-#: ../../admin/class-wc-conditional-content-admin-controller.php:148, ../../admin/views/metabox-rules.php:48
-msgid "or"
+#: ../../woocommerce-conditional-content-main.php:347
+msgid "Classic Cart"
 msgstr ""
 
-#: ../../admin/class-wc-conditional-content-admin-controller.php:149
-msgid "Apply this content when these conditions are matched"
+#: ../../woocommerce-conditional-content-main.php:348
+msgid "The classic cart page"
 msgstr ""
 
-#: ../../admin/class-wc-conditional-content-admin-controller.php:150, ../../admin/views/metabox-rules.php:51
+#: ../../woocommerce-conditional-content-main.php:353
+msgid "Before cart"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:359
+msgid "Before cart table"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:365
+msgid "After cart table"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:371
+msgid "Before cart totals"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:377
+msgid "Before checkout button"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:383
+msgid "After checkout button"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:389
+msgid "After cart"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:395
+msgid "Classic Checkout"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:396
+msgid "The classic checkout page"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:401
+msgid "Before checkout form"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:407
+msgid "Before customer details"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:413
+msgid "After customer details"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:419
+msgid "Before order review"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:425
+msgid "Before payment methods"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:431
+msgid "Before place order button"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:437
+msgid "After place order button"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:443
+msgid "After checkout form"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:449
+msgid "Order Received"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:450
+msgid "The order received page"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:455
+msgid "Before order details"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:461
+msgid "After order details"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:467
+msgid "Classic Mini Cart"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:468
+msgid "The classic mini cart widget"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:473
+msgid "Before mini cart"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:479
+msgid "Before mini cart buttons"
+msgstr ""
+
+#: ../../woocommerce-conditional-content-main.php:485
+msgid "After mini cart"
+msgstr ""
+
+#: ../../admin/class-wc-conditional-content-admin-controller.php:157, ../../admin/views/metabox-rules.php:42
+msgid "or when these conditions are matched"
+msgstr ""
+
+#: ../../admin/class-wc-conditional-content-admin-controller.php:158, ../../admin/views/metabox-rules.php:40
+msgid "This set matches when these conditions are met:"
+msgstr ""
+
+#: ../../admin/class-wc-conditional-content-admin-controller.php:158, ../../admin/views/metabox-rules.php:40
+msgid "Apply this content when these conditions are matched:"
+msgstr ""
+
+#: ../../admin/class-wc-conditional-content-admin-controller.php:159, ../../admin/views/metabox-rules.php:45
 msgid "Remove"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:30
+#: ../../admin/class-wc-conditional-content-admin-controller.php:197
+msgid "Not published. This condition set never matches."
+msgstr ""
+
+#: ../../admin/class-wc-conditional-content-admin-controller.php:195
+msgid "Not published. This content block never displays."
+msgstr ""
+
+#: ../../classes/class-wc-conditional-content-taxonomy.php:40, ../../classes/class-wc-conditional-content-taxonomy.php:43
+msgid "Content block updated."
+msgstr ""
+
+#: ../../classes/class-wc-conditional-content-taxonomy.php:41, ../../classes/class-wccc-condition-sets.php:166
+msgid "Custom field updated."
+msgstr ""
+
+#: ../../classes/class-wc-conditional-content-taxonomy.php:42, ../../classes/class-wccc-condition-sets.php:167
+msgid "Custom field deleted."
+msgstr ""
+
+#: ../../classes/class-wc-conditional-content-taxonomy.php:45
+msgid "Content block published."
+msgstr ""
+
+#: ../../classes/class-wc-conditional-content-taxonomy.php:46
+msgid "Content block saved."
+msgstr ""
+
+#: ../../classes/class-wc-conditional-content-taxonomy.php:47
+msgid "Content block submitted."
+msgstr ""
+
+#. translators: %s: the date and time the content block is scheduled for.
+#: ../../classes/class-wc-conditional-content-taxonomy.php:49
+msgid "Content block scheduled for: %s."
+msgstr ""
+
+#: ../../classes/class-wc-conditional-content-taxonomy.php:50
+msgid "Content block draft updated."
+msgstr ""
+
+#. translators: %s: number of content blocks.
+#: ../../classes/class-wc-conditional-content-taxonomy.php:66
+msgid "%s content block updated."
+msgid_plural "%s content blocks updated."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of content blocks.
+#: ../../classes/class-wc-conditional-content-taxonomy.php:68
+msgid "%s content block not updated, somebody is editing it."
+msgid_plural "%s content blocks not updated, somebody is editing them."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of content blocks.
+#: ../../classes/class-wc-conditional-content-taxonomy.php:70
+msgid "%s content block permanently deleted."
+msgid_plural "%s content blocks permanently deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of content blocks.
+#: ../../classes/class-wc-conditional-content-taxonomy.php:72
+msgid "%s content block moved to the Trash."
+msgid_plural "%s content blocks moved to the Trash."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of content blocks.
+#: ../../classes/class-wc-conditional-content-taxonomy.php:74
+msgid "%s content block restored from the Trash."
+msgid_plural "%s content blocks restored from the Trash."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ../../classes/class-wc-conditional-content-taxonomy.php:84
 msgctxt "Admin menu name"
 msgid "Content Blocks"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:34
+#: ../../classes/class-wc-conditional-content-taxonomy.php:88
 msgid "Content Blocks"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:35
+#: ../../classes/class-wc-conditional-content-taxonomy.php:89
 msgid "Content Block"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:36
+#: ../../classes/class-wc-conditional-content-taxonomy.php:90
 msgid "Add Content Block"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:37
+#: ../../classes/class-wc-conditional-content-taxonomy.php:91
 msgid "Add New Content Block"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:38
+#: ../../classes/class-wc-conditional-content-taxonomy.php:92, ../../classes/class-wccc-condition-sets.php:123
 msgid "Edit"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:39
+#: ../../classes/class-wc-conditional-content-taxonomy.php:93
 msgid "Edit Content Block"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:40
+#: ../../classes/class-wc-conditional-content-taxonomy.php:94
 msgid "New Content Blocks"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:41, ../../classes/class-wc-conditional-content-taxonomy.php:42
+#: ../../classes/class-wc-conditional-content-taxonomy.php:95, ../../classes/class-wc-conditional-content-taxonomy.php:96
 msgid "View Content Block"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:43
+#: ../../classes/class-wc-conditional-content-taxonomy.php:97
 msgid "Search Content Blocks"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:44
+#: ../../classes/class-wc-conditional-content-taxonomy.php:98
 msgid "No Content Blocks found"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:45
+#: ../../classes/class-wc-conditional-content-taxonomy.php:99
 msgid "No Content Blocks found in trash"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:46
+#: ../../classes/class-wc-conditional-content-taxonomy.php:100
 msgid "Parent Content Blocks"
 msgstr ""
 
-#: ../../classes/class-wc-conditional-content-taxonomy.php:49
+#: ../../classes/class-wc-conditional-content-taxonomy.php:103
 msgid "This is where conditional content blocks and their assoicated rules are stored."
 msgstr ""
 
-#: ../../admin/views/metabox-rules-rule-template.php:26, ../../admin/views/metabox-rules.php:89
-msgid "Loading..."
+#: ../../classes/class-wccc-condition-sets.php:119
+msgid "Condition Sets"
 msgstr ""
 
-#: ../../admin/views/metabox-rules-rule-template.php:27, ../../admin/views/metabox-rules.php:92
-msgid "and"
+#: ../../classes/class-wccc-condition-sets.php:120
+msgid "Condition Set"
 msgstr ""
 
-#: ../../admin/views/metabox-rules-rule-template.php:28, ../../admin/views/metabox-rules.php:97
-msgid "Remove condition"
+#: ../../classes/class-wccc-condition-sets.php:121
+msgid "Add Condition Set"
 msgstr ""
 
-#: ../../admin/views/metabox-rules-rule-template.php:28, ../../admin/views/metabox-rules.php:97
-msgid "remove"
+#: ../../classes/class-wccc-condition-sets.php:122
+msgid "Add New Condition Set"
 msgstr ""
 
-#: ../../admin/views/metabox-rules.php:28
+#: ../../classes/class-wccc-condition-sets.php:124
+msgid "Edit Condition Set"
+msgstr ""
+
+#: ../../classes/class-wccc-condition-sets.php:125
+msgid "New Condition Set"
+msgstr ""
+
+#: ../../classes/class-wccc-condition-sets.php:126
+msgid "Search Condition Sets"
+msgstr ""
+
+#: ../../classes/class-wccc-condition-sets.php:127
+msgid "No Condition Sets found"
+msgstr ""
+
+#: ../../classes/class-wccc-condition-sets.php:128
+msgid "No Condition Sets found in trash"
+msgstr ""
+
+#: ../../classes/class-wccc-condition-sets.php:129
+msgctxt "Admin menu name"
+msgid "Condition Sets"
+msgstr ""
+
+#: ../../classes/class-wccc-condition-sets.php:131
+msgid "Named rule sets that content blocks and code can reference."
+msgstr ""
+
+#: ../../classes/class-wccc-condition-sets.php:165, ../../classes/class-wccc-condition-sets.php:168
+msgid "Condition set updated."
+msgstr ""
+
+#: ../../classes/class-wccc-condition-sets.php:170
+msgid "Condition set published."
+msgstr ""
+
+#: ../../classes/class-wccc-condition-sets.php:171
+msgid "Condition set saved."
+msgstr ""
+
+#: ../../classes/class-wccc-condition-sets.php:172
+msgid "Condition set submitted."
+msgstr ""
+
+#. translators: %s: the date and time the condition set is scheduled for.
+#: ../../classes/class-wccc-condition-sets.php:174
+msgid "Condition set scheduled for: %s."
+msgstr ""
+
+#: ../../classes/class-wccc-condition-sets.php:175
+msgid "Condition set draft updated."
+msgstr ""
+
+#. translators: %s: number of condition sets.
+#: ../../classes/class-wccc-condition-sets.php:191
+msgid "%s condition set updated."
+msgid_plural "%s condition sets updated."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of condition sets.
+#: ../../classes/class-wccc-condition-sets.php:193
+msgid "%s condition set not updated, somebody is editing it."
+msgid_plural "%s condition sets not updated, somebody is editing them."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of condition sets.
+#: ../../classes/class-wccc-condition-sets.php:195
+msgid "%s condition set permanently deleted."
+msgid_plural "%s condition sets permanently deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of condition sets.
+#: ../../classes/class-wccc-condition-sets.php:197
+msgid "%s condition set moved to the Trash."
+msgid_plural "%s condition sets moved to the Trash."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of condition sets.
+#: ../../classes/class-wccc-condition-sets.php:199
+msgid "%s condition set restored from the Trash."
+msgid_plural "%s condition sets restored from the Trash."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ../../classes/class-wccc-condition-sets.php:211, ../../admin/views/metabox-rules.php:22
 msgid "Rules"
 msgstr ""
 
-#: ../../admin/views/metabox-rules.php:29
+#: ../../classes/class-wccc-evaluate-endpoint.php:60
+msgid "Too many requests."
+msgstr ""
+
+#: ../../classes/class-wccc-evaluate-endpoint.php:64
+msgid "The request is too large."
+msgstr ""
+
+#: ../../classes/class-wccc-rest-private-posts-controller.php:48
+msgid "Sorry, you are not allowed to view these items."
+msgstr ""
+
+#: ../../admin/views/metabox-rules-rule-template.php:28, ../../admin/views/metabox-rules.php:90
+msgid "Loading..."
+msgstr ""
+
+#: ../../admin/views/metabox-rules-rule-template.php:29, ../../admin/views/metabox-rules.php:93
+msgid "and"
+msgstr ""
+
+#: ../../admin/views/metabox-rules-rule-template.php:30, ../../admin/views/metabox-rules.php:98
+msgid "Remove condition"
+msgstr ""
+
+#: ../../admin/views/metabox-rules-rule-template.php:30, ../../admin/views/metabox-rules.php:98
+msgid "remove"
+msgstr ""
+
+#: ../../admin/views/metabox-rules.php:23
+msgid "Create the rules this set matches."
+msgstr ""
+
+#: ../../admin/views/metabox-rules.php:23
 msgid "Create a set of rules to determine when the content defined above will be displayed."
 msgstr ""
 
-#: ../../admin/views/metabox-rules.php:46
-msgid "Apply this content when these conditions are matched:"
+#. translators: %s: rule type slug
+#: ../../admin/views/metabox-rules.php:65
+msgid "%s (unavailable)"
 msgstr ""
 
-#: ../../admin/views/metabox-rules.php:111
-msgid "or when these conditions are matched"
-msgstr ""
-
-#: ../../admin/views/metabox-rules.php:113
+#: ../../admin/views/metabox-rules.php:112
 msgid "Add a set of conditions"
 msgstr ""
 
-#: ../../admin/views/metabox-rules.php:113
+#: ../../admin/views/metabox-rules.php:112
 msgid "Add Rule Set"
 msgstr ""
 
-#: ../../admin/views/metabox-settings.php:21
-msgid "Show Content"
-msgstr ""
-
-#: ../../admin/views/metabox-settings.php:23
-msgid "Type:"
-msgstr ""
-
-#: ../../admin/views/metabox-settings.php:25
-msgid "Once"
-msgstr ""
-
-#: ../../admin/views/metabox-settings.php:26
-msgid "In Loop"
+#: ../../admin/views/metabox-settings.php:24
+msgid "Shortcode"
 msgstr ""
 
 #: ../../admin/views/metabox-settings.php:28
-msgid "Is this content displayed in a loop?."
+msgid "Show Content"
 msgstr ""
 
 #: ../../admin/views/metabox-settings.php:30
@@ -390,27 +712,35 @@ msgid "Location:"
 msgstr ""
 
 #: ../../admin/views/metabox-settings.php:41
+msgid "Block editor"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:42, ../../classes/blocks/class-wccc-content-block.php:308
+msgid "Manual placement only"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:45, ../../admin/views/metabox-settings.php:101
 msgid "Custom"
 msgstr ""
 
-#: ../../admin/views/metabox-settings.php:42
+#: ../../admin/views/metabox-settings.php:46
 msgid "Custom Action"
 msgstr ""
 
-#: ../../admin/views/metabox-settings.php:47
+#: ../../admin/views/metabox-settings.php:51
 msgid "Choose where you would like this content to be displayed."
 msgstr ""
 
-#: ../../admin/views/metabox-settings.php:54
+#: ../../admin/views/metabox-settings.php:58
 msgid "Action Hook Name"
 msgstr ""
 
-#: ../../admin/views/metabox-settings.php:59
+#: ../../admin/views/metabox-settings.php:61
 msgid "Priority"
 msgstr ""
 
 #. translators: %s: documentation URL
-#: ../../admin/views/metabox-settings.php:67
+#: ../../admin/views/metabox-settings.php:68
 msgid "Enter the name and priority of an action where this content should be output. See the <a href=\"%s\">woocommerce hooks and filter reference</a> for a full list of all template actions and filters."
 msgstr ""
 
@@ -418,8 +748,77 @@ msgstr ""
 msgid "Accepted Function Args"
 msgstr ""
 
-#: ../../admin/views/metabox-settings.php:77
+#: ../../admin/views/metabox-settings.php:76
 msgid "Optional. The number of arguments the function accepts. Default 0."
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:79
+msgid "Appearance"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:83
+msgid "Style"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:85
+msgid "None"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:86
+msgid "Notice"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:87
+msgid "Outline"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:88
+msgid "Callout"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:89
+msgid "Banner"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:95
+msgid "Tone"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:97
+msgid "Neutral"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:98
+msgid "Info"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:99
+msgid "Success"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:100
+msgid "Warning"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:107
+msgid "Color"
+msgstr ""
+
+#: ../../admin/views/metabox-settings.php:112
+msgid "Sample message"
+msgstr ""
+
+#: ../../classes/blocks/class-wccc-content-block.php:219
+msgid "Placement can only be set to manual."
+msgstr ""
+
+#. translators: %s: action hook name
+#: ../../classes/blocks/class-wccc-content-block.php:316
+msgid "Custom action: %s"
+msgstr ""
+
+#: ../../classes/blocks/class-wccc-content-block.php:325
+msgid "Unknown location"
 msgstr ""
 
 #: ../../classes/inputs/cart-category-select.php:39, ../../classes/inputs/cart-category-select.php:44, ../../classes/inputs/cart-product-select.php:25, ../../classes/inputs/cart-product-select.php:30, ../../classes/inputs/geo-postal-code-entry.php:33, ../../classes/inputs/order-status.php:40
@@ -459,7 +858,7 @@ msgid "Zip/Postalcode ( One per line )"
 msgstr ""
 
 #: ../../classes/inputs/html-always.php:16
-msgid "Content will always display for all shoppers on your site. This will override any other rule you define."
+msgid "Matches every time."
 msgstr ""
 
 #: ../../classes/inputs/order-status.php:34
@@ -478,63 +877,63 @@ msgstr ""
 msgid "Field Value"
 msgstr ""
 
-#: ../../classes/rules/cart.php:13, ../../classes/rules/cart.php:84, ../../classes/rules/cart.php:338, ../../classes/rules/products.php:335, ../../classes/rules/products.php:410, ../../classes/rules/schedule.php:127, ../../classes/rules/stock.php:60, ../../classes/rules/store.php:13
+#: ../../classes/rules/cart.php:13, ../../classes/rules/cart.php:63, ../../classes/rules/cart.php:323, ../../classes/rules/products.php:469, ../../classes/rules/products.php:527, ../../classes/rules/schedule.php:144, ../../classes/rules/stock.php:70, ../../classes/rules/store.php:13, ../../classes/rules/store.php:137, ../../classes/rules/store.php:188
 msgid "is greater than"
 msgstr ""
 
-#: ../../classes/rules/cart.php:14, ../../classes/rules/cart.php:85, ../../classes/rules/cart.php:339, ../../classes/rules/products.php:336, ../../classes/rules/products.php:411, ../../classes/rules/schedule.php:128, ../../classes/rules/stock.php:61, ../../classes/rules/store.php:14
+#: ../../classes/rules/cart.php:14, ../../classes/rules/cart.php:64, ../../classes/rules/cart.php:324, ../../classes/rules/products.php:470, ../../classes/rules/products.php:528, ../../classes/rules/schedule.php:145, ../../classes/rules/stock.php:71, ../../classes/rules/store.php:14, ../../classes/rules/store.php:138, ../../classes/rules/store.php:189
 msgid "is less than"
 msgstr ""
 
-#: ../../classes/rules/cart.php:15, ../../classes/rules/cart.php:86, ../../classes/rules/cart.php:340, ../../classes/rules/products.php:337, ../../classes/rules/products.php:412, ../../classes/rules/schedule.php:129, ../../classes/rules/stock.php:62, ../../classes/rules/store.php:15
+#: ../../classes/rules/cart.php:15, ../../classes/rules/cart.php:65, ../../classes/rules/cart.php:325, ../../classes/rules/products.php:471, ../../classes/rules/products.php:529, ../../classes/rules/schedule.php:146, ../../classes/rules/stock.php:72, ../../classes/rules/store.php:15, ../../classes/rules/store.php:139, ../../classes/rules/store.php:190
 msgid "is greater or equal to"
 msgstr ""
 
-#: ../../classes/rules/cart.php:16, ../../classes/rules/cart.php:87, ../../classes/rules/cart.php:341, ../../classes/rules/products.php:338, ../../classes/rules/products.php:413, ../../classes/rules/schedule.php:130, ../../classes/rules/stock.php:63, ../../classes/rules/store.php:16
+#: ../../classes/rules/cart.php:16, ../../classes/rules/cart.php:66, ../../classes/rules/cart.php:326, ../../classes/rules/products.php:472, ../../classes/rules/products.php:530, ../../classes/rules/schedule.php:147, ../../classes/rules/stock.php:73, ../../classes/rules/store.php:16, ../../classes/rules/store.php:140, ../../classes/rules/store.php:191
 msgid "is less or equal to"
 msgstr ""
 
-#: ../../classes/rules/cart.php:147, ../../classes/rules/cart.php:218
+#: ../../classes/rules/cart.php:111, ../../classes/rules/cart.php:187
 msgid "contains less than"
 msgstr ""
 
-#: ../../classes/rules/cart.php:148, ../../classes/rules/cart.php:219
+#: ../../classes/rules/cart.php:112, ../../classes/rules/cart.php:188
 msgid "contains at least"
 msgstr ""
 
-#: ../../classes/rules/cart.php:149, ../../classes/rules/cart.php:220
+#: ../../classes/rules/cart.php:113, ../../classes/rules/cart.php:189
 msgid "contains exactly"
 msgstr ""
 
-#: ../../classes/rules/cart.php:304, ../../classes/rules/products.php:140, ../../classes/rules/products.php:281
+#: ../../classes/rules/cart.php:271, ../../classes/rules/products.php:141, ../../classes/rules/products.php:323, ../../classes/rules/products.php:390
 msgid "in"
 msgstr ""
 
-#: ../../classes/rules/cart.php:305, ../../classes/rules/products.php:141, ../../classes/rules/products.php:282
+#: ../../classes/rules/cart.php:272, ../../classes/rules/products.php:142, ../../classes/rules/products.php:324, ../../classes/rules/products.php:391
 msgid "not in"
 msgstr ""
 
-#: ../../classes/rules/geo.php:12, ../../classes/rules/products.php:52, ../../classes/rules/products.php:87, ../../classes/rules/sales.php:12, ../../classes/rules/schedule.php:63, ../../classes/rules/stock.php:11, ../../classes/rules/taxonomy.php:12, ../../classes/rules/users.php:12, ../../classes/rules/users.php:63, ../../classes/rules/users.php:124, ../../classes/rules/wordpress.php:29, ../../classes/rules/wordpress.php:132, ../../classes/rules/wpml.php:12
+#: ../../classes/rules/geo.php:12, ../../classes/rules/products.php:23, ../../classes/rules/products.php:74, ../../classes/rules/sales.php:12, ../../classes/rules/schedule.php:75, ../../classes/rules/stock.php:11, ../../classes/rules/taxonomy.php:12, ../../classes/rules/users.php:12, ../../classes/rules/users.php:86, ../../classes/rules/users.php:170, ../../classes/rules/wordpress.php:18, ../../classes/rules/wordpress.php:161, ../../classes/rules/wpml.php:12
 msgid "is"
 msgstr ""
 
-#: ../../classes/rules/geo.php:13, ../../classes/rules/products.php:53, ../../classes/rules/products.php:88, ../../classes/rules/sales.php:13, ../../classes/rules/schedule.php:64, ../../classes/rules/stock.php:12, ../../classes/rules/taxonomy.php:13, ../../classes/rules/users.php:13, ../../classes/rules/users.php:64, ../../classes/rules/users.php:125, ../../classes/rules/wordpress.php:30, ../../classes/rules/wpml.php:13
+#: ../../classes/rules/geo.php:13, ../../classes/rules/products.php:24, ../../classes/rules/products.php:75, ../../classes/rules/sales.php:13, ../../classes/rules/schedule.php:76, ../../classes/rules/stock.php:12, ../../classes/rules/taxonomy.php:13, ../../classes/rules/users.php:13, ../../classes/rules/users.php:87, ../../classes/rules/users.php:171, ../../classes/rules/wordpress.php:19, ../../classes/rules/wpml.php:13
 msgid "is not"
 msgstr ""
 
-#: ../../classes/rules/products.php:192
+#: ../../classes/rules/products.php:208
 msgid "has"
 msgstr ""
 
-#: ../../classes/rules/products.php:193
+#: ../../classes/rules/products.php:209
 msgid "does not have"
 msgstr ""
 
-#: ../../classes/rules/products.php:406
+#: ../../classes/rules/products.php:523
 msgid "is empty"
 msgstr ""
 
-#: ../../classes/rules/products.php:407
+#: ../../classes/rules/products.php:524
 msgid "is not empty"
 msgstr ""
 
@@ -546,39 +945,47 @@ msgstr ""
 msgid "On Sale"
 msgstr ""
 
-#: ../../classes/rules/sales.php:60, ../../classes/rules/schedule.php:11
+#: ../../classes/rules/sales.php:70
+msgid "starts on or before"
+msgstr ""
+
+#: ../../classes/rules/sales.php:71
+msgid "ends on or after"
+msgstr ""
+
+#: ../../classes/rules/schedule.php:11
 msgid "starts"
 msgstr ""
 
-#: ../../classes/rules/sales.php:61, ../../classes/rules/schedule.php:12
+#: ../../classes/rules/schedule.php:12
 msgid "ends"
 msgstr ""
 
-#: ../../classes/rules/schedule.php:73
+#: ../../classes/rules/schedule.php:85
 msgid "Sunday"
 msgstr ""
 
-#: ../../classes/rules/schedule.php:74
+#: ../../classes/rules/schedule.php:86
 msgid "Monday"
 msgstr ""
 
-#: ../../classes/rules/schedule.php:75
+#: ../../classes/rules/schedule.php:87
 msgid "Tuesday"
 msgstr ""
 
-#: ../../classes/rules/schedule.php:76
+#: ../../classes/rules/schedule.php:88
 msgid "Wednesday"
 msgstr ""
 
-#: ../../classes/rules/schedule.php:77
+#: ../../classes/rules/schedule.php:89
 msgid "Thursday"
 msgstr ""
 
-#: ../../classes/rules/schedule.php:78
+#: ../../classes/rules/schedule.php:90
 msgid "Friday"
 msgstr ""
 
-#: ../../classes/rules/schedule.php:79
+#: ../../classes/rules/schedule.php:91
 msgid "Saturday"
 msgstr ""
 
@@ -590,18 +997,30 @@ msgstr ""
 msgid "In Stock"
 msgstr ""
 
-#: ../../classes/rules/store.php:113
+#: ../../classes/rules/store.php:79
 msgid "has purchased"
 msgstr ""
 
-#: ../../classes/rules/store.php:114
+#: ../../classes/rules/store.php:80
 msgid "has not purchased"
 msgstr ""
 
-#: ../../classes/rules/wordpress.php:82
+#: ../../classes/rules/wordpress.php:94
 msgid "is one of"
 msgstr ""
 
-#: ../../classes/rules/wordpress.php:83
+#: ../../classes/rules/wordpress.php:95
 msgid "is not one of"
+msgstr ""
+
+#: ../../classes/rules/wordpress.php:169
+msgid "Singular"
+msgstr ""
+
+#: ../../classes/rules/wordpress.php:170
+msgid "Archive / Category Page"
+msgstr ""
+
+#: ../../classes/rules/wordpress.php:171
+msgid "Both"
 msgstr ""

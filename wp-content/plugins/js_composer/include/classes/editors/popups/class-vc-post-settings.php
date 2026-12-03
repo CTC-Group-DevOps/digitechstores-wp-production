@@ -57,8 +57,6 @@ class Vc_Post_Settings {
 			'controls' => $this->getControls(),
 			'box' => $this,
 			'page_settings_data' => [
-				'can_unfiltered_html_cap' =>
-					vc_user_access()->part( 'unfiltered_html' )->checkStateAny( true, null )->get(),
 				'post_title' => $this->post->post_title,
 				'is_hide_title' => wpb_is_hide_title( $this->post->ID ),
 			],

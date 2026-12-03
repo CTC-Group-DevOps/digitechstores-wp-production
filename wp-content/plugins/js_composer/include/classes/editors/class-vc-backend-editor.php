@@ -9,16 +9,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
-/**
- * Base functionality for VC editors
- *
- * @package WPBakeryPageBuilder
- * @since 7.4
- */
 require_once vc_path_dir( 'EDITORS_DIR', 'class-vc-editor.php' );
 
 /**
- * VC backend editor.
+ * WPBakery backend editor.
  *
  * This editor is available on default Wp post/page admin edit page. ON admin_init callback adds meta box to
  * edit page.
@@ -33,6 +27,15 @@ class Vc_Backend_Editor extends Vc_Editor {
 	 * @var mixed
 	 */
 	public $post = false;
+
+	/**
+	 * Vc_Backend_Editor constructor.
+	 */
+	public function __construct() {
+		$this->assets_service = new Wpb_Element_Assets_Service(
+			'admin_enqueue_css', 'admin_enqueue_js'
+		);
+	}
 
 	/**
 	 * This method is called by Vc_Manager to register required action hooks for VC backend editor.
@@ -196,7 +199,7 @@ class Vc_Backend_Editor extends Vc_Editor {
 		/**
 		 * TODO: setter/getter for $post
 		 */
-		if ( ! is_object( $post ) || 'WP_Post' !== get_class( $post ) || ! isset( $post->ID ) ) {
+		if ( ! is_object( $post ) || 'WP_Post' !== get_class( $post ) ) {
 			return false;
 		}
 		$this->post = $post;
@@ -351,8 +354,6 @@ class Vc_Backend_Editor extends Vc_Editor {
 		if ( $this->editorEnabled() ) {
 			$this->enqueueJs();
 			$this->enqueueCss();
-			WPBakeryShortCodeFishBones::enqueueCss();
-			WPBakeryShortCodeFishBones::enqueueJs();
 		} else {
 			wp_enqueue_script( 'vc-backend-actions-js' );
 			$this->enqueueCss(); // needed for navbar @todo split.
@@ -384,7 +385,6 @@ class Vc_Backend_Editor extends Vc_Editor {
 		// used in post settings editor.
 		wp_register_script( 'ace-editor', vc_asset_url( 'lib/vendor/dist/ace-builds/src-min-noconflict/ace.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 		wp_register_script( 'wpb-code-editor', vc_asset_url( 'js/dist/post-code-editor.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
-		wp_register_script( 'webfont', 'https://ajax.googleapis.com/ajax/libs/webfont/1.6.26/webfont.js', [], WPB_VC_VERSION, true ); // Google Web Font CDN.
 		wp_register_script( 'wpb-popper', vc_asset_url( 'lib/vendor/dist/@popperjs/core/dist/umd/popper.min.js' ), [], WPB_VC_VERSION, true );
 		wp_register_script( 'pickr', vc_asset_url( 'lib/vendor/dist/@simonwep/pickr/dist/pickr.es5.min.js' ), [], WPB_VC_VERSION, true );
 		wp_register_script( 'wpb-select2', vc_asset_url( 'lib/vc/wpb-select2/select2.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
@@ -408,8 +408,8 @@ class Vc_Backend_Editor extends Vc_Editor {
 	 * Registers CSS files needed for the backend editor.
 	 */
 	public function registerBackendCss() {
-		wp_register_style( 'js_composer', Vc_Css_Manager::get_backend_editor_css_file(), [], WPB_VC_VERSION, false );
-		wp_register_style( 'wpb_modules_css', vc_asset_url( 'css/modules.min.css' ), [], WPB_VC_VERSION, false );
+		wp_register_style( 'js_composer', Wpb_Assets_Optimization_Manager::get_backend_editor_css_file(), [], WPB_VC_VERSION );
+		wp_register_style( 'wpb_modules_css', vc_asset_url( 'css/modules.min.css' ), [], WPB_VC_VERSION );
 
 		if ( $this->editorEnabled() ) {
 			/**
@@ -432,8 +432,8 @@ class Vc_Backend_Editor extends Vc_Editor {
 			 * @todo check for usages
 			 */
 			wp_register_style( 'vc_animate-css', vc_asset_url( 'lib/vendor/dist/animate.css/animate.min.css' ), [], WPB_VC_VERSION );
-			wp_register_style( 'pickr', vc_asset_url( 'lib/vendor/dist/@simonwep/pickr/dist/themes/classic.min.css' ), [], WPB_VC_VERSION, false );
-			wp_register_style( 'wpb-select2', vc_asset_url( 'lib/vc/wpb-select2/select2.min.css' ), [], WPB_VC_VERSION, false );
+			wp_register_style( 'pickr', vc_asset_url( 'lib/vendor/dist/@simonwep/pickr/dist/themes/classic.min.css' ), [], WPB_VC_VERSION );
+			wp_register_style( 'wpb-select2', vc_asset_url( 'lib/vc/wpb-select2/select2.min.css' ), [], WPB_VC_VERSION );
 			// When version is added, we can't use multiple fonts, it only loads the last font from the url.
 			// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 			wp_register_style( 'vc_google_fonts', 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,500;1,14..32,500&family=Open+Sans:ital,wght@1,600&family=Roboto:wght@400;700&family=Roboto:ital,wght@1,500&family=Sora:wght@500;600&display=swap&ver=' . WPB_VC_VERSION, [], null );
@@ -472,7 +472,6 @@ class Vc_Backend_Editor extends Vc_Editor {
 			'wpb_php_js',
 			// used in our files [e.g. edit form saving sprintf].
 			'wpb_json-js',
-			'webfont',
 			'wpb-popper',
 			'vc-backend-min-js',
 			'wpb-modules-js',
@@ -494,7 +493,7 @@ class Vc_Backend_Editor extends Vc_Editor {
 		}
 
 		$post_id = $this->get_post_id();
-		if ( Vc_Css_Manager::should_load_optimized_css( $post_id ) ) {
+		if ( Wpb_Assets_Optimization_Manager::should_load_optimized( 'css', $post_id ) ) {
 			$dependencies[] = 'vc-backend-css-loader';
 		}
 
@@ -607,7 +606,7 @@ class Vc_Backend_Editor extends Vc_Editor {
 
 		$source = empty( $params['source'] ) ? 'media_library' : $params['source'];
 
-		$image_data = wpb_get_image_data_by_source( $source, $post_id, $image_id, null, $params );
+		$image_data = wpb_get_image_data_by_source( $source, $post_id, $image_id, '', $params );
 		wp_send_json_success( $image_data );
 	}
 
@@ -633,7 +632,7 @@ class Vc_Backend_Editor extends Vc_Editor {
 			$element_data['source'],
 			$element_data['postId'],
 			$image_id,
-			null
+			''
 		);
 	}
 
@@ -692,7 +691,7 @@ class Vc_Backend_Editor extends Vc_Editor {
 			wp_send_json_error( 'No shortcodes specified' );
 		}
 
-		if ( ! Vc_Css_Manager::should_load_optimized_css( $post_id ) ) {
+		if ( ! Wpb_Assets_Optimization_Manager::should_load_optimized( 'css', $post_id ) ) {
 			wp_send_json_success( [ 'css' => [] ] );
 		}
 

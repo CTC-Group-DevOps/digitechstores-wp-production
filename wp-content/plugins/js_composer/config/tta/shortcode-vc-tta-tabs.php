@@ -42,7 +42,9 @@ $params = [
 		'param_name' => 'color',
 		'heading' => esc_html__( 'Inactive color', 'js_composer' ),
 		'description' => esc_html__( 'Select tabs color.', 'js_composer' ),
-		'std' => '#EBEBEB',
+		'settings' => [
+			'default' => '#EBEBEB',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'styles',
 	],
@@ -51,14 +53,18 @@ $params = [
 		'param_name' => 'active_color',
 		'heading' => esc_html__( 'Active color', 'js_composer' ),
 		'description' => esc_html__( 'Select active tab color.', 'js_composer' ),
-		'std' => '#F8F8F8',
+		'settings' => [
+			'default' => '#F8F8F8',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'styles',
 	],
 	[
 		'type' => 'toggle',
 		'param_name' => 'fill_content_area',
-		'std' => 'true',
+		'settings' => [
+			'default' => 'true',
+		],
 		'heading' => esc_html__( 'Fill content area', 'js_composer' ),
 		'description' => esc_html__( 'Enable to fill the content area with the active color.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
@@ -76,7 +82,9 @@ $params = [
 			'h6' => 'h6',
 			'p' => 'p',
 		],
-		'std' => 'h4',
+		'settings' => [
+			'default' => 'h4',
+		],
 		'heading' => esc_html__( 'Title tag', 'js_composer' ),
 		'description' => esc_html__( 'Select title tag.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
@@ -86,8 +94,10 @@ $params = [
 		'type' => 'button_group',
 		'param_name' => 'alignment',
 		'heading' => esc_html__( 'Alignment', 'js_composer' ),
-		'value'       => vc_config()->get_text_align_param_value(),
-		'std' => 'left',
+		'value'       => vc_config()->get_text_align_param_value( [ 'justify' ] ),
+		'settings' => [
+			'default' => 'left',
+		],
 		'description' => esc_html__( 'Select tabs section title alignment.', 'js_composer' ),
 		'section' => 'structure',
 	],
@@ -108,8 +118,8 @@ $params = [
 		'param_name' => 'spacing',
 		'heading' => esc_html__( 'Spacing', 'js_composer' ),
 		'description' => esc_html__( 'Select tabs spacing.', 'js_composer' ),
-		'std' => '1',
 		'settings' => [
+			'default' => '1',
 			'min' => 0,
 			'step' => 1,
 			'units' => true,
@@ -120,8 +130,8 @@ $params = [
 	[
 		'type' => 'number',
 		'param_name' => 'gap',
-		'std' => '0',
 		'settings' => [
+			'default' => '0',
 			'min' => 0,
 			'step' => 1,
 			'units' => true,
@@ -134,8 +144,8 @@ $params = [
 	[
 		'type' => 'number',
 		'param_name' => 'autoplay',
-		'std' => '',
 		'settings' => [
+			'default' => '',
 			'min' => 0,
 			'step' => 1,
 		],
@@ -179,7 +189,9 @@ $params = [
 		'heading' => esc_html__( 'Pagination color', 'js_composer' ),
 		'description' => esc_html__( 'Select pagination color.', 'js_composer' ),
 		'param_holder_class' => 'vc_colored-dropdown',
-		'std' => '#ebebeb',
+		'settings' => [
+			'default' => '#ebebeb',
+		],
 		'dependency' => [
 			'element' => 'pagination_style',
 			'not_empty' => true,
@@ -204,11 +216,14 @@ $params = [
 			'h6' => 'h6',
 			'p' => 'p',
 		],
-		'std' => 'h2',
+		'settings' => [
+			'default' => 'h2',
+		],
 		'heading' => esc_html__( 'Widget title tag', 'js_composer' ),
 		'description' => esc_html__( 'Select widget title tag.', 'js_composer' ),
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Tabs', 'js_composer' ),

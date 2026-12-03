@@ -91,7 +91,9 @@ $params = [
 		'description' => esc_html__( 'Select animation style.', 'js_composer' ),
 		'param_name' => 'animation',
 		'value' => vc_get_shared( 'animation styles' ),
-		'std' => 'easeInOutCubic',
+		'settings' => [
+			'default' => 'easeInOutCubic',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'general',
 	],
@@ -100,11 +102,11 @@ $params = [
 		'heading' => esc_html__( 'Gap', 'js_composer' ),
 		'param_name' => 'stroke_width',
 		'settings' => [
+			'default' => 2,
 			'min' => 0,
 			'max' => 5,
 		],
 		'description' => esc_html__( 'Select gap size.', 'js_composer' ),
-		'std' => 2,
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'general',
 	],
@@ -128,7 +130,9 @@ $params = [
 		'param_name' => 'tooltips',
 		'description' => esc_html__( 'If checked, chart will show values on hover.', 'js_composer' ),
 		'value' => 'yes',
-		'std' => 'yes',
+		'settings' => [
+			'default' => 'yes',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'general',
 	],
@@ -138,7 +142,9 @@ $params = [
 		'param_name' => 'legend',
 		'description' => esc_html__( 'If checked, chart will have legend.', 'js_composer' ),
 		'value' => 'yes',
-		'std' => 'yes',
+		'settings' => [
+			'default' => 'yes',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'general',
 	],
@@ -168,7 +174,9 @@ $params = [
 			esc_html__( 'Right', 'js_composer' ) => 'right',
 		],
 		'description' => esc_html__( 'Select legend position.', 'js_composer' ),
-		'std' => 'left',
+		'settings' => [
+			'default' => 'left',
+		],
 		'dependency' => [
 			'element' => 'legend',
 			'value' => 'yes',
@@ -185,6 +193,7 @@ $params = [
 		'section' => 'title',
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Round chart', 'js_composer' ),

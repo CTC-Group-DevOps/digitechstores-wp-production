@@ -162,7 +162,7 @@ if ( ! function_exists( 'woodmart_product_filters_shortcode' ) ) {
 		$output = ob_get_clean();
 
 		if ( class_exists( 'WD_WPBakeryShortCodeFix' ) ) {
-			$output = apply_filters( 'vc_shortcode_output', $output, new WD_WPBakeryShortCodeFix(), $atts, 'woodmart_info_box' );
+			$output = apply_filters( 'vc_shortcode_output', $output, new WD_WPBakeryShortCodeFix( 'woodmart_product_filters' ), $atts, 'woodmart_product_filters' );
 		}
 
 		return $output;

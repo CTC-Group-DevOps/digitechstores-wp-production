@@ -99,10 +99,13 @@ var woodmartThemeModule = {};
 
 			var isThemeSettings = id.indexOf('theme_settings_') !== -1;
 			var isThemeSettingsDefault = id.indexOf('theme_settings_default') !== -1;
+			// Styles already printed on the page but not tracked in woodmart_page_css
+			// (e.g. Elementor V4 atomic base-desktop-css, default-desktop-css, global/local styles).
+			var isAlreadyOnPage = !isThemeSettings && null !== document.getElementById(id);
 
 			$link.remove();
 
-			if ('undefined' === typeof woodmart_page_css[id] && !isThemeSettingsDefault) {
+			if ('undefined' === typeof woodmart_page_css[id] && !isThemeSettingsDefault && !isAlreadyOnPage) {
 				if (!isThemeSettings) {
 					woodmart_page_css[id] = href;
 				}
@@ -2663,9 +2666,11 @@ window.addEventListener('load',function() {
 		'frontend/element_ready/wd_single_product_add_to_cart.default'
 	], function(index, value) {
 		woodmartThemeModule.wdElementorAddAction(value, function($wrapper) {
-			$wrapper.find('.variations_form').each(function() {
-				$(this).wc_variation_form();
-			});
+			if ('function' === typeof $.fn.wc_variation_form) {
+				$wrapper.find('.variations_form').each(function() {
+					$(this).wc_variation_form();
+				});
+			}
 
 			woodmartThemeModule.swatchesVariations();
 		});
@@ -2693,6 +2698,13 @@ window.addEventListener('load',function() {
 			}
 
 			$variation_form.data('swatches', true);
+
+			// WooCommerce swaps the whole product gallery DOM itself on variation change
+			// (native variation gallery). These events fire once the new gallery is in the
+			// DOM, so re-scan lazy-loaded images to replace their placeholders.
+			$variation_form.on('show_variation hide_variation', function() {
+				woodmartThemeModule.$document.trigger('wood-images-loaded');
+			});
 
 			if (!$variation_form.data('product_variations')) {
 				$variation_form.find('.wd-swatches-product').find('> .wd-swatch').addClass('wd-enabled');
@@ -3409,12 +3421,12 @@ window.addEventListener('load',function() {
 
 			product.addClass('wd-loading-image');
 
-			image.attr('src', src).attr('srcset', srcset).attr('image_sizes', image_sizes).one('load', function() {
+			image.attr('src', src).attr('srcset', srcset).attr('sizes', image_sizes).one('load', function() {
 				product.removeClass('wd-loading-image');
 			});
 
 			if (source.length > 0) {
-				source.attr('srcset', srcset).attr('image_sizes', image_sizes);
+				source.attr('srcset', srcset).attr('sizes', image_sizes);
 			}
 		});
 	};
@@ -8451,7 +8463,7 @@ woodmartThemeModule.addGiftProduct = function() {
 						return;
 					}
 
-					if ( window.wp?.data ) {
+					if ( window.wp?.data?.select( 'wc/store/cart' ) ) {
 						window.wp.data.dispatch( 'wc/store/cart' ).invalidateResolutionForStore();
 						updateGiftsTable();
 					} else {
@@ -9240,6 +9252,10 @@ window.addEventListener('load', function() {
 		}
 
 		function tryInitCart( storeSelect ) {
+			if ( ! storeSelect ) {
+				return false;
+			}
+
 			const cartData = storeSelect.getCartData();
 
 			if ( ! cartData || ! Array.isArray( cartData.items ) ) {
@@ -9260,6 +9276,10 @@ window.addEventListener('load', function() {
 
 		subscribe( function () {
 			const storeSelect = select( CART_STORE_KEY );
+
+			if ( ! storeSelect ) {
+				return;
+			}
 
 			if ( ! cartInitialized ) {
 				tryInitCart( storeSelect );

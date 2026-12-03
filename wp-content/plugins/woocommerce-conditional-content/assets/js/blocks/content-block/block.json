@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "wccc/content-block",
+  "title": "Conditional Content",
+  "category": "widgets",
+  "icon": "visibility",
+  "description": "A content block, shown when its rules match.",
+  "keywords": [
+    "conditional",
+    "content block",
+    "rules"
+  ],
+  "textdomain": "wc_conditional_content",
+  "attributes": {
+    "contentId": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "usesContext": [
+    "postId",
+    "postType"
+  ],
+  "supports": {
+    "html": false,
+    "customClassName": false
+  },
+  "editorScript": "file:./index.js"
+}

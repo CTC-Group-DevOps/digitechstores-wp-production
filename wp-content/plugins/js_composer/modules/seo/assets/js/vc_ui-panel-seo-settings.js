@@ -37,6 +37,7 @@ if ( !window.vc ) {
 				'change .vc-preview-radio input[type="radio"]': 'changePreviewMode',
 				'input #vc_seo-title-field, #vc_seo-description-field, #vc_seo-slug-field': 'updateGeneralPreviewText',
 				'blur #vc_seo-title-field, #vc_seo-description-field': 'fillSocialInputs',
+				'blur #vc_seo-slug-field': 'slugifyField',
 				'change #vc_focus-keyphrase-field, #vc_seo-title-field, #vc_seo-description-field, #vc_seo-slug-field, #social-title-facebook, #social-description-facebook, #social-title-x, #social-description-x': 'handleInputChange'
 			},
 			initialize: function () {
@@ -179,6 +180,15 @@ if ( !window.vc ) {
 				var previewElement = this.$el.find( '#' + previewElementId );
 				if ( previewElement ) {
 					previewElement.text( value );
+				}
+			},
+			slugifyField ( e ) {
+				const $field = $( e.currentTarget );
+				const slug = window.vc.utils.slugify( $field.val() );
+
+				if ( slug !== $field.val() ) {
+					// trigger change to keep seo storage in sync
+					$field.val( slug ).trigger( 'change' );
 				}
 			},
 			updatePostSettingsSlug: function ( slug ) {

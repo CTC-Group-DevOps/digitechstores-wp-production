@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Points and Rewards Compatibility.
  *
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_PnR_Compatibility {
 
@@ -184,7 +184,7 @@ class WC_PB_PnR_Compatibility {
 	 * @see points_rewards_remove_price_html_messages
 	 *
 	 * @param  string $message - Message.
-	 * @return string
+	 * @return string|false
 	 */
 	public static function return_empty_message( $message ) {
 		if ( did_action( 'woocommerce_bundled_product_price_filters_added' ) > did_action( 'woocommerce_bundled_product_price_filters_removed' ) ) {
@@ -212,7 +212,7 @@ class WC_PB_PnR_Compatibility {
 	/**
 	 * True if the bundle has fixed product- or category-level points.
 	 *
-	 * @param  WC_Product_Bundle $bundle - Bundle product.
+	 * @param  WC_Product $bundle - Bundle product.
 	 * @return boolean
 	 */
 	private static function has_fixed_points( $bundle ) {

@@ -1,5 +1,9 @@
 # Flexible Checkout Fields PRO for WooCommerce Changelog
 
+## [4.0.33] - 2026-11-07 
+### Added
+- Support for WooCommerce 11.3
+
 ## [4.0.32] - 2026-10-22
 ### Fixed
 - Conditional logic for FPF option values with prices

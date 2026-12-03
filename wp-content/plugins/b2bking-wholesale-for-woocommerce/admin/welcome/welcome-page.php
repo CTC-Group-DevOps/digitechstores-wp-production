@@ -62,8 +62,20 @@ $overview_url            = 'https://kingsplugins.com/woocommerce-wholesale/b2bki
 		box-sizing: border-box;
 	}
 
-	.b2bking-welcome-preview a {
+	.b2bking-welcome-preview a,
+	.b2bking-welcome-preview a:focus {
 		text-decoration: none;
+		border-radius: var(--b2bking-link-radius, 0);
+		box-shadow: var(--b2bking-link-shadow, none);
+	}
+
+	.b2bking-welcome-preview a:focus {
+		outline: 2px solid var(--b2bking-gold-deep);
+		outline-offset: 3px;
+	}
+
+	.b2bking-welcome-preview a:focus:not(:focus-visible) {
+		outline: none;
 	}
 
 	.b2bking-welcome-preview__shell {
@@ -149,12 +161,12 @@ $overview_url            = 'https://kingsplugins.com/woocommerce-wholesale/b2bki
 	}
 
 	.b2bking-welcome-preview__button {
+		--b2bking-link-radius: 999px;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		min-height: 48px;
 		padding: 0 18px;
-		border-radius: 999px;
 		border: 1px solid transparent;
 		font-size: 14px;
 		font-weight: 700;
@@ -165,13 +177,12 @@ $overview_url            = 'https://kingsplugins.com/woocommerce-wholesale/b2bki
 	.b2bking-welcome-preview__button:hover,
 	.b2bking-welcome-preview__button:focus {
 		transform: translateY(-2px);
-		outline: none;
 	}
 
 	.b2bking-welcome-preview__button--primary {
+		--b2bking-link-shadow: 0 14px 28px rgba(198, 151, 55, 0.22);
 		color: #15141b;
 		background: linear-gradient(180deg, #e5c16e, #c69737);
-		box-shadow: 0 14px 28px rgba(198, 151, 55, 0.22);
 	}
 
 	.b2bking-welcome-preview__button--primary:hover,
@@ -331,6 +342,10 @@ $overview_url            = 'https://kingsplugins.com/woocommerce-wholesale/b2bki
 		font-size: 15px;
 	}
 
+	.b2bking-welcome-preview__link:focus {
+		color: var(--b2bking-gold-deep);
+	}
+
 	.b2bking-welcome-preview__mini {
 		padding: 22px;
 		border-radius: var(--b2bking-radius-md);
@@ -377,12 +392,12 @@ $overview_url            = 'https://kingsplugins.com/woocommerce-wholesale/b2bki
 	}
 
 	.b2bking-welcome-preview__resource-link {
+		--b2bking-link-radius: 999px;
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
 		min-height: 40px;
 		padding: 0 14px;
-		border-radius: 999px;
 		background: #fff;
 		border: 1px solid var(--b2bking-border);
 		color: var(--b2bking-text);
@@ -394,7 +409,6 @@ $overview_url            = 'https://kingsplugins.com/woocommerce-wholesale/b2bki
 	.b2bking-welcome-preview__resource-link:focus {
 		color: var(--b2bking-text) !important;
 		transform: translateY(-1px);
-		outline: none;
 	}
 
 	.b2bking-welcome-preview__dark-band {
@@ -445,9 +459,9 @@ $overview_url            = 'https://kingsplugins.com/woocommerce-wholesale/b2bki
 	}
 
 	.b2bking-welcome-preview__dark-band-item {
+		--b2bking-link-radius: 16px;
 		display: block;
 		padding: 16px;
-		border-radius: 16px;
 		background: rgba(255, 255, 255, 0.05);
 		border: 1px solid rgba(255, 255, 255, 0.08);
 		color: inherit;
@@ -580,17 +594,17 @@ $overview_url            = 'https://kingsplugins.com/woocommerce-wholesale/b2bki
 	}
 
 	.b2bking-welcome-preview__upgrade-button {
+		--b2bking-link-radius: 999px;
+		--b2bking-link-shadow: 0 12px 24px rgba(21, 20, 27, 0.18);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		min-height: 46px;
 		padding: 0 18px;
-		border-radius: 999px;
 		background: linear-gradient(180deg, #2d2413, #15141b);
 		color: #fff;
 		font-size: 14px;
 		font-weight: 700;
-		box-shadow: 0 12px 24px rgba(21, 20, 27, 0.18);
 		transition: transform 0.2s ease, box-shadow 0.2s ease;
 	}
 
@@ -598,7 +612,6 @@ $overview_url            = 'https://kingsplugins.com/woocommerce-wholesale/b2bki
 	.b2bking-welcome-preview__upgrade-button:focus {
 		color: #fff !important;
 		transform: translateY(-2px);
-		outline: none;
 	}
 
 	.b2bking-welcome-preview__upgrade-note {
@@ -610,7 +623,6 @@ $overview_url            = 'https://kingsplugins.com/woocommerce-wholesale/b2bki
 	.b2bking-welcome-preview__upgrade-note:hover,
 	.b2bking-welcome-preview__upgrade-note:focus {
 		color: rgba(47, 34, 4, 0.92) !important;
-		outline: none;
 	}
 
 	@keyframes b2bking-draw-signature {
@@ -713,7 +725,7 @@ $overview_url            = 'https://kingsplugins.com/woocommerce-wholesale/b2bki
 			</div>
 
 			<div class="b2bking-welcome-preview__proof">
-				<div class="b2bking-welcome-preview__proof-item">Trusted by 10,000+ active stores</div>
+				<div class="b2bking-welcome-preview__proof-item">Trusted by 15,000+ active stores</div>
 			</div>
 		</section>
 

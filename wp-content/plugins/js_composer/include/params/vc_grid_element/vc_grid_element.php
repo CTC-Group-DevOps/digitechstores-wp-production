@@ -128,7 +128,7 @@ class Vc_Grid_Element {
 			$pattern[] = '/\{\{' . preg_quote( $attr, '' ) . '\}\}/';
 			$replacement[] = $this->attribute( $attr, $post );
 		}
-		$css_class_items = 'vc_grid-item ' . ( $this->isEnd() ? ' vc_grid-last-item ' : '' ) . ' vc_grid-thumb vc_theme-thumb-full-overlay vc_animation-slide-left vc_col-sm-' . $this->gridAttribute( 'element_width', 12 );
+		$css_class_items = 'vc_grid-item ' . ( $this->isEnd() ? ' vc_grid-last-item ' : '' ) . ' vc_grid-thumb vc_theme-thumb-full-overlay vc_animation-slide-left vc_col-sm-' . $this->gridAttribute( 'element_width', '12' );
 		foreach ( $post->filter_terms as $t ) {
 			$css_class_items .= ' vc_grid-term-' . $t;
 		}
@@ -178,7 +178,7 @@ class Vc_Grid_Element {
 	 * @return mixed|string
 	 */
 	public function gridAttribute( $name, $initial = '' ) {
-		return isset( $this->grid_atts[ $name ] ) ? $this->grid_atts[ $name ] : $initial;
+		return $this->grid_atts[ $name ] ?? $initial;
 	}
 
 	/**
@@ -352,7 +352,7 @@ class Vc_Grid_Element {
 	 * Generates controls for an element in the grid.
 	 *
 	 * @param string $title
-	 * @param null $theme
+	 * @param string|null $theme
 	 * @return string
 	 */
 	protected function elementControls( $title, $theme = null ) {

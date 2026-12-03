@@ -228,7 +228,7 @@ input[type=number] {
   text-align: left;
   font-size: 20px;
   font-weight: 600;
-  color: #000000d9;
+  color: rgba(0, 0, 0, 0.8509803922);
   padding: 18px;
   border-bottom: 1px solid #e6e6e6;
 }

@@ -3,7 +3,7 @@ Contributors: villatheme, mrt3vn
 Donate link: http://www.villatheme.com/donate
 Tags:  checkout field,checkout manager, checkout field customizer, woocommerce checkout field editor, WooCommerce checkout manager
 Requires at least: 5.0
-WC tested up to: 11.0
+WC tested up to: 11.3
 Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 7.0
@@ -276,6 +276,18 @@ Specifically, FEWC - Extra Checkout Fields For WooCommerce is a plugin that make
 2. Edit section
 
 == Changelog ==
+2026.11.20 - version 1.0.16
+- Fixed: Custom fields saved as user meta not showing on thank you page, order details, and emails
+- Fixed: Order meta not saving when field meta key differs from form key
+- Fixed: PHP 8.5 deprecation when validating empty text fields
+- Fixed: Admin checkout settings save sanitizing JSON incorrectly before decode
+- Fixed: Import settings storing unsanitized decoded arrays
+- Fixed: TMDS create-field link missing capability check
+- Fixed: HTML field type allowing unsafe tags; checkbox group attribute escaping
+- Updated: Frontend assets load only on checkout, account edit, customizer, and sidebar checkout
+- Updated: Default section fields transient TTL and request-level empty field caches
+- Updated: Compatibility with WP 7.1.4, WC 11.3
+
 2026.08.22 - version 1.0.15
 - Updated: Compatibility check with WP 7.1 and WC 11.0
 - Updated: VillaThem support

@@ -32,7 +32,7 @@ class Vc_Settings {
 	/**
 	 * List of tabs for settings.
 	 *
-	 * @var array
+	 * @var null|array
 	 */
 	public $tabs;
 
@@ -200,7 +200,7 @@ class Vc_Settings {
 	 * @since 9.0
 	 */
 	private function is_license_tab() {
-		if ( ! vc_is_network_plugin() || ( vc_is_network_plugin() && is_network_admin() ) ) {
+		if ( ! vc_is_network_plugin() || is_network_admin() ) {
 			if ( ! vc_manager()->isUpdaterDisabled() && ! wpb_check_wordpress_com_env() ) {
 				return true;
 			}
@@ -397,7 +397,8 @@ class Vc_Settings {
 			)
 		);
 
-		wp_localize_script( 'wpb_js_composer_settings', 'wpbPendingNotifications', $payload );
+		// $payload is intentionally a JS array (list), consumed as such by notifications.js.
+		wp_localize_script( 'wpb_js_composer_settings', 'wpbPendingNotifications', $payload ); // @phpstan-ignore argument.type
 	}
 
 	/**
@@ -479,7 +480,17 @@ class Vc_Settings {
 			$this,
 			'css_loading_callback',
 		], [
-			'info' => esc_html__( 'Select how CSS is being loaded for the editor. This is a transitional option and all pages and posts will be covered to optimized CSS loading from March 2026', 'js_composer' ),
+			'info' => esc_html__( 'Select how CSS is being loaded for the editor. This is a transitional option and all pages and posts will be covered to optimized CSS loading from March 2027', 'js_composer' ),
+		] );
+
+		$this->addField( $tab, esc_html__( 'JS loading', 'js_composer' ), 'js_loading', [
+			$this,
+			'sanitize_js_loading_callback',
+		], [
+			$this,
+			'js_loading_callback',
+		], [
+			'info' => esc_html__( 'Select how JS is being loaded for the editor. This is a transitional option and all pages and posts will be covered to optimized JS loading from March 2027', 'js_composer' ),
 		] );
 	}
 
@@ -522,14 +533,16 @@ class Vc_Settings {
 	 * @param string $tab
 	 * @param string $title
 	 * @param string $field_name
-	 * @param callable $sanitize_callback
+	 * @param callable|null $sanitize_callback
 	 * @param callable $field_callback
 	 * @param array $args
 	 *
 	 * @return $this
 	 */
 	public function addField( $tab, $title, $field_name, $sanitize_callback, $field_callback, $args = [] ) {
-		register_setting( $this->option_group . '_' . $tab, self::$field_prefix . $field_name, $sanitize_callback );
+		register_setting( $this->option_group . '_' . $tab, self::$field_prefix . $field_name, [
+			'sanitize_callback' => $sanitize_callback,
+		] );
 		add_settings_field( self::$field_prefix . $field_name, $title, $field_callback, $this->page . '_' . $tab, $this->option_group . '_' . $tab, $args );
 
 		return $this; // chaining.
@@ -540,7 +553,7 @@ class Vc_Settings {
 	 *
 	 * @param string $option_name
 	 *
-	 * @param bool $default_value
+	 * @param mixed $default_value
 	 *
 	 * @return mixed
 	 */
@@ -570,7 +583,7 @@ class Vc_Settings {
 		// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		wp_register_style( 'vc_google_fonts', 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,500;1,14..32,500&family=Open+Sans:ital,wght@1,600&family=Roboto:wght@400;700&family=Roboto:ital,wght@1,500&family=Sora:wght@500;600&display=swap&ver=' . WPB_VC_VERSION, [], null );
 		wp_enqueue_style( 'vc_google_fonts' );
-		wp_enqueue_style( 'wpb-select2', vc_asset_url( 'lib/vc/wpb-select2/select2.min.css' ), [], WPB_VC_VERSION, false );
+		wp_enqueue_style( 'wpb-select2', vc_asset_url( 'lib/vc/wpb-select2/select2.min.css' ), [], WPB_VC_VERSION );
 		wp_enqueue_style( 'js_composer_settings', vc_asset_url( 'css/js_composer_settings.min.css' ), [ 'vc_google_fonts' ], WPB_VC_VERSION );
 		wp_enqueue_script( 'backbone' );
 		wp_enqueue_script( 'shortcode' );
@@ -863,7 +876,7 @@ class Vc_Settings {
 	/**
 	 * Sanitize callback for google fonts subsets.
 	 *
-	 * @param array|null $subsets
+	 * @param mixed $subsets
 	 *
 	 * @return array
 	 */
@@ -919,7 +932,7 @@ class Vc_Settings {
 		if ( in_array( $value, $allowed_values, true ) ) {
 			return $value;
 		}
-		return 'legacy';
+		return 'hybrid';
 	}
 
 	/**
@@ -929,7 +942,34 @@ class Vc_Settings {
 		vc_include_template(
 			'pages/vc-settings/fields/css-loading.php',
 			[
-				'current_value' => $this->get( 'css_loading', 'legacy' ),
+				'current_value' => $this->get( 'css_loading', 'hybrid' ),
+				'field_prefix'  => self::$field_prefix,
+			]
+		);
+	}
+
+	/**
+	 * Sanitizes the JS loading option.
+	 *
+	 * @param mixed $value The JS loading value.
+	 * @return string Sanitized JS loading status.
+	 */
+	public function sanitize_js_loading_callback( $value ) {
+		$allowed_values = [ 'hybrid', 'optimized', 'legacy' ];
+		if ( in_array( $value, $allowed_values, true ) ) {
+			return $value;
+		}
+		return 'hybrid';
+	}
+
+	/**
+	 * Renders the JS loading radio buttons.
+	 */
+	public function js_loading_callback() {
+		vc_include_template(
+			'pages/vc-settings/fields/js-loading.php',
+			[
+				'current_value' => $this->get( 'js_loading', 'hybrid' ),
 				'field_prefix'  => self::$field_prefix,
 			]
 		);
@@ -951,26 +991,40 @@ class Vc_Settings {
 	 * Build custom css file using css options from vc settings.
 	 *
 	 * @deprecated 7.7
+	 *
+	 * @return void
 	 */
 	public static function buildCustomColorCss() {
 		_deprecated_function( __METHOD__, '7.7', "vc_modules_manager()->get_module('vc-design-options')->settings->build_custom_color_css()" );
 		if ( ! vc_modules_manager()->is_module_on( 'vc-design-options' ) ) {
 			vc_modules_manager()->turn_on( 'vc-design-options' );
 		}
-		vc_modules_manager()->get_module( 'vc-design-options' )->settings->build_custom_color_css();
+		$module = vc_modules_manager()->get_module( 'vc-design-options' );
+		if ( ! $module ) {
+			return;
+		}
+
+		$module->settings->build_custom_color_css();
 	}
 
 	/**
 	 * Builds custom css file using css options from vc settings.
 	 *
 	 * @deprecated 7.7
+	 *
+	 * @return void
 	 */
 	public static function buildCustomCss() {
 		_deprecated_function( __METHOD__, '7.7', "vc_modules_manager()->get_module('vc-custom-css')->settings->build_custom_css()" );
 		if ( ! vc_modules_manager()->is_module_on( 'vc-custom-css' ) ) {
 			vc_modules_manager()->turn_on( 'vc-custom-css' );
 		}
-		vc_modules_manager()->get_module( 'vc-custom-css' )->settings->build_custom_css();
+		$module = vc_modules_manager()->get_module( 'vc-custom-css' );
+		if ( ! $module ) {
+			return;
+		}
+
+		$module->settings->build_custom_css();
 	}
 
 	/**
@@ -1063,26 +1117,40 @@ class Vc_Settings {
 	 * Get page.
 	 *
 	 * @deprecated 7.7
+	 *
+	 * @return mixed
 	 */
 	public function useCustomCss() {
 		_deprecated_function( __METHOD__, '7.7', "vc_modules_manager()->get_module('vc-design-options')->settings->use_custom_css()" );
 		if ( ! vc_modules_manager()->is_module_on( 'vc-design-options' ) ) {
 			vc_modules_manager()->turn_on( 'vc-design-options' );
 		}
-		return vc_modules_manager()->get_module( 'vc-design-options' )->settings->use_custom_css();
+		$module = vc_modules_manager()->get_module( 'vc-design-options' );
+		if ( ! $module ) {
+			return false;
+		}
+
+		return $module->settings->use_custom_css();
 	}
 
 	/**
 	 * Get page.
 	 *
 	 * @deprecated 7.7
+	 *
+	 * @return mixed
 	 */
 	public function getCustomCssVersion() {
 		_deprecated_function( __METHOD__, '7.7', "vc_modules_manager()->get_module('vc-design-options')->settings->get_custom_css_version()" );
 		if ( ! vc_modules_manager()->is_module_on( 'vc-design-options' ) ) {
 			vc_modules_manager()->turn_on( 'vc-design-options' );
 		}
-		return vc_modules_manager()->get_module( 'vc-design-options' )->settings->get_custom_css_version();
+		$module = vc_modules_manager()->get_module( 'vc-design-options' );
+		if ( ! $module ) {
+			return false;
+		}
+
+		return $module->settings->get_custom_css_version();
 	}
 
 	/**
@@ -1090,26 +1158,40 @@ class Vc_Settings {
 	 *
 	 * @param string $key
 	 * @deprecated 7.7
+	 *
+	 * @return string
 	 */
 	public function get_default( $key ) {
 		_deprecated_function( __METHOD__, '7.7', "vc_modules_manager()->get_module('vc-design-options')->settings->get_default()" );
 		if ( ! vc_modules_manager()->is_module_on( 'vc-design-options' ) ) {
 			vc_modules_manager()->turn_on( 'vc-design-options' );
 		}
-		return vc_modules_manager()->get_module( 'vc-design-options' )->settings->get_default( $key );
+
+		$module = vc_modules_manager()->get_module( 'vc-design-options' );
+		if ( ! $module ) {
+			return '';
+		}
+
+		return $module->settings->get_default( $key );
 	}
 
 	/**
 	 * Get page.
 	 *
 	 * @deprecated 7.7
+	 *
+	 * @return void
 	 */
 	public function restoreColor() {
 		_deprecated_function( __METHOD__, '7.7', "vc_modules_manager()->get_module('vc-design-options')->settings->restore_color()" );
 		if ( ! vc_modules_manager()->is_module_on( 'vc-design-options' ) ) {
 			vc_modules_manager()->turn_on( 'vc-design-options' );
 		}
-		vc_modules_manager()->get_module( 'vc-design-options' )->settings->restore_color();
+		$module = vc_modules_manager()->get_module( 'vc-design-options' );
+		if ( ! $module ) {
+			return;
+		}
+		$module->settings->restore_color();
 	}
 
 	/**

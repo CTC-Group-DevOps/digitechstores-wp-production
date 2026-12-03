@@ -17,7 +17,7 @@ class WPBakeryShortCode_Vc_Message extends WPBakeryShortCode {
 	 * Get CSS file names for vc_message shortcode.
 	 *
 	 * @since 9.0
-	 * @return string
+	 * @return string|array
 	 */
 	public function get_shortcode_css_files() {
 		return 'vc_message_box';
@@ -213,6 +213,6 @@ class WPBakeryShortCode_Vc_Message extends WPBakeryShortCode {
 	 * @return string
 	 */
 	public function outputTitle( $title ) {
-		return '';
+		return $this->output_compact_view_icon( $title );
 	}
 }

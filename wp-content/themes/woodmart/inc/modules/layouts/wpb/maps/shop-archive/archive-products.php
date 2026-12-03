@@ -35,7 +35,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_shop_archive_products' ) ) {
 						esc_html__( 'Grid', 'woodmart' ) => 'grid',
 						esc_html__( 'List', 'woodmart' ) => 'list',
 					),
-					'std'              => 'inherit',
+					'settings'         => array( 'default' => 'inherit' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 
@@ -147,7 +147,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_shop_archive_products' ) ) {
 						__( '"Load more" button', 'woodmart' ) => 'more-btn',
 						esc_html__( 'Infinite scrolling', 'woodmart' ) => 'infinit',
 					),
-					'std'              => 'inherit',
+					'settings'         => array( 'default' => 'inherit' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 
@@ -253,7 +253,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_shop_archive_products' ) ) {
 					'group'      => esc_html__( 'Design', 'woodmart' ),
 					'type'       => 'dropdown',
 					'param_name' => 'products_color_scheme',
-					'std'        => 'inherit',
+					'settings'   => array( 'default' => 'inherit' ),
 					'value'      => array(
 						esc_html__( 'Inherit from Theme Settings', 'woodmart' ) => 'inherit',
 						esc_html__( 'Default', 'woodmart' ) => 'default',
@@ -276,7 +276,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_shop_archive_products' ) ) {
 						esc_html__( 'Enable', 'woodmart' ) => 'enable',
 						esc_html__( 'Disable', 'woodmart' ) => 'disable',
 					),
-					'std'              => 'inherit',
+					'settings'         => array( 'default' => 'inherit' ),
 					'dependency'       => array(
 						'element'            => 'product_hover',
 						'value_not_equal_to' => array( 'custom' ),
@@ -293,7 +293,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_shop_archive_products' ) ) {
 						esc_html__( 'Outside', 'woodmart' ) => 'outside',
 						esc_html__( 'Inside', 'woodmart' ) => 'inside',
 					),
-					'std'              => 'inherit',
+					'settings'         => array( 'default' => 'inherit' ),
 					'group'            => esc_html__( 'Design', 'woodmart' ),
 					'dependency'       => array(
 						'element' => 'products_bordered_grid',
@@ -334,7 +334,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_shop_archive_products' ) ) {
 					'group'      => esc_html__( 'Design', 'woodmart' ),
 					'type'       => 'dropdown',
 					'param_name' => 'products_with_background',
-					'std'        => 'inherit',
+					'settings'   => array( 'default' => 'inherit' ),
 					'value'      => array(
 						esc_html__( 'Inherit from Theme Settings', 'woodmart' ) => 'inherit',
 						esc_html__( 'Yes', 'woodmart' ) => 'yes',

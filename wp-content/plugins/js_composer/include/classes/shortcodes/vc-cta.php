@@ -21,16 +21,16 @@ class WPBakeryShortCode_Vc_Cta extends WPBakeryShortCode {
 	 *
 	 * @var array
 	 */
-	protected $template_vars = [];
+	protected array $template_vars = [];
 
 	/**
 	 * Get CSS file names for vc_cta shortcode.
 	 *
 	 * @since 9.0
-	 * @return array
+	 * @return string|array
 	 */
 	public function get_shortcode_css_files() {
-		return [ 'vc_call_to_action3', 'vc_cta3_editform' ];
+		return [ 'vc_call_to_action3', 'vc_cta3_editform', 'wpb_button' ];
 	}
 
 	/**
@@ -320,9 +320,9 @@ class WPBakeryShortCode_Vc_Cta extends WPBakeryShortCode {
 	 * @throws \Exception
 	 */
 	public function getButton( $atts ) {
-		$data = vc_map_integrate_parse_atts( $this->shortcode, 'vc_btn', $atts, 'btn_' );
+		$data = vc_map_integrate_parse_atts( $this->shortcode, 'wpb_btn', $atts, 'btn_' );
 		if ( $data ) {
-			$btn = wpbakery()->getShortCode( 'vc_btn' );
+			$btn = wpbakery()->getShortCode( 'wpb_btn' );
 			if ( is_object( $btn ) ) {
 				return '<div class="vc_cta3-actions">' . $btn->render( array_filter( $data ) ) . '</div>';
 			}
@@ -361,7 +361,7 @@ class WPBakeryShortCode_Vc_Cta extends WPBakeryShortCode {
 	 * @return mixed|string
 	 */
 	public function getTemplateVariable( $name ) {
-		if ( is_array( $this->template_vars ) && isset( $this->template_vars[ $name ] ) ) {
+		if ( isset( $this->template_vars[ $name ] ) ) {
 
 			return $this->template_vars[ $name ];
 		}

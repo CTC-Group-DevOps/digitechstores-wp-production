@@ -325,7 +325,22 @@ function wc_pb_template_bundled_item_thumbnail( $bundled_item, $bundle ) {
 				$bundled_item
 			);
 
-			wc_get_template( 'single-product/bundled-item-image.php', $bundled_item_image_tmpl_params, '', WC_PB()->plugin_path() . '/templates/' );
+			// Swap in the thumbnail override here, so that theme copies of the template pick it up, too.
+			$thumbnail_override = $bundled_item->get_thumbnail_override_image_id();
+			$override_thumbnail = function ( $thumbnail_id, $post ) use ( $thumbnail_override, $product_id ) {
+				return $post instanceof WP_Post && (int) $post->ID === (int) $product_id ? $thumbnail_override : $thumbnail_id;
+			};
+
+			if ( $thumbnail_override ) {
+				add_filter( 'post_thumbnail_id', $override_thumbnail, 10, 2 );
+			}
+			try {
+				wc_get_template( 'single-product/bundled-item-image.php', $bundled_item_image_tmpl_params, '', WC_PB()->plugin_path() . '/templates/' );
+			} finally {
+				if ( $thumbnail_override ) {
+					remove_filter( 'post_thumbnail_id', $override_thumbnail, 10 );
+				}
+			}
 		}
 	}
 
@@ -868,6 +883,8 @@ function wc_pb_template_bundled_item_attributes( $product ) {
 				if ( ! $args || empty( $args['product_attributes'] ) ) {
 					continue;
 				}
+
+				$args['bundled_item_id'] = $bundled_item->get_id();
 
 				wc_get_template( 'single-product/bundled-item-attributes.php', $args, '', WC_PB()->plugin_path() . '/templates/' );
 			}

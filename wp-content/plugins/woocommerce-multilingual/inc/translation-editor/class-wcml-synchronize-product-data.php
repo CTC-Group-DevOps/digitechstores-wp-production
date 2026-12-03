@@ -1,8 +1,13 @@
 <?php
 
+use WCML\Synchronization\Component\Stock;
+use WCML\Synchronization\StockStatusAction;
 use WCML\Terms\SuspendWpmlFiltersFactory;
 use WCML\Utilities\DB;
+use WCML\Utilities\FormString;
+use WCML\Utilities\SerializedMeta;
 use WCML\Utilities\SyncHash;
+use WCML\Utilities\WCTaxonomies;
 use function WCML\functions\isCli;
 
 class WCML_Synchronize_Product_Data {
@@ -17,12 +22,14 @@ class WCML_Synchronize_Product_Data {
 	private $sitepress;
 	private $post_translations;
 	private $wpdb;
+	private $stockStatusAction;
 
-	public function __construct( woocommerce_wpml $woocommerce_wpml, SitePress $sitepress, WPML_Post_Translation $post_translations, wpdb $wpdb ) {
+	public function __construct( woocommerce_wpml $woocommerce_wpml, SitePress $sitepress, WPML_Post_Translation $post_translations, wpdb $wpdb, ?StockStatusAction $stockStatusAction = null ) {
 		$this->woocommerce_wpml  = $woocommerce_wpml;
 		$this->sitepress         = $sitepress;
 		$this->post_translations = $post_translations;
 		$this->wpdb              = $wpdb;
+		$this->stockStatusAction = $stockStatusAction ?: new StockStatusAction( $sitepress );
 	}
 
 	public function add_hooks() {
@@ -84,12 +91,15 @@ class WCML_Synchronize_Product_Data {
 		$filtersSuspend->resume();
 	}
 
-	private function getTranslatedTermTaxonomyIds( $ttIds, $language ) {
+	private function getTranslatedTermTaxonomyIds( $ttIds, $language, bool $shouldKeepUntranslated = false ) {
 		global $wpml_term_translations;
 		$translatedTtIds = [];
 
 		foreach ( $ttIds as $ttId ) {
 			$translatedTtId = $wpml_term_translations->element_id_in( $ttId, $language );
+			if ( ! $translatedTtId && $shouldKeepUntranslated ) {
+				$translatedTtId = $ttId;
+			}
 			if ( $translatedTtId ) {
 				$translatedTtIds[] = $translatedTtId;
 			}
@@ -110,7 +120,7 @@ class WCML_Synchronize_Product_Data {
 
 
 	public function wcml_update_term_count_by_ids( $tt_ids, $language, $taxonomy = '', $tr_product_id = false ) {
-		$tt_ids_trans = $this->getTranslatedTermTaxonomyIds( $tt_ids, $language );
+		$tt_ids_trans = $this->getTranslatedTermTaxonomyIds( $tt_ids, $language, WCTaxonomies::isProductAttribute( $taxonomy ) );
 
 		if ( empty( $tt_ids_trans ) ) {
 			return;
@@ -148,7 +158,7 @@ class WCML_Synchronize_Product_Data {
 
 	public function sync_up_sells_products( $product_id, $translated_product_id, $lang ) {
 
-		$original_up_sells = maybe_unserialize( get_post_meta( $product_id, '_upsell_ids', true ) );
+		$original_up_sells = $this->getOriginalIdList( (int) $product_id, '_upsell_ids' );
 		$trnsl_up_sells    = [];
 		if ( $original_up_sells ) {
 			foreach ( $original_up_sells as $original_up_sell_product ) {
@@ -161,7 +171,7 @@ class WCML_Synchronize_Product_Data {
 
 	public function sync_cross_sells_products( $product_id, $translated_product_id, $lang ) {
 
-		$original_cross_sells = maybe_unserialize( get_post_meta( $product_id, '_crosssell_ids', true ) );
+		$original_cross_sells = $this->getOriginalIdList( (int) $product_id, '_crosssell_ids' );
 		$trnsl_cross_sells    = [];
 		if ( $original_cross_sells ) {
 			foreach ( $original_cross_sells as $original_cross_sell_product ) {
@@ -172,9 +182,15 @@ class WCML_Synchronize_Product_Data {
 
 	}
 
+	private function getOriginalIdList( int $productId, string $metaKey ): array {
+		$ids = SerializedMeta::decodeWithoutObjects( get_post_meta( $productId, $metaKey, true ) );
+
+		return is_array( $ids ) ? $ids : [];
+	}
+
 	public function sync_grouped_products( $product_id, $translated_product_id, $lang ) {
 
-		$original_children   = maybe_unserialize( get_post_meta( $product_id, '_children', true ) );
+		$original_children   = $this->getOriginalIdList( (int) $product_id, '_children' );
 		$translated_children = [];
 		if ( $original_children ) {
 			foreach ( $original_children as $original_children_product ) {
@@ -263,8 +279,15 @@ class WCML_Synchronize_Product_Data {
 			$translations = $this->post_translations->get_element_translations( $product_id, false, true );
 
 			foreach ( $translations as $translation ) {
+				$statusBefore = get_post_meta( $translation, Stock::STOCK_STATUS_META_KEY, true );
+				$isChanged    = '' !== $statusBefore && $statusBefore !== $status;
 				$this->woocommerce_wpml->products->update_stock_status( $translation, $status );
-				$this->wc_taxonomies_recount_after_stock_change( $translation );
+
+				if ( $isChanged ) {
+					$this->stockStatusAction->fire( (int) $translation, $status );
+				} else {
+					$this->wc_taxonomies_recount_after_stock_change( $translation );
+				}
 			}
 		}
 	}
@@ -377,8 +400,7 @@ class WCML_Synchronize_Product_Data {
 		if ( is_null( $post_fields ) ) {
 			$post_fields = [];
 			if ( isset( $_POST['data'] ) && ! is_array( $_POST['data'] ) ) {
-				$job_data = [];
-				parse_str( $_POST['data'], $job_data );
+				$job_data    = FormString::parse( $_POST['data'] );
 				$post_fields = $job_data['fields'];
 			}
 		}
@@ -393,12 +415,22 @@ class WCML_Synchronize_Product_Data {
 		} else {
 			foreach ( $post_fields as $post_field_key => $post_field ) {
 
-				if ( 1 === preg_match( '/field-' . preg_quote( $custom_field, '/' ) . '-.*?/', $post_field_key ) ) {
-					delete_post_meta( $trnsl_product_id, $custom_field );
+				if ( 1 === preg_match( '/field-' . preg_quote( $custom_filed_key, '/' ) . '-.*?/', $post_field_key ) ) {
+					$original_rows = get_post_meta( $original_product_id, $custom_field, false );
+					$is_encoded    = array_map( [ SerializedMeta::class, 'isEncoded' ], $original_rows );
+					$original_rows = array_map( [ SerializedMeta::class, 'decode' ], $original_rows );
+					$single        = count( $original_rows ) === 1;
+					$custom_fields = $single ? $original_rows[0] : $original_rows;
 
-					$custom_fields = get_post_meta( $original_product_id, $custom_field );
-					$single        = count( $custom_fields ) === 1;
-					$custom_fields = $single ? $custom_fields[0] : $custom_fields;
+					if ( ! is_array( $custom_fields ) ) {
+						if ( ! isset( $translation_data[ md5( 'field-' . $custom_filed_key . '-0' ) ] ) ) {
+							continue;
+						}
+						$custom_fields = $original_rows;
+						$single        = false;
+					}
+
+					delete_post_meta( $trnsl_product_id, $custom_field );
 
 					$filtered_custom_fields = array_filter( $custom_fields );
 					$custom_fields_values   = array_values( $filtered_custom_fields );
@@ -409,7 +441,7 @@ class WCML_Synchronize_Product_Data {
 							$this->get_translated_custom_field_values(
 								$custom_fields_values,
 								$translation_data,
-								$custom_field,
+								$custom_filed_key,
 								$custom_field_value,
 								$custom_field_index
 							);
@@ -418,14 +450,16 @@ class WCML_Synchronize_Product_Data {
 					$custom_fields_translated = $custom_fields;
 
 					foreach ( $custom_fields_values as $index => $value ) {
+						$value = $this->restore_scalar_types( $filtered_custom_fields[ $custom_fields_keys[ $index ] ], $value );
 						if ( ! $single ) {
-							add_post_meta( $trnsl_product_id, $custom_field, $value, $single );
+							$row_value = SerializedMeta::toStoredShape( $value, $is_encoded[ $custom_fields_keys[ $index ] ] );
+							add_post_meta( $trnsl_product_id, $custom_field, $row_value, $single );
 						} else {
 							$custom_fields_translated[ $custom_fields_keys[ $index ] ] = $value;
 						}
 					}
 					if ( $single ) {
-						update_post_meta( $trnsl_product_id, $custom_field, $custom_fields_translated );
+						update_post_meta( $trnsl_product_id, $custom_field, SerializedMeta::toStoredShape( $custom_fields_translated, $is_encoded[0] ) );
 					}
 				} else {
 					$meta_value = $translation_data[ md5( $post_field_key ) ];
@@ -473,6 +507,30 @@ class WCML_Synchronize_Product_Data {
 
 	}
 
+	private function restore_scalar_types( $original, $value ) {
+		if ( is_array( $original ) && is_array( $value ) ) {
+			foreach ( $value as $key => $member ) {
+				if ( array_key_exists( $key, $original ) ) {
+					$value[ $key ] = $this->restore_scalar_types( $original[ $key ], $member );
+				}
+			}
+
+			return $value;
+		}
+
+		if ( is_bool( $original ) ) {
+			return $original;
+		}
+		if ( is_int( $original ) && is_numeric( $value ) ) {
+			return (int) $value;
+		}
+		if ( is_float( $original ) && is_numeric( $value ) ) {
+			return (float) $value;
+		}
+
+		return $value;
+	}
+
 	private function replace_separator( $el ) {
 		return str_replace( self::CUSTOM_FIELD_KEY_SEPARATOR, '-', $el );
 	}
@@ -500,10 +558,12 @@ class WCML_Synchronize_Product_Data {
 			$product = wc_get_product( $product_id );
 			$terms   = [];
 
-			if ( $this->woocommerce_wpml->products->is_original_product( $product_id ) ) {
-				if ( $product->is_featured() ) {
-					$terms[] = 'featured';
-				}
+			$original = $this->woocommerce_wpml->products->is_original_product( $product_id )
+				? $product
+				: wc_get_product( $this->woocommerce_wpml->products->get_original_product_id( $product_id ) );
+
+			if ( $original && $original->is_featured() ) {
+				$terms[] = 'featured';
 			}
 
 			if ( 'outofstock' === $product->get_stock_status() ) {
@@ -514,6 +574,19 @@ class WCML_Synchronize_Product_Data {
 
 			if ( $rating > 0 ) {
 				$terms[] = 'rated-' . $rating;
+			}
+
+			switch ( $original ? $original->get_catalog_visibility() : '' ) {
+				case 'hidden':
+					$terms[] = 'exclude-from-search';
+					$terms[] = 'exclude-from-catalog';
+					break;
+				case 'catalog':
+					$terms[] = 'exclude-from-search';
+					break;
+				case 'search':
+					$terms[] = 'exclude-from-catalog';
+					break;
 			}
 
 			foreach ( $translations as $translation ) {

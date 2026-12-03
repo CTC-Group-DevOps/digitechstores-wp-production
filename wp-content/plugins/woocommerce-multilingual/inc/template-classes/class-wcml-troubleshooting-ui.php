@@ -49,7 +49,7 @@ class WCML_Troubleshooting_UI extends WCML_Templates_Factory {
 					'variations' => sprintf( __( 'There are <strong>%s variation(s)</strong> in total.', 'woocommerce-multilingual' ), $this->woocommerce_wpml->troubleshooting->countVariations() ),
 				],
 			],
-			'synchronizeData' => [
+			'synchronize_data' => [
 				/* translators: Heading of the group of repair tools that copy data from the original products to their translations. */
 				'title'         => __( 'Synchronize data into translations', 'woocommerce-multilingual' ),
 				'items'         => [
@@ -61,8 +61,11 @@ class WCML_Troubleshooting_UI extends WCML_Templates_Factory {
 					'categoriesMetadata' => __( 'Synchronize metadata for product categories (display type, thumbnail)', 'woocommerce-multilingual' ),
 					/* translators: Label of the repair tool that copies stock levels to the translations. Verb phrase, imperative. */
 					'stock'              => __( 'Synchronize stock for products and product variations', 'woocommerce-multilingual' ),
+					/* translators: Label of the repair tool that gives translated products back the tax class, stock settings and other fields of their original. Verb phrase, imperative. */
+					'copiedFields'       => __( 'Fix translated products that use default values instead of the original\'s tax class, stock settings and other copied fields', 'woocommerce-multilingual' ),
 				],
 				'galleryEnable' => $wpmlElementSyncSettingsFaxctory->create( 'post' )->is_sync( 'attachment' ),
+				'copiedFieldsEnable' => WCML_Troubleshooting::isCopiedFieldsRepairEnabled(),
 			],
 			'connect' => [
 				/* translators: Heading of the group of repair tools that mend the links between an original and its translations. Verb phrase, imperative. */
@@ -126,7 +129,7 @@ class WCML_Troubleshooting_UI extends WCML_Templates_Factory {
 			'settings' => [
 				/* translators: Heading above the read-only list of the plugin's settings on the Troubleshooting screen. */
 				'title' => __( 'WPML Multilingual & Multicurrency for WooCommerce settings', 'woocommerce-multilingual' ),
-				'data'  => esc_html( $wcmlSettings ),
+				'data'  => $wcmlSettings,
 			],
 			'counter' => sprintf(
 				/* translators: Progress line shown while the repair tools run. %s: how many items have been handled so far; the number counts up as the work goes on. */
@@ -139,17 +142,6 @@ class WCML_Troubleshooting_UI extends WCML_Templates_Factory {
 			'done'   => __( 'Completed', 'woocommerce-multilingual' ),
 			/* translators: Error shown when a repair tool failed. */
 			'error'  => __( 'Something went wrong, please reload the page and try again', 'woocommerce-multilingual' ),
-			'nonces' => [
-				'trbl_sync_variations'    => wp_nonce_field( 'trbl_sync_variations', 'trbl_sync_variations_nonce', true, false ),
-				'trbl_gallery_images'     => wp_nonce_field( 'trbl_gallery_images', 'trbl_gallery_images_nonce', true, false ),
-				'trbl_sync_categories'    => wp_nonce_field( 'trbl_sync_categories', 'trbl_sync_categories_nonce', true, false ),
-				'trbl_duplicate_terms'    => wp_nonce_field( 'trbl_duplicate_terms', 'trbl_duplicate_terms_nonce', true, false ),
-				'trbl_product_type_terms' => wp_nonce_field( 'trbl_product_type_terms', 'trbl_product_type_terms_nonce', true, false ),
-				'trbl_sync_stock'         => wp_nonce_field( 'trbl_sync_stock', 'trbl_sync_stock_nonce', true, false ),
-				'fix_relationships'       => wp_nonce_field( 'fix_relationships', 'fix_relationships_nonce', true, false ),
-				'sync_deleted_meta'       => wp_nonce_field( 'sync_deleted_meta', 'sync_deleted_meta_nonce', true, false ),
-				'register_reviews_in_st'  => wp_nonce_field( 'register_reviews_in_st', 'register_reviews_in_st_nonce', true, false ),
-			],
 			'visible' => $this->visible_sections(),
 		];
 
@@ -161,7 +153,7 @@ class WCML_Troubleshooting_UI extends WCML_Templates_Factory {
 		$sections = [
 			'header',
 			'status',
-			'synchronizeData',
+			'synchronize_data',
 			'connect',
 			'taxonomies',
 			'reviews',
@@ -172,7 +164,7 @@ class WCML_Troubleshooting_UI extends WCML_Templates_Factory {
 
 		$visible_per_mode = [
 			self::MODE_ALL      => $sections,
-			self::MODE_SAFE     => [ 'header', 'synchronizeData', 'taxonomies', 'reviews', 'run' ],
+			self::MODE_SAFE     => [ 'header', 'synchronize_data', 'taxonomies', 'reviews', 'run' ],
 			self::MODE_CONFIG   => [ 'settings' ],
 			self::MODE_ADVANCED => [ 'header', 'connect', 'cleanup', 'run' ],
 		];
@@ -215,6 +207,6 @@ class WCML_Troubleshooting_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'troubleshooting.twig';
+		return 'troubleshooting.php';
 	}
 }

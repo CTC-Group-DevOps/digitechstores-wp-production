@@ -22,7 +22,11 @@ function vc_check_for_custom_css_build() {
 	if ( ! vc_modules_manager()->is_module_on( 'vc-design-options' ) ) {
 		vc_modules_manager()->turn_on( 'vc-design-options' );
 	}
-	vc_modules_manager()->get_module( 'vc-design-options' )->check_for_custom_css_build();
+	$module = vc_modules_manager()->get_module( 'vc-design-options' );
+	if ( ! $module ) {
+		return;
+	}
+	$module->check_for_custom_css_build();
 }
 
 /**
@@ -36,14 +40,18 @@ function vc_custom_css_admin_notice() {
 	if ( ! vc_modules_manager()->is_module_on( 'vc-design-options' ) ) {
 		vc_modules_manager()->turn_on( 'vc-design-options' );
 	}
-	vc_modules_manager()->get_module( 'vc-design-options' )->custom_css_admin_notice();
+	$module = vc_modules_manager()->get_module( 'vc-design-options' );
+	if ( ! $module ) {
+		return;
+	}
+	$module->custom_css_admin_notice();
 }
 
 /**
  * Attributes for colors.
  *
  * @param array $submit_button_attributes
- * @return mixed
+ * @return array
  * @deprecated 7.7
  */
 function vc_page_settings_tab_color_submit_attributes( $submit_button_attributes ) {
@@ -51,7 +59,12 @@ function vc_page_settings_tab_color_submit_attributes( $submit_button_attributes
 	if ( ! vc_modules_manager()->is_module_on( 'vc-design-options' ) ) {
 		vc_modules_manager()->turn_on( 'vc-design-options' );
 	}
-	return vc_modules_manager()->get_module( 'vc-design-options' )->page_settings_tab_color_submit_attributes( $submit_button_attributes );
+	$module = vc_modules_manager()->get_module( 'vc-design-options' );
+	if ( ! $module ) {
+		return [];
+	}
+
+	return $module->page_settings_tab_color_submit_attributes( $submit_button_attributes );
 }
 
 /**
@@ -64,5 +77,9 @@ function vc_page_settings_desing_options_load() {
 	if ( ! vc_modules_manager()->is_module_on( 'vc-design-options' ) ) {
 		vc_modules_manager()->turn_on( 'vc-design-options' );
 	}
-	vc_modules_manager()->get_module( 'vc-design-options' )->load_module_settings_assets();
+	$module = vc_modules_manager()->get_module( 'vc-design-options' );
+	if ( ! $module ) {
+		return;
+	}
+	$module->load_module_settings_assets();
 }

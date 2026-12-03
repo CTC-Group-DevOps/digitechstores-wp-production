@@ -1,4 +1,5 @@
 //====== VARIABLES
+@wpb_message_box_icon_width: 60px;
 @import "../shortcodes/vc_message_box/vc_message_box_variables.less";
 //==mixins
 @import "../shortcodes/vc_message_box/vc_message_box_mixins.less";
@@ -8,23 +9,29 @@
 /* ================================
  * Message box
  * ================================ */
-.wpb_element_wrapper .wpb_content_element & {
+.wpb_element_wrapper & {
   @import "../shortcodes/vc_message_box/vc_message_box_2.less";
 
   //fix backend spaces
   .vc_message_box p {
     font-size: 12px;
     padding: 0;
-    margin: 1em;
   }
 
   .vc_message_box {
     margin: 0;
+    &.wpb_element_wrapper {
+      border: none;
+      padding: 10px 10px 10px @wpb_message_box_icon_width;
+    }
     &.vc_message_box-3d {
       margin-bottom: (@message-box-shadow-width-3d + 4);
     }
     .messagebox_text {
       padding: 0;
+    }
+    .vc_message_box-icon {
+      width: @wpb_message_box_icon_width;
     }
   }
 }

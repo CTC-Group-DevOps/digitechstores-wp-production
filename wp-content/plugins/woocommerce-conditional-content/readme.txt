@@ -1,37 +1,71 @@
 === WooCommerce Conditional Content ===
 Author: lucasstark
 
-Create reusable pieces of content and display those on your store based on a set of criteria that you define.  
-Choose where content is displayed by choosing from a set of template locations or enter your own.  
-A template tag is provided for manual output into a theme. 
+Create content blocks and show them on your store when the rules you set match.
 
-Conditional content is designed to allow you to display messages, advertisements, reminders, or other content based on several configurable rules that you setup. 
-Conditional content works as an excellent companion to Dynamic Pricing, allowing you to display pricing tables when the criteria you configure has been met. 
-Conditional content also works great as an up-selling and cross-selling tool, works great to help you promote sales by displaying messages on products which a sale is about to expire. 
+Each content block has rules. Rules read the product, the cart, the customer, the page and the date. The store shows the content when the rules match.
 
+Place a content block in four ways:
+	A location on the product page, shop, cart, checkout, order received page or mini cart
+	The Conditional Content block in the site editor and post editor
+	The [woocommerce_conditional_content id="123"] shortcode, for page builders and widgets
+	The woocommerce_conditional_content() template tag, for themes
 
-The types of rules that you can configure are:
-Products
-	Specific Products
-	Product Types
-	Product in Categories
-	Products with Attributes
-	Product Price Range 
+Give a content block a Style and a Tone. The styles are Notice, Outline, Callout and Banner. The tones are Neutral, Info, Success, Warning and a custom colour. The message takes that look wherever it appears.
+
+Show or hide any block with a condition set. A condition set is a saved group of rules. Choose one in the Display conditions panel of any block.
+
+Blocks with cart rules follow the cart. They show and hide as the shopper changes the cart, on the same page view.
+
+The rule types are:
+General
+	Always
+Product
+	Products
+	Product Type
+	Product Category
+	Product Attributes
+	Product Tag
+	Product Price
+	Product Custom Field
+	Product Brand
+Schedule
+	Date
+	Day
+	Time
 Stock
 	Stock Status
-	Stock Level Range
-	Sales
-	Sale Start and End dates
+	Stock Level
+Sales
+	Sale Date
 	Sale Status
 Membership
-	Specific Roles
-	Specific Users
+	User
+	Role
+	Authentication
+Store
+	Order Count and Status
+	Ordered Product(s)
+	Total Spent
+	Days Since Last Order
 Cart
-	Cart Total
+	Cart Total Quantity
+	Cart Total Monetary Amount
 	Cart Products
-	Categories of Products in Cart
+	Cart Categories
+	Cart Line Item Product
+	Cart Line Item Quantity
+Geography
+	Country
+	WPML Language Code
+Taxonomy
+	Product Category Archive
+Page
+	Page
+	Post Type
+	Singular or Archive
 
-A flexible API allows a developer to create and configure custom rules and processing types.   
+Developers add rule types, locations and facts through filters, and ask a condition set from code with wccc_matches().
 
 
 See https://woocommerce.com/document/woocommerce-conditional-content/ for full documentation.

@@ -156,6 +156,10 @@ class Vc_Base {
 			$this,
 			'frontJsRegister',
 		] );
+		add_filter( 'language_attributes', [
+			$this,
+			'addJsActiveHtmlClass',
+		] );
 		add_filter( 'the_content', [
 			$this,
 			'fixPContent',
@@ -420,13 +424,12 @@ class Vc_Base {
 			if ( $this->is_custom_css_type( $type, $param, $attr ) ) {
 				$css .= $attr[ $param['param_name'] ];
 			} elseif ( $this->is_default_css_type( $type, $param, $shortcode ) ) {
-				$do_values = $param['value'];
-				$css .= '.' . esc_attr( $shortcode['element_default_class'] ) . '{';
-				foreach ( $do_values as $key => $default_do_value ) {
-					$css .= esc_attr( $key ) . ':' . esc_attr( $default_do_value ) . ';';
+				$declarations = '';
+				foreach ( $param['value'] as $key => $default_do_value ) {
+					$declarations .= esc_attr( $key ) . ':' . esc_attr( $default_do_value ) . ';';
 				}
-				if ( '' !== $css ) {
-					$css = $css . '}';
+				if ( '' !== $declarations ) {
+					$css .= '.' . esc_attr( $shortcode['element_default_class'] ) . '{' . $declarations . '}';
 				}
 			}
 		}
@@ -513,9 +516,14 @@ class Vc_Base {
 	 */
 	public function addPageCustomCss( $id = null ) { // phpcs:ignore:Generic.CodeAnalysis.UnusedFunctionParameter.Found
 		_deprecated_function( __METHOD__, '7.7', "vc_modules_manager()->get_module( 'vc-custom-css' )->output_custom_css_to_page()" );
-		if ( vc_modules_manager()->is_module_on( 'vc-custom-css' ) ) {
-			vc_modules_manager()->get_module( 'vc-custom-css' )->output_custom_css_to_page();
+		if ( ! vc_modules_manager()->is_module_on( 'vc-custom-css' ) ) {
+			return;
 		}
+		$module = vc_modules_manager()->get_module( 'vc-custom-css' );
+		if ( ! $module ) {
+			return;
+		}
+		$module->output_custom_css_to_page();
 	}
 
 	/**
@@ -624,13 +632,12 @@ class Vc_Base {
 		wp_register_style( 'wpb_flexslider', vc_asset_url( 'lib/vendor/dist/flexslider/flexslider.min.css' ), [], WPB_VC_VERSION );
 		wp_register_style( 'nivo-slider-css', vc_asset_url( 'lib/vendor/dist/nivo-slider/nivo-slider.min.css' ), [], WPB_VC_VERSION );
 		wp_register_style( 'nivo-slider-theme', vc_asset_url( 'lib/vendor/dist/nivo-slider/themes/default/default.min.css' ), [ 'nivo-slider-css' ], WPB_VC_VERSION );
-		wp_register_style( 'prettyphoto', vc_asset_url( 'lib/vendor/prettyphoto/css/prettyPhoto.min.css' ), [], WPB_VC_VERSION );
 		wp_register_style( 'isotope-css', vc_asset_url( 'css/lib/isotope/isotope.min.css' ), [], WPB_VC_VERSION );
 		wp_register_style( 'vc_font_awesome_5_shims', vc_asset_url( 'lib/vendor/dist/@fortawesome/fontawesome-free/css/v4-shims.min.css' ), [], WPB_VC_VERSION );
 		wp_register_style( 'vc_font_awesome_6', vc_asset_url( 'lib/vendor/dist/@fortawesome/fontawesome-free/css/all.min.css' ), [ 'vc_font_awesome_5_shims' ], WPB_VC_VERSION );
 		wp_register_style( 'vc_animate-css', vc_asset_url( 'lib/vendor/dist/animate.css/animate.min.css' ), [], WPB_VC_VERSION );
 		wp_register_style( 'lightbox2', vc_asset_url( 'lib/vendor/dist/lightbox2/dist/css/lightbox.min.css' ), [], WPB_VC_VERSION );
-		$front_css_file = Vc_Css_Manager::get_frontend_css_file();
+		$front_css_file = Wpb_Assets_Optimization_Manager::get_frontend_css_file();
 
 		wp_register_style( 'js_composer_front', $front_css_file, [], WPB_VC_VERSION );
 
@@ -665,9 +672,11 @@ class Vc_Base {
 	 * @since  3.1
 	 */
 	public function frontJsRegister() {
-		wp_register_script( 'prettyphoto', vc_asset_url( 'lib/vendor/prettyphoto/js/jquery.prettyPhoto.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 		wp_register_script( 'lightbox2', vc_asset_url( 'lib/vendor/dist/lightbox2/dist/js/lightbox.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 		wp_register_script( 'vc_waypoints', vc_asset_url( 'lib/vc/vc_waypoints/vc-waypoints.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
+		wp_register_script( 'vc_waypoints_init', vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_waypoints_init.min.js' ), [ 'jquery-core', 'vc_waypoints' ], WPB_VC_VERSION, true );
+		wp_register_script( 'wpb_full_height_container', vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_full_height_container.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
+		wp_register_script( 'wpb_full_width_container', vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_full_width_container.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 
 		// @deprecated used in old tabs.
 		wp_register_script( 'jquery_ui_tabs_rotate', vc_asset_url( 'lib/vendor/jquery-ui-tabs-rotate/jquery-ui-tabs-rotate.min.js' ), [
@@ -681,7 +690,11 @@ class Vc_Base {
 		wp_register_script( 'twbs-pagination', vc_asset_url( 'lib/vendor/dist/twbs-pagination/jquery.twbsPagination.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 		wp_register_script( 'nivo-slider', vc_asset_url( 'lib/vendor/dist/nivo-slider/jquery.nivo.slider.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 		wp_register_script( 'wpb_flexslider', vc_asset_url( 'lib/vendor/dist/flexslider/jquery.flexslider.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
-		wp_register_script( 'wpb_composer_front_js', vc_asset_url( 'js/dist/js_composer_front.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
+
+		if ( ! Wpb_Assets_Optimization_Manager::should_load_optimized( 'js' ) ) {
+			// Legacy view file: it should be dropped in the future.
+			wp_register_script( 'wpb_composer_front_js', vc_asset_url( 'js/dist/js_composer_front.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
+		}
 
 		/**
 		 * Vc_action: vc_base_register_front_js.
@@ -689,6 +702,33 @@ class Vc_Base {
 		 * @since 4.4
 		 */
 		do_action( 'vc_base_register_front_js' );
+	}
+
+	/**
+	 * Add the 'js_active' class to the <html> tag for posts edited with WPBakery.
+	 *
+	 * @since 9.1
+	 * @param string $output Language attributes string for the <html> tag.
+	 * @return string
+	 */
+	public function addJsActiveHtmlClass( $output ) {
+		$post = get_post();
+		if ( ! $post || ! wpb_get_post_editor_status( $post->ID ) ) {
+			return $output;
+		}
+
+		$wpb_class = 'js_active';
+		if ( false !== strpos( $output, $wpb_class ) ) {
+			return $output;
+		}
+
+		if ( preg_match( '/\sclass\s*=\s*("|\')(.*?)\1/', $output, $matches ) ) {
+			$classes = trim( $matches[2] . ' ' . $wpb_class );
+
+			return str_replace( $matches[0], ' class="' . esc_attr( $classes ) . '"', $output );
+		}
+
+		return $output . ' class="' . $wpb_class . '"';
 	}
 
 	/**
@@ -819,7 +859,7 @@ class Vc_Base {
 	 *
 	 * Hooked by 'the_content' filter.
 	 *
-	 * @param null $content
+	 * @param mixed $content
 	 *
 	 * @return string|null
 	 * @since 4.2
@@ -931,11 +971,7 @@ class Vc_Base {
 			'confirm_to_leave' => esc_html__( 'The changes you made will be lost if you navigate away from this page.', 'js_composer' ),
 			'inline_element_saved' => esc_html__( '%s saved.', 'js_composer' ),
 			'inline_element_deleted' => esc_html__( '%s deleted!', 'js_composer' ),
-            // phpcs:ignore
 			'inline_element_cloned' => sprintf( __( '%%s cloned. %2$sEdit now?%1$s', 'js_composer' ), '</a>', '<a href="#" class="vc_edit-cloned" data-model-id="%s">' ),
-			'gfonts_loading_google_font_failed' => esc_html__( 'Loading font failed', 'js_composer' ),
-			'gfonts_loading_google_font' => esc_html__( 'Loading Font...', 'js_composer' ),
-			'gfonts_unable_to_load_google_fonts' => esc_html__( 'Unable to load Google Fonts', 'js_composer' ),
 			'no_title_parenthesis' => sprintf( '(%s)', esc_html__( 'no title', 'js_composer' ) ),
 			'no_elements_found' => esc_html__( 'No elements found', 'js_composer' ),
 			'no_addons_found' => esc_html__( 'No addons found', 'js_composer' ),
@@ -947,6 +983,10 @@ class Vc_Base {
 			'ui_template_update' => esc_html__( 'Update', 'js_composer' ),
 			'ui_templates_failed_to_download' => esc_html__( 'Failed to download template', 'js_composer' ),
 			'preset_removed' => esc_html__( 'Element successfully removed.', 'js_composer' ),
+			'element_copied' => esc_html__( 'Element copied.', 'js_composer' ),
+			'element_pasted' => esc_html__( 'Element pasted.', 'js_composer' ),
+			'design_options_copied' => esc_html__( 'Design options copied.', 'js_composer' ),
+			'design_options_applied' => esc_html__( 'Design options applied.', 'js_composer' ),
 			'vc_successfully_updated' => esc_html__( 'Successfully updated.', 'js_composer' ),
 			'gutenbergDoesntWorkProperly' => esc_html__( 'Gutenberg plugin doesn\'t work properly. Please check Gutenberg plugin.', 'js_composer' ),
 			'unfiltered_html_access' => esc_html__( 'Custom HTML is disabled for your user role. Please contact your site Administrator to change your capabilities.', 'js_composer' ),
@@ -1034,6 +1074,7 @@ class Vc_Base {
 			'wpb_link_type_link' => esc_html__( 'Link', 'js_composer' ),
 			'wpb_link_invalid_url' => esc_html__( 'This is not a valid URL', 'js_composer' ),
 			'wpb_no_results' => esc_html__( 'No results found', 'js_composer' ),
+			'add_new_section' => esc_html__( 'Add new section', 'js_composer' ),
 		]);
 	}
 

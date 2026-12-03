@@ -126,8 +126,7 @@ class Vc_Notice_Controller {
 			return false;
 		}
 
-		// phpcs:ignore
-		if ( ! $this->is_notice_date_valid( $notice, current_time( 'timestamp' ) ) ) {
+		if ( ! $this->is_notice_date_valid( $notice, current_time( 'timestamp' ) ) ) { // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested
 			return false;
 		}
 

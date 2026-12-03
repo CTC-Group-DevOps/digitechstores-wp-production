@@ -37,7 +37,7 @@ class WPBakeryShortCode_Vc_Tta_Toggle extends WPBakeryShortCode_Vc_Tta_Pageable 
 	/**
 	 * Editor controls list
 	 *
-	 * @var string
+	 * @var array
 	 * @since 7.0
 	 */
 	protected $controls_list = [
@@ -136,10 +136,10 @@ class WPBakeryShortCode_Vc_Tta_Toggle extends WPBakeryShortCode_Vc_Tta_Pageable 
 		$classes[] = 'vc_tta-container';
 		$classes[] = 'wpb-wrapper-tta-toggle';
 
-		$position = isset( $this->atts['tab_position'] ) ? $this->atts['tab_position'] : 'top';
+		$position = $this->atts['tab_position'] ?? 'top';
 		$classes[] = 'wpb-toggle-position-' . $position;
 
-		return implode( ' ', apply_filters( 'vc_tta_container_classes', array_filter( $classes ), $this->getAtts() ) );
+		return implode( ' ', apply_filters( 'vc_tta_container_classes', $classes, $this->getAtts() ) );
 	}
 
 	/**
@@ -229,8 +229,7 @@ class WPBakeryShortCode_Vc_Tta_Toggle extends WPBakeryShortCode_Vc_Tta_Pageable 
 		$sectionClass = wpbakery()->getShortCode( 'vc_tta_section' )->shortcodeClass();
 		$this->sectionClass = $sectionClass;
 
-		// WPBakeryShortCode_Vc_Tta_Toggle_Section $sectionClass.
-		if ( is_object( $sectionClass ) ) {
+		if ( $sectionClass instanceof WPBakeryShortCode_Vc_Tta_Section ) {
 			VcShortcodeAutoloader::getInstance()->includeClass( 'WPBakeryShortCode_Vc_Tta_Toggle_Section' );
 			WPBakeryShortCode_Vc_Tta_Toggle_Section::$tta_base_shortcode = $this;
 			WPBakeryShortCode_Vc_Tta_Toggle_Section::$self_count = 0;
@@ -270,7 +269,7 @@ class WPBakeryShortCode_Vc_Tta_Toggle extends WPBakeryShortCode_Vc_Tta_Pageable 
 	 * Get CSS file names for vc_tta_toggle shortcode.
 	 *
 	 * @since 9.0
-	 * @return array
+	 * @return string|array
 	 */
 	public function get_shortcode_css_files() {
 		return [ 'vc_tta', 'vc_tta_toggle', 'vc_pagination' ];

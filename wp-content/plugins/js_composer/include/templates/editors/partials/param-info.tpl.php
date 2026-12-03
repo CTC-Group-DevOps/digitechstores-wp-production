@@ -29,12 +29,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 <div class="tooltip-content" role="tooltip">
 	<?php
 	if ( ! empty( $format ) ) {
-        // phpcs:ignore
-        printf($format, ...$format_arguments);
+		printf( $format, ...$format_arguments ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 	if ( ! empty( $description ) ) {
-		// phpcs:ignore
-		echo $description;
+		echo $description; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 	?>
 </div>

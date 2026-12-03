@@ -39,11 +39,20 @@ class WPBakeryShortCode_Vc_Gitem_Animated_Block extends WPBakeryShortCode_Vc_Git
 	/**
 	 * Add container classes.
 	 *
-	 * @param string $width
-	 * @param int $i
+	 * @since 9.1 The `$width` and `$i` parameters are deprecated and unused.
+	 *
+	 * @param string $deprecated Not used.
+	 * @param string $deprecated_2 Not used.
 	 * @return string
 	 */
-	public function containerHtmlBlockParams( $width, $i ) {
+	public function containerHtmlBlockParams( $deprecated, $deprecated_2 ) {
+		if ( '' !== $deprecated ) {
+			_deprecated_argument( __METHOD__, '9.1', '$width' );
+		}
+		if ( '' !== $deprecated_2 ) {
+			_deprecated_argument( __METHOD__, '9.1', '$i' );
+		}
+
 		return 'class="vc_gitem-animated-block-content"';
 	}
 

@@ -66,12 +66,12 @@
 
 			product.addClass('wd-loading-image');
 
-			image.attr('src', src).attr('srcset', srcset).attr('image_sizes', image_sizes).one('load', function() {
+			image.attr('src', src).attr('srcset', srcset).attr('sizes', image_sizes).one('load', function() {
 				product.removeClass('wd-loading-image');
 			});
 
 			if (source.length > 0) {
-				source.attr('srcset', srcset).attr('image_sizes', image_sizes);
+				source.attr('srcset', srcset).attr('sizes', image_sizes);
 			}
 		});
 	};

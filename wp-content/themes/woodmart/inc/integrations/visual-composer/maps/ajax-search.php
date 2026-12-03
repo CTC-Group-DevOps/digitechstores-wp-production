@@ -97,7 +97,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_ajax_search' ) ) {
 						esc_html__( 'Bordered', 'woodmart' ) => 'bordered',
 						esc_html__( 'Separated', 'woodmart' ) => 'separated',
 					),
-					'std'              => 'bordered',
+					'settings'         => array( 'default' => 'bordered' ),
 					'dependency'       => array(
 						'element' => 'category',
 						'value'   => '1',
@@ -142,7 +142,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_ajax_search' ) ) {
 						'with-bg-2' => WOODMART_ASSETS_IMAGES . '/header-builder/search/with-bg-2.jpg',
 						'4'         => WOODMART_ASSETS_IMAGES . '/header-builder/search/fourth.jpg',
 					),
-					'std'              => 'default',
+					'settings'         => array( 'default' => 'default' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-12 vc_column wd-form-style',
 				),

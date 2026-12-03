@@ -76,7 +76,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_blog' ) ) {
 						esc_html__( 'p', 'woodmart' )    => 'p',
 						esc_html__( 'span', 'woodmart' ) => 'span',
 					),
-					'std'              => 'h4',
+					'settings'         => array( 'default' => 'h4' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -312,7 +312,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_blog' ) ) {
 						'3' => '3',
 						'4' => '4',
 					),
-					'std'              => '3',
+					'settings'         => array( 'default' => '3' ),
 					'dependency'       => array(
 						'element' => 'blog_design',
 						'value'   => array( 'masonry', 'mask', 'meta-image' ),
@@ -334,7 +334,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_blog' ) ) {
 						'3'                              => '3',
 						'4'                              => '4',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'blog_design',
 						'value'   => array( 'masonry', 'mask', 'meta-image' ),
@@ -356,7 +356,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_blog' ) ) {
 						'3'                              => '3',
 						'4'                              => '4',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'blog_design',
 						'value'   => array( 'masonry', 'mask', 'meta-image' ),
@@ -398,7 +398,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_blog' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'blog_design',
 						'value'   => array( 'mask', 'masonry', 'carousel', 'meta-image' ),
@@ -422,7 +422,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_blog' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'blog_design',
 						'value'   => array( 'mask', 'masonry', 'carousel', 'meta-image' ),
@@ -446,7 +446,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_blog' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'blog_design',
 						'value'   => array( 'mask', 'masonry', 'carousel', 'meta-image' ),

@@ -47,7 +47,7 @@ if ( has_post_thumbnail() ) {
 $excerpt = is_object( $post ) && isset( $post->post_excerpt ) ? $post->post_excerpt : '';
 $description = ( '' !== $excerpt ) ? '&amp;description=' . rawurlencode( wp_strip_all_tags( $excerpt ) ) : '';
 
-$el_class = isset( $el_class ) ? $el_class : '';
+$el_class = $el_class ?? '';
 $settings = $this->getSettings();
 $element_class = empty( $settings['element_default_class'] ) ? '' : $settings['element_default_class'];
 $class_to_filter = 'wpb_pinterest wpb_content_element wpb_pinterest_type_' . $type;

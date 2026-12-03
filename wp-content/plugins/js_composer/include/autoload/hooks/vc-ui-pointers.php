@@ -87,7 +87,7 @@ function vc_pointer_reset() {
 	$pointers = (array) apply_filters( 'vc_pointers_list', $vc_default_pointers );
 	$prev_meta_value = get_user_meta( get_current_user_id(), 'dismissed_wp_pointers', true );
 	$dismissed = explode( ',', (string) $prev_meta_value );
-	if ( count( $dismissed ) > 0 && count( $pointers ) ) {
+	if ( count( $pointers ) ) {
 		$meta_value = implode( ',', array_diff( $dismissed, $pointers ) );
 		update_user_meta( get_current_user_id(), 'dismissed_wp_pointers', $meta_value, $prev_meta_value );
 	}

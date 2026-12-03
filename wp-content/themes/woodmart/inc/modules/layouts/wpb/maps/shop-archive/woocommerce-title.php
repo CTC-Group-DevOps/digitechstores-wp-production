@@ -72,7 +72,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_shop_archive_woocommerce_title' ) )
 						esc_html__( 'div', 'woodmart' )  => 'div',
 						esc_html__( 'span', 'woodmart' ) => 'span',
 					),
-					'std'              => 'span',
+					'settings'         => array( 'default' => 'span' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 

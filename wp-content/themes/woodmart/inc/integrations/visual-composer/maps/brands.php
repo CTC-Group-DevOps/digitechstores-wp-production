@@ -295,7 +295,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_brands' ) ) {
 						'5' => '5',
 						'6' => '6',
 					),
-					'std'              => '3',
+					'settings'         => array( 'default' => '3' ),
 					'dependency'       => array(
 						'element' => 'style',
 						'value'   => array( 'grid', 'list' ),
@@ -318,7 +318,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_brands' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'style',
 						'value'   => array( 'grid', 'list' ),
@@ -341,7 +341,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_brands' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'style',
 						'value'   => array( 'grid', 'list' ),
@@ -381,7 +381,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_brands' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_tabs',
 						'value'   => array( 'desktop' ),
@@ -404,7 +404,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_brands' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_tabs',
 						'value'   => array( 'tablet' ),
@@ -427,7 +427,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_brands' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_tabs',
 						'value'   => array( 'mobile' ),
@@ -480,7 +480,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_brands' ) ) {
 						'left'   => WOODMART_ASSETS_IMAGES . '/settings/align/left.jpg',
 						'right'  => WOODMART_ASSETS_IMAGES . '/settings/align/right.jpg',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',
 				),

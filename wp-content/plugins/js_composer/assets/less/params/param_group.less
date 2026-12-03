@@ -13,7 +13,7 @@
   }
 
   li.vc_param {
-    border: 1px solid #BECBD1;
+    border: 1px solid @grayBlueLight;
     border-radius: 3px;
     margin-bottom: 5px;
     background-color: #fff;
@@ -132,26 +132,29 @@
     margin: 0;
   }
 
+  // Same look as the frontend editor empty column: dashed frame + centered add button.
   .vc_empty-container {
+    position: relative;
     min-height: 40px;
     margin-top: 5px;
-    border: 1px dashed @vc_input_border_color;
-    border-radius: 3px;
+    border: 1px dashed @vc_element_hover_border_rgba;
     outline: none;
+    cursor: pointer;
 
     &:after {
-      content: "\e943";
-      color: @vc-param-group-text-color;
-      font-weight: normal;
-      font-size: 10px;
+      .wpb-empty-add-control();
+      .wpb-empty-add-icon();
+      transition: background-color @wpb_transition_duration_slow @wpb_transition_easing;
     }
 
-    &:hover {
-      border: 1px dashed @vc_input_hover_border_color;
-      opacity: unset;
-    }
-    &:hover:after {
-      color: @vc_input_hover_border_color;
+    // Keyboard focus (Enter adds an entry) shares the hover state.
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+
+      &:after {
+        background-color: @wpb-empty-add-bg-hover;
+      }
     }
   }
 }

@@ -1,7 +1,5 @@
 <?php
 
-use WPML\Core\Twig_SimpleFunction;
-
 class WCML_Store_URLs_Translation_Statuses_UI extends WCML_Templates_Factory {
 
 	private $base;
@@ -21,16 +19,7 @@ class WCML_Store_URLs_Translation_Statuses_UI extends WCML_Templates_Factory {
 		$this->sitepress        = $sitepress;
 	}
 
-	public function init_twig_functions() {
-		$function = new Twig_SimpleFunction( 'wcml_base_edit_dialog', [ $this, 'render_base_edit_dialog' ] );
-
-		$twig = $this->get_twig();
-		$twig->addFunction( $function );
-	}
-
 	public function get_model() {
-		$this->init_twig_functions();
-
 		$source_language = $this->woocommerce_wpml->url_translation->get_source_slug_language( $this->base );
 
 		$model = [
@@ -38,6 +27,7 @@ class WCML_Store_URLs_Translation_Statuses_UI extends WCML_Templates_Factory {
 			'active_languages' => $this->get_languages_info(),
 			'source_language'  => $source_language,
 			'value'            => $this->value,
+			'base_edit_dialog' => fn( $language ) => new WCML_Store_URLs_Edit_Base_UI( $this->base, $language, $this->woocommerce_wpml, $this->sitepress ),
 			'strings'          => [
 				/* translators: Status shown for the language a URL part was written in, on the store URLs screen. */
 				'orig_lang' => __( 'Original language', 'woocommerce-multilingual' ),
@@ -47,10 +37,6 @@ class WCML_Store_URLs_Translation_Statuses_UI extends WCML_Templates_Factory {
 				'add'       => __( 'Add translation', 'woocommerce-multilingual' ),
 				/* translators: Link that changes the existing translation of a URL part. Verb phrase, imperative. */
 				'edit'      => __( 'Edit translation', 'woocommerce-multilingual' ),
-			],
-			'nonces'           => [
-				'edit_base'   => wp_nonce_field( 'wcml_edit_base', 'wcml_edit_base_nonce', true, false ),
-				'update_base' => wp_nonce_field( 'wcml_update_base_translation', 'wcml_update_base_nonce', true, false ),
 			],
 		];
 
@@ -94,12 +80,6 @@ class WCML_Store_URLs_Translation_Statuses_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'translation-statuses.twig';
-	}
-
-	public function render_base_edit_dialog( $base, $language ) {
-
-		$edit_base = new WCML_Store_URLs_Edit_Base_UI( $base, $language, $this->woocommerce_wpml, $this->sitepress );
-		return $edit_base->get_view();
+		return 'translation-statuses.php';
 	}
 }

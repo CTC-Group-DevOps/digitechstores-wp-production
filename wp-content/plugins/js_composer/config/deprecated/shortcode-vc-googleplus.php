@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
-return [
+$element = [
 	'name' => esc_html__( 'Google+ Button', 'js_composer' ),
 	'base' => 'vc_googleplus',
 	'icon' => 'icon-wpb-application-plus',
@@ -18,6 +18,13 @@ return [
 	'content_element' => false,
 	'category' => esc_html__( 'Social', 'js_composer' ),
 	'description' => esc_html__( 'Recommend on Google', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_google_plus.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+	],
 	'params' => [
 		[
 			'type' => 'dropdown',
@@ -42,7 +49,9 @@ return [
 				esc_html__( 'Inline', 'js_composer' ) => 'inline',
 				esc_html__( 'None', 'js_composer' ) => 'none',
 			],
-			'std' => 'bubble',
+			'settings' => [
+				'default' => 'bubble',
+			],
 			'description' => esc_html__( 'Select type of annotation.', 'js_composer' ),
 		],
 		[
@@ -75,3 +84,5 @@ return [
 		],
 	],
 ];
+$element['params'] = vc_config()->attach_deprecated_default( $element['params'] );
+return $element;

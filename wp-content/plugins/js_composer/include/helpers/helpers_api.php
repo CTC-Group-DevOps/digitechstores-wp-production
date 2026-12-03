@@ -87,7 +87,7 @@ if ( ! function_exists( 'vc_add_params' ) ) :
 	 * Add multiple params to existing element.
 	 *
 	 * @param string $shortcode - tag for shortcode.
-	 * @param array $attributes - list of attributes arrays.
+	 * @param mixed $attributes - list of attributes arrays, expected to be an array.
 	 * @throws Exception
 	 * @since 4.3
 	 */
@@ -361,7 +361,7 @@ if ( ! function_exists( 'vc_map_integrate_shortcode' ) ) :
 	 * Get element shortcode map with custom parameters.
 	 *
 	 * @sinse 4.4.2
-	 * @param array $shortcode
+	 * @param array|string $shortcode
 	 * @param string $field_prefix
 	 * @param string $group_prefix
 	 * @param null|array $change_fields
@@ -403,7 +403,7 @@ if ( ! function_exists( 'vc_map_integrate_parse_atts' ) ) :
 	function vc_map_integrate_parse_atts( $base_shortcode, $integrated_shortcode, $atts, $field_prefix = '' ) {
 		$params = vc_map_integrate_get_params( $base_shortcode, $integrated_shortcode, $field_prefix );
 		$data = [];
-		if ( is_array( $params ) && ! empty( $params ) ) {
+		if ( $params ) {
 			foreach ( $params as $param ) {
 				unset( $value );
 				if ( isset( $atts[ $param['param_name'] ] ) ) {

@@ -38,6 +38,17 @@ if ( ! class_exists( 'WC_Conditional_Content' ) ) {
 
 			//Include our default rule classes
 			include 'classes/rules/base.php';
+			include 'classes/engine/interface-wccc-pure-rule.php';
+			include 'classes/engine/class-wccc-subject.php';
+			include 'classes/engine/class-wccc-facts.php';
+			include 'classes/engine/class-wccc-engine.php';
+			include 'classes/engine/class-wccc-compare.php';
+			include 'classes/engine/class-wccc-evaluator.php';
+			include 'classes/rules/pure.php';
+			include 'classes/engine/facts/request.php';
+			include 'classes/engine/facts/product.php';
+			include 'classes/engine/facts/customer.php';
+			include 'classes/engine/facts/cart.php';
 			include 'classes/rules/general.php';
 			include 'classes/rules/products.php';
 			include 'classes/rules/schedule.php';
@@ -46,15 +57,42 @@ if ( ! class_exists( 'WC_Conditional_Content' ) ) {
 			include 'classes/rules/sales.php';
 			include 'classes/rules/users.php';
 			include 'classes/rules/taxonomy.php';
+			include 'classes/rules/wordpress.php';
 
 			include 'classes/rules/cart.php';
 
 			include 'classes/rules/geo.php';
 			include 'classes/rules/wpml.php';
 
+			//REST controller for the private post types: readable only by their editors.
+			include 'classes/class-wccc-rest-private-posts-controller.php';
+
 			//Include and register the taxonomy for storing the content blocks and their rules.
 			include 'classes/class-wc-conditional-content-taxonomy.php';
 			WC_Conditional_Content_Taxonomy::register();
+
+			//Condition sets: named rule sets, edited with the same metabox.
+			include 'classes/class-wccc-condition-sets.php';
+			WCCC_Condition_Sets::register();
+
+			//The block that places a content block in the site editor; registered on every request.
+			include 'classes/blocks/class-wccc-content-block.php';
+			WCCC_Content_Block::register();
+
+			//The Style and Tone a content block renders with.
+			include 'classes/class-wccc-content-style.php';
+			WCCC_Content_Style::register();
+
+			//Cart-dependent blocks render as a sealed placeholder, evaluated after the page loads.
+			include 'classes/blocks/class-wccc-deferred.php';
+
+			//One batched REST request decides every deferred block on the page.
+			include 'classes/class-wccc-evaluate-endpoint.php';
+			WCCC_Evaluate_Endpoint::register();
+
+			//Conditions on any block: the attribute, the render gate and the editor preview.
+			include 'classes/blocks/class-wccc-block-conditions.php';
+			WCCC_Block_Conditions::register();
 
 			//Include the admin interface builder and its input field types.
 			include 'classes/class-wc-conditional-content-input-builder.php';
@@ -132,6 +170,8 @@ if ( ! class_exists( 'WC_Conditional_Content' ) ) {
 				__( 'Store', 'wc_conditional_content' )    => array(
 					'store_order_count' => __( 'Order Count and Status', 'wc_conditional_content' ),
 					'store_order_history' => __( 'Ordered Product(s)', 'wc_conditional_content' ),
+					'store_total_spent' => __( 'Total Spent', 'wc_conditional_content' ),
+					'store_last_order_days' => __( 'Days Since Last Order', 'wc_conditional_content' ),
 				),
 				__( 'Cart', 'wc_conditional_content' )     => array(
 					'cart_quantity'           => __( 'Cart Total Quantity', 'wc_conditional_content' ),
@@ -148,7 +188,17 @@ if ( ! class_exists( 'WC_Conditional_Content' ) ) {
 				__( 'Taxonomy', 'wc_conditional_content' ) => array(
 					'taxonomy_product_category' => __( 'Product Category Archive' ),
 				),
+					__( 'Page', 'wc_conditional_content' )     => array(
+						'page_select'          => __( 'Page', 'wc_conditional_content' ),
+						'post_type_select'     => __( 'Post Type', 'wc_conditional_content' ),
+						'post_location_select' => __( 'Singular or Archive', 'wc_conditional_content' ),
+					),
 			);
+
+			// WooCommerce registers product_brand on init, from 9.6.
+			if ( taxonomy_exists( 'product_brand' ) ) {
+				$types[ __( 'Product', 'wc_conditional_content' ) ]['product_brand'] = __( 'Product Brand', 'wc_conditional_content' );
+			}
 
 			return $types;
 		}
@@ -234,13 +284,13 @@ if ( ! class_exists( 'WC_Conditional_Content' ) ) {
 						'woocommerce_show_product_sale_flash' => array(
 							'action'      => 'woocommerce_before_single_product_summary',
 							'priority'    => 11,
-							'title'       => __( 'Before sale flash', 'wc_conditional_content' ),
+							'title'       => __( 'After sale flash', 'wc_conditional_content' ),
 							'description' => '',
 						),
 						'woocommerce_show_product_images'  => array(
 							'action'      => 'woocommerce_before_single_product_summary',
 							'priority'    => 21,
-							'title'       => __( 'Before product images', 'wc_conditional_content' ),
+							'title'       => __( 'After product images', 'wc_conditional_content' ),
 							'description' => '',
 						),
 						'woocommerce_template_single_title' => array(
@@ -289,6 +339,150 @@ if ( ! class_exists( 'WC_Conditional_Content' ) ) {
 							'action'      => 'woocommerce_after_single_product_summary',
 							'priority'    => 21,
 							'title'       => __( 'After related products', 'wc_conditional_content' ),
+							'description' => '',
+						),
+					),
+				),
+				'cart' => array(
+					'title'       => __( 'Classic Cart', 'wc_conditional_content' ),
+					'description' => __( 'The classic cart page', 'wc_conditional_content' ),
+					'hooks'       => array(
+						'woocommerce_before_cart' => array(
+							'action'      => 'woocommerce_before_cart',
+							'priority'    => 0,
+							'title'       => __( 'Before cart', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_before_cart_table' => array(
+							'action'      => 'woocommerce_before_cart_table',
+							'priority'    => 0,
+							'title'       => __( 'Before cart table', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_after_cart_table' => array(
+							'action'      => 'woocommerce_after_cart_table',
+							'priority'    => 0,
+							'title'       => __( 'After cart table', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_before_cart_totals' => array(
+							'action'      => 'woocommerce_before_cart_totals',
+							'priority'    => 0,
+							'title'       => __( 'Before cart totals', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_before_proceed_to_checkout' => array(
+							'action'      => 'woocommerce_proceed_to_checkout',
+							'priority'    => 5,
+							'title'       => __( 'Before checkout button', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_after_proceed_to_checkout' => array(
+							'action'      => 'woocommerce_proceed_to_checkout',
+							'priority'    => 30,
+							'title'       => __( 'After checkout button', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_after_cart' => array(
+							'action'      => 'woocommerce_after_cart',
+							'priority'    => 0,
+							'title'       => __( 'After cart', 'wc_conditional_content' ),
+							'description' => '',
+						),
+					),
+				),
+				'checkout' => array(
+					'title'       => __( 'Classic Checkout', 'wc_conditional_content' ),
+					'description' => __( 'The classic checkout page', 'wc_conditional_content' ),
+					'hooks'       => array(
+						'woocommerce_before_checkout_form' => array(
+							'action'      => 'woocommerce_before_checkout_form',
+							'priority'    => 0,
+							'title'       => __( 'Before checkout form', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_checkout_before_customer_details' => array(
+							'action'      => 'woocommerce_checkout_before_customer_details',
+							'priority'    => 0,
+							'title'       => __( 'Before customer details', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_checkout_after_customer_details' => array(
+							'action'      => 'woocommerce_checkout_after_customer_details',
+							'priority'    => 0,
+							'title'       => __( 'After customer details', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_checkout_before_order_review' => array(
+							'action'      => 'woocommerce_checkout_before_order_review',
+							'priority'    => 0,
+							'title'       => __( 'Before order review', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_review_order_before_payment' => array(
+							'action'      => 'woocommerce_review_order_before_payment',
+							'priority'    => 0,
+							'title'       => __( 'Before payment methods', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_review_order_before_submit' => array(
+							'action'      => 'woocommerce_review_order_before_submit',
+							'priority'    => 0,
+							'title'       => __( 'Before place order button', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_review_order_after_submit' => array(
+							'action'      => 'woocommerce_review_order_after_submit',
+							'priority'    => 0,
+							'title'       => __( 'After place order button', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_after_checkout_form' => array(
+							'action'      => 'woocommerce_after_checkout_form',
+							'priority'    => 0,
+							'title'       => __( 'After checkout form', 'wc_conditional_content' ),
+							'description' => '',
+						),
+					),
+				),
+				'order-received' => array(
+					'title'       => __( 'Order Received', 'wc_conditional_content' ),
+					'description' => __( 'The order received page', 'wc_conditional_content' ),
+					'hooks'       => array(
+						'woocommerce_before_thankyou' => array(
+							'action'      => 'woocommerce_before_thankyou',
+							'priority'    => 0,
+							'title'       => __( 'Before order details', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_thankyou' => array(
+							'action'      => 'woocommerce_thankyou',
+							'priority'    => 20,
+							'title'       => __( 'After order details', 'wc_conditional_content' ),
+							'description' => '',
+						),
+					),
+				),
+				'mini-cart' => array(
+					'title'       => __( 'Classic Mini Cart', 'wc_conditional_content' ),
+					'description' => __( 'The classic mini cart widget', 'wc_conditional_content' ),
+					'hooks'       => array(
+						'woocommerce_before_mini_cart' => array(
+							'action'      => 'woocommerce_before_mini_cart',
+							'priority'    => 0,
+							'title'       => __( 'Before mini cart', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_widget_shopping_cart_before_buttons' => array(
+							'action'      => 'woocommerce_widget_shopping_cart_before_buttons',
+							'priority'    => 0,
+							'title'       => __( 'Before mini cart buttons', 'wc_conditional_content' ),
+							'description' => '',
+						),
+						'woocommerce_after_mini_cart' => array(
+							'action'      => 'woocommerce_after_mini_cart',
+							'priority'    => 0,
+							'title'       => __( 'After mini cart', 'wc_conditional_content' ),
 							'description' => '',
 						),
 					),

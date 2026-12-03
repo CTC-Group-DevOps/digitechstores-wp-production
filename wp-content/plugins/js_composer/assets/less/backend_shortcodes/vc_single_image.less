@@ -1,28 +1,42 @@
 /* Single Image
 ---------------------------------------------------------- */
-.wpb_vc_single_image,
-.wpb_vc_gallery,
-.wpb_vc_images_carousel {
+@wpb_single_image_icon_size: 40px;
+
+.wpb_vc_single_image {
   .column_edit_trigger {
-    font-size: 11px;
-    line-height: 12px;
     text-decoration: none;
-    border-bottom: 1px dotted;
-    margin-top: 7px;
-    margin-left: 5px;
+    float: left;
   }
 }
 
 .wpb_vc_single_image {
   > .wpb_element_wrapper {
+    display: flex;
+    align-items: center;
     height: auto;
+    min-height: @wpb_single_image_icon_size;
+
+    .attachment-thumbnail {
+      width: @wpb_single_image_icon_size;
+      height: @wpb_single_image_icon_size;
+      max-width: @wpb_single_image_icon_size;
+      background-image: none;
+      border-radius: @vc_border_radius;
+    }
   }
-  .attachment-thumbnail {
-    max-width: 32px;
+  .icon-wpb-single-image {
     background-image: none;
   }
-  .vc_element-icon {
-    float: left;
-    margin-right: @vc_backend_editor_margin_right;
+  .column_edit_trigger .vc-composer-icon {
+    box-sizing: border-box;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: @wpb_single_image_icon_size;
+    height: @wpb_single_image_icon_size;
+    border: 1px dashed @wpb-ui-border-color;
+    border-radius: @vc_border_radius;
+    font-size: 19px;
+    color: @textGray;
   }
 }

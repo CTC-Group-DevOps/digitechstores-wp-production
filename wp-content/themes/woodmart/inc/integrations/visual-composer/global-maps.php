@@ -191,7 +191,7 @@ if ( ! function_exists( 'woodmart_get_vc_carousel_map' ) ) {
 					'2'                                 => '2',
 					'0'                                 => '0',
 				),
-				'std'              => '',
+				'settings'         => array( 'default' => '' ),
 				'wd_dependency'    => array(
 					'element' => 'slider_spacing_tabs',
 					'value'   => array( 'tablet' ),
@@ -210,7 +210,7 @@ if ( ! function_exists( 'woodmart_get_vc_carousel_map' ) ) {
 					'2'                                 => '2',
 					'0'                                 => '0',
 				),
-				'std'              => '',
+				'settings'         => array( 'default' => '' ),
 				'wd_dependency'    => array(
 					'element' => 'slider_spacing_tabs',
 					'value'   => array( 'mobile' ),
@@ -225,7 +225,7 @@ if ( ! function_exists( 'woodmart_get_vc_carousel_map' ) ) {
 				'hint'             => esc_html__( 'Scroll per page not per item. This affect next/prev buttons and mouse/touch dragging.', 'woodmart' ),
 				'true_state'       => 'yes',
 				'false_state'      => 'no',
-				'std'              => 'yes',
+				'settings'         => array( 'default' => 'yes' ),
 				'edit_field_class' => 'vc_col-sm-6 vc_column',
 			),
 			array(
@@ -519,7 +519,7 @@ if ( ! function_exists( 'woodmart_get_vc_carousel_map' ) ) {
 					esc_html__( 'As child', 'woodmart' )  => 'child',
 					esc_html__( 'Equal group', 'woodmart' ) => 'group',
 				),
-				'std'              => '',
+				'settings'         => array( 'default' => '' ),
 				'edit_field_class' => 'vc_col-sm-6 vc_column',
 			),
 			array(
@@ -527,7 +527,7 @@ if ( ! function_exists( 'woodmart_get_vc_carousel_map' ) ) {
 				'heading'          => esc_html__( 'ID', 'woodmart' ),
 				'param_name'       => 'sync_parent_id',
 				'hint'             => esc_html__( 'Copy this ID and paste it into the "ID" field of the child carousel.', 'woodmart' ),
-				'std'              => 'wd_' . uniqid(),
+				'settings'         => array( 'default' => 'wd_' . uniqid() ),
 				'save_always'      => true,
 				'wd_dependency'    => array(
 					'element' => 'carousel_sync',
@@ -551,7 +551,7 @@ if ( ! function_exists( 'woodmart_get_vc_carousel_map' ) ) {
 				'heading'          => esc_html__( 'ID', 'woodmart' ),
 				'param_name'       => 'sync_group_id',
 				'hint'             => esc_html__( 'All carousels with the same ID will be synchronized. Use different IDs for different groups.', 'woodmart' ),
-				'std'              => 'group-1',
+				'settings'         => array( 'default' => 'group-1' ),
 				'value'            => 'group-1',
 				'save_always'      => true,
 				'wd_dependency'    => array(
@@ -618,7 +618,7 @@ if ( ! function_exists( 'woodmart_get_vc_animation_map' ) ) {
 					esc_html__( 'Flip Y right', 'woodmart' ) => 'right-flip-y',
 					esc_html__( 'Zoom in', 'woodmart' )    => 'zoom-in',
 				),
-				'std'              => '',
+				'settings'         => array( 'default' => '' ),
 				'edit_field_class' => 'vc_col-sm-12 vc_column',
 			),
 			'wd_animation_delay'    => array(
@@ -645,7 +645,7 @@ if ( ! function_exists( 'woodmart_get_vc_animation_map' ) ) {
 					'element'            => 'wd_animation',
 					'value_not_equal_to' => array( '' ),
 				),
-				'std'              => 'normal',
+				'settings'         => array( 'default' => 'normal' ),
 			),
 		);
 
@@ -840,7 +840,7 @@ if ( ! function_exists( 'woodmart_contact_form_7_custom_options' ) ) {
 					esc_html__( 'Default', 'woodmart' ) => '',
 					esc_html__( 'With background', 'woodmart' ) => 'wd-style-with-bg',
 				),
-				'std'        => '',
+				'settings'   => array( 'default' => '' ),
 			),
 
 			array(
@@ -1587,10 +1587,12 @@ if ( ! function_exists( 'woodmart_vc_column_custom_options' ) ) {
 		vc_add_params( 'vc_column', $general_options );
 		vc_add_params( 'vc_column', $design_option );
 		vc_add_params( 'vc_column', $advanced_options );
+		woodmart_vc_disable_wpb_responsive_design_options( 'vc_column', $design_option );
 
 		vc_add_params( 'vc_column_inner', $general_options );
 		vc_add_params( 'vc_column_inner', $design_option );
 		vc_add_params( 'vc_column_inner', $advanced_options );
+		woodmart_vc_disable_wpb_responsive_design_options( 'vc_column_inner', $design_option );
 	}
 
 	add_action( 'vc_before_init', 'woodmart_vc_column_custom_options' );
@@ -1864,6 +1866,7 @@ if ( ! function_exists( 'woodmart_vc_section_custom_options' ) ) {
 		vc_add_params( 'vc_section', $general_options );
 		vc_add_params( 'vc_section', $design_options );
 		vc_add_params( 'vc_section', $advanced_options );
+		woodmart_vc_disable_wpb_responsive_design_options( 'vc_section', $design_options );
 	}
 
 	add_action( 'vc_before_init', 'woodmart_vc_section_custom_options' );
@@ -2466,10 +2469,12 @@ if ( ! function_exists( 'woodmart_vc_row_custom_options' ) ) {
 		vc_add_params( 'vc_row', $general_options );
 		vc_add_params( 'vc_row', $design_options );
 		vc_add_params( 'vc_row', $advanced_options );
+		woodmart_vc_disable_wpb_responsive_design_options( 'vc_row', $design_options );
 
 		vc_add_params( 'vc_row_inner', $general_options_inner );
 		vc_add_params( 'vc_row_inner', $design_options_inner );
 		vc_add_params( 'vc_row_inner', $advanced_options );
+		woodmart_vc_disable_wpb_responsive_design_options( 'vc_row_inner', $design_options_inner );
 	}
 
 	add_action( 'vc_before_init', 'woodmart_vc_row_custom_options' );
@@ -2922,11 +2927,44 @@ if ( ! function_exists( 'woodmart_get_vc_css_animation_map' ) ) {
 	 */
 	function woodmart_get_vc_css_animation_map() {
 		if ( function_exists( 'vc_config' ) ) {
-			return vc_config()->get_css_animation( true );
+			$map = vc_config()->get_css_animation( true );
+
+			$map['settings']['responsive'] = false;
+
+			return $map;
 		} elseif ( function_exists( 'vc_map_add_css_animation' ) ) {
 			return vc_map_add_css_animation();
 		}
 
 		return '';
+	}
+}
+
+if ( ! function_exists( 'woodmart_vc_disable_wpb_responsive_design_options' ) ) {
+	/**
+	 * Disable WPB responsive design options in elements that have our responsive spacing control.
+	 *
+	 * @param string $tag    Shortcode tag.
+	 * @param array  $params Params added to the shortcode.
+	 * @return void
+	 */
+	function woodmart_vc_disable_wpb_responsive_design_options( $tag, $params ) {
+		if ( ! defined( 'WPB_VC_VERSION' ) || version_compare( WPB_VC_VERSION, '9.2', '<' ) || ! function_exists( 'vc_update_shortcode_param' ) ) {
+			return;
+		}
+
+		if ( ! in_array( 'woodmart_responsive_spacing', wp_list_pluck( $params, 'type' ), true ) ) {
+			return;
+		}
+
+		vc_update_shortcode_param(
+			$tag,
+			array(
+				'param_name' => 'css',
+				'settings'   => array(
+					'responsive' => false,
+				),
+			)
+		);
 	}
 }

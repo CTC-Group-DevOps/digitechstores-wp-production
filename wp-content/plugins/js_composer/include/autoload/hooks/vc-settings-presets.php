@@ -58,7 +58,7 @@ function vc_action_save_settings_preset() {
 	vc_user_access()->wpAny( 'edit_posts', 'edit_pages' )->checkAdminNonce()->part( 'presets' )->checkStateAny( true, null )->validateDie(); // user must have permission to work with presets.
 	$shortcode_name = sanitize_key( vc_post_param( 'shortcode_name' ) );
 
-	if ( in_array( $shortcode_name, wpb_get_elements_with_custom_html(), true ) ) {
+	if ( in_array( $shortcode_name, vc_manager()->vc()->postAdmin()->get_elements_with_custom_html(), true ) ) {
 		vc_user_access()->part( 'unfiltered_html' )->checkStateAny( true, null )->validateDie(); // raw HTML/JS presets require unfiltered_html.
 	}
 
@@ -210,13 +210,9 @@ function vc_action_render_settings_preset_title_prompt() {
 function vc_action_render_settings_templates_prompt() {
 	vc_user_access()->checkAdminNonce()->validateDie()->wpAny( 'edit_posts', 'edit_pages' )->validateDie()->part( 'templates' )->can()->validateDie();
 
-	ob_start();
-	vc_include_template( apply_filters( 'vc_render_settings_preset_title_prompt', 'editors/partials/prompt-templates.tpl.php' ) );
-	$html = ob_get_clean();
-
 	$response = [
 		'success' => true,
-		'html' => $html,
+		'html' => vc_get_template( apply_filters( 'vc_render_settings_preset_title_prompt', 'editors/partials/prompt-templates.tpl.php' ) ),
 	];
 
 	wp_send_json( $response );

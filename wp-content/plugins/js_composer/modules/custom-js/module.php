@@ -46,6 +46,8 @@ class Vc_Custom_Js_Module {
 		add_action( 'vc_build_page', [ $this, 'output_custom_js_to_page' ] );
 
 		add_filter( 'vc_post_meta_list', [ $this, 'add_custom_meta_to_update' ] );
+		add_filter( 'vc_base_save_post_custom_js_header', [ $this, 'validate_custom_js_meta' ] );
+		add_filter( 'vc_base_save_post_custom_js_footer', [ $this, 'validate_custom_js_meta' ] );
 
 		add_filter( 'wpb_set_post_custom_meta', [ $this, 'set_post_custom_meta' ], 10, 2 );
 
@@ -222,6 +224,21 @@ class Vc_Custom_Js_Module {
 	}
 
 	/**
+	 * Skip custom js meta update for users without unfiltered_html capability.
+	 *
+	 * @since 9.1
+	 * @param string|null $value
+	 * @return string|null Null keeps the stored meta untouched.
+	 */
+	public function validate_custom_js_meta( $value ) {
+		if ( vc_user_access()->part( 'unfiltered_html' )->checkStateAny( true, null )->get() ) {
+			return $value;
+		}
+
+		return null;
+	}
+
+	/**
 	 * Set post custom meta.
 	 *
 	 * @param array $post_custom_meta
@@ -275,7 +292,7 @@ class Vc_Custom_Js_Module {
 	 * @return array
 	 */
 	public function add_custom_code_categories( $categories ) {
-		if ( vc_modules_manager()->is_module_on( 'vc-custom-js' ) ) {
+		if ( $this->is_custom_code_tab_available() ) {
 			$categories[] = esc_html__( 'JS', 'js_composer' );
 		}
 		return $categories;
@@ -289,9 +306,20 @@ class Vc_Custom_Js_Module {
 	 * @return array
 	 */
 	public function add_custom_code_templates( $templates ) {
-		if ( vc_modules_manager()->is_module_on( 'vc-custom-js' ) ) {
+		if ( $this->is_custom_code_tab_available() ) {
 			$templates[] = 'editors/popups/custom-code/js-tab.tpl.php';
 		}
 		return $templates;
+	}
+
+	/**
+	 * Check if JS tab should be shown in custom code panel.
+	 *
+	 * @since 9.1
+	 * @return bool
+	 */
+	private function is_custom_code_tab_available() {
+		return vc_modules_manager()->is_module_on( 'vc-custom-js' ) &&
+			vc_user_access()->part( 'unfiltered_html' )->checkStateAny( true, null )->get();
 	}
 }

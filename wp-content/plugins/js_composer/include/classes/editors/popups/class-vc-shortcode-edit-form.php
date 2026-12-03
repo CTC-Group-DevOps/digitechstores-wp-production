@@ -73,21 +73,11 @@ class Vc_Shortcode_Edit_Form {
 	 * @return array
 	 */
 	public function getPopupControls() {
-		$controls = [
+		return [
+			'settings' => [ 'template' => 'editors/partials/vc_ui-settings-dropdown.tpl.php' ],
 			'panel-minimize' => [ 'title' => esc_html__( 'Minimize', 'js_composer' ) ],
 			'close'   => [ 'title' => esc_html__( 'Close', 'js_composer' ) ],
 		];
-
-		if ( vc_user_access()->part( 'presets' )->checkStateAny( true, null )->get() ||
-			vc_user_access()->part( 'templates' )->checkStateAny( true, null )->get() ) {
-			$controls = array_merge(
-				[
-					'settings' => [ 'template' => 'editors/partials/vc_ui-settings-dropdown.tpl.php' ],
-				],
-				$controls );
-		}
-
-		return $controls;
 	}
 
 	/**

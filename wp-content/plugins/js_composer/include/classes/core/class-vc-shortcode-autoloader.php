@@ -22,7 +22,7 @@ class VcShortcodeAutoloader {
 	/**
 	 * Configuration
 	 *
-	 * @var array
+	 * @var array|null
 	 */
 	private static $config = null;
 
@@ -106,8 +106,7 @@ class VcShortcodeAutoloader {
 	public static function extractClassNames( $file ) {
 		$classes = [];
 
-		// @codingStandardsIgnoreLine
-		$contents = file_get_contents( $file );
+		$contents = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		if ( ! $contents ) {
 			return $classes;
 		}
@@ -138,8 +137,7 @@ class VcShortcodeAutoloader {
 	public static function extractClassesAndExtends( $file ) {
 		$classes = [];
 
-		// @codingStandardsIgnoreLine
-		$contents = file_get_contents( $file );
+		$contents = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		if ( ! $contents ) {
 			return $classes;
 		}
@@ -285,11 +283,9 @@ class VcShortcodeAutoloader {
 
 		$classmap = self::generateClassMap( $dirs );
 
-		// @codingStandardsIgnoreLine
-		$code = '<?php return (array) json_decode(\'' . json_encode( $classmap ) . '\') ?>';
+		$code = '<?php return (array) json_decode(\'' . json_encode( $classmap ) . '\') ?>'; // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
 
-		// @codingStandardsIgnoreLine
-		return (bool) file_put_contents( $target, $code );
+		return (bool) file_put_contents( $target, $code ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 	}
 
 	/**

@@ -94,16 +94,13 @@ class Vc_Column_Offset {
 	 * @return string
 	 */
 	public function render() {
-		ob_start();
-		vc_include_template( 'params/column_offset/template.tpl.php', [
+		return vc_get_template( 'params/column_offset/template.tpl.php', [
 			'settings' => $this->settings,
 			'value' => $this->value,
 			'data' => $this->valueData(),
 			'sizes' => $this->size_types,
 			'param' => $this,
 		] );
-
-		return ob_get_clean();
 	}
 
 	/**
@@ -137,18 +134,18 @@ class Vc_Column_Offset {
 		// For non-xs viewports, check if user explicitly set "Inherit".
 		$has_explicit_inherit = in_array( 'vc_col-' . $size . '-inherit', $this->data, true );
 
-		// For md viewport, fall back to width param for backward compatibility.
-		// Only if no md value exists in offset AND no explicit inherit marker.
+		// The width param renders as vc_col-sm-*, so the sm viewport mirrors it.
+		// Fall back to the width param only if no sm value exists in offset AND no explicit inherit marker.
 		$selected_bc_index = null;
-		if ( 'md' === $size && ! $has_explicit_inherit ) {
+		if ( 'sm' === $size && ! $has_explicit_inherit ) {
 			$has_size_in_offset = false;
 			foreach ( $this->column_width_list as $index ) {
-				if ( in_array( 'vc_col-md-' . $index, $this->data, true ) ) {
+				if ( in_array( 'vc_col-sm-' . $index, $this->data, true ) ) {
 					$has_size_in_offset = true;
 					break;
 				}
 			}
-			// Only use width param if no md value exists in offset data.
+			// Only use width param if no sm value exists in offset data.
 			if ( ! $has_size_in_offset && isset( $this->settings['width'] ) ) {
 				$selected_bc_index = $this->getColumnIndexFromWidth( $this->settings['width'] );
 			}
@@ -158,8 +155,8 @@ class Vc_Column_Offset {
 			$value = 'vc_col-' . $size . '-' . $index;
 			$is_selected = in_array( $value, $this->data, true );
 
-			// For md viewport BC: use width param value if no md in offset.
-			if ( 'md' === $size && null !== $selected_bc_index && $index === $selected_bc_index ) {
+			// For sm viewport BC: use width param value if no sm in offset.
+			if ( 'sm' === $size && null !== $selected_bc_index && $index === $selected_bc_index ) {
 				$is_selected = true;
 			}
 
@@ -191,23 +188,55 @@ class Vc_Column_Offset {
 		$width_to_index = [
 			'1/12' => '1',
 			'1/6' => '2',
+			'2/12' => '2',
 			'1/4' => '3',
+			'2/8' => '3',
+			'3/12' => '3',
 			'1/3' => '4',
+			'2/6' => '4',
+			'3/9' => '4',
+			'4/12' => '4',
 			'5/12' => '5',
 			'1/2' => '6',
+			'2/4' => '6',
+			'3/6' => '6',
+			'4/8' => '6',
+			'5/10' => '6',
+			'6/12' => '6',
 			'7/12' => '7',
 			'2/3' => '8',
+			'4/6' => '8',
+			'6/9' => '8',
+			'8/12' => '8',
 			'3/4' => '9',
+			'6/8' => '9',
+			'9/12' => '9',
 			'5/6' => '10',
+			'10/12' => '10',
 			'11/12' => '11',
 			'1/1' => '12',
+			'2/2' => '12',
+			'3/3' => '12',
+			'4/4' => '12',
+			'5/5' => '12',
+			'6/6' => '12',
+			'7/7' => '12',
+			'8/8' => '12',
+			'9/9' => '12',
+			'10/10' => '12',
+			'11/11' => '12',
+			'12/12' => '12',
 			'1/5' => '1/5',
+			'2/10' => '1/5',
 			'2/5' => '2/5',
+			'4/10' => '2/5',
 			'3/5' => '3/5',
+			'6/10' => '3/5',
 			'4/5' => '4/5',
+			'8/10' => '4/5',
 		];
 
-		return isset( $width_to_index[ $width ] ) ? $width_to_index[ $width ] : null;
+		return $width_to_index[ $width ] ?? null;
 	}
 
 
@@ -340,7 +369,7 @@ add_action( 'vc_load_default_params', 'vc_load_column_offset_param' );
  * @return array
  */
 function vc_column_offset_inject_width_param( $param, $value, $settings, $atts ) {
-	$param['width'] = isset( $atts['width'] ) ? $atts['width'] : '1/1';
+	$param['width'] = $atts['width'] ?? '1/1';
 
 	return $param;
 }

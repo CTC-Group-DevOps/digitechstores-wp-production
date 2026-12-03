@@ -17,7 +17,7 @@ require_once vc_manager()->path( 'MUTUAL_MODULES_DIR', 'class-module.php' );
  *
  * @since 7.7
  */
-class Vc_Seo_Module extends Vc_Module {
+class Vc_Seo_Module extends Vc_Module implements Wpb_Module_Post_Meta_Interface {
 	/**
 	 * Post plugin settings seo meta.
 	 *
@@ -250,7 +250,7 @@ class Vc_Seo_Module extends Vc_Module {
 		];
 		$post = get_posts( $args );
 
-		return is_array( $post ) && count( $post ) >= 2;
+		return count( $post ) >= 2;
 	}
 
 	/**

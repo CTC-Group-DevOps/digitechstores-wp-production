@@ -57,18 +57,18 @@ jQuery( document ).ready( function ( $ ) {
 				}, function ( output, error ) {
 					if ( !_.isUndefined( output ) && !_.isUndefined( output.css ) ) {
 						$( '[name="wpb_js_compiled_js_composer_less"]' ).val( output.css );
-						var $form = $( '#vc_settings-color' );
+						const $form = $( '#vc_settings-color' );
 						$.ajax({
 							type: 'POST',
 							url: $form.attr( 'action' ),
 							data: $form.eq( 0 ).serializeArray(),
-							success: function () {
+							success () {
 								window.wpbNotifications.show( window.i18nLocaleSettings.saved, { timeout: 5000 });
 								$label.text( window.i18nLocaleSettings.save );
 								lessBuilding = false;
 								$spinner.hide();
 							},
-							error: function () {
+							error () {
 								window.wpbNotifications.show( window.i18nLocaleSettings.form_save_error, { type: 'error' });
 								$label.text( window.i18nLocaleSettings.save );
 								lessBuilding = false;

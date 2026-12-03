@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Functions for WC core back-compatibility.
  *
  * @class    WC_PB_Core_Compatibility
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_Core_Compatibility {
 
@@ -151,7 +151,7 @@ class WC_PB_Core_Compatibility {
 	 *
 	 * @since  4.7.6
 	 *
-	 * @return string
+	 * @return string|null
 	 */
 	private static function get_wc_version() {
 		return defined( 'WC_VERSION' ) && WC_VERSION ? WC_VERSION : null;
@@ -198,6 +198,11 @@ class WC_PB_Core_Compatibility {
 	public static function is_wp_version_gt( $version ) {
 		if ( ! isset( self::$is_wp_version_gt[ $version ] ) ) {
 			global $wp_version;
+			/**
+			 * The WordPress version string.
+			 *
+			 * @var string $wp_version
+			 */
 			self::$is_wp_version_gt[ $version ] = $wp_version && version_compare( WC_PB()->plugin_version( true, $wp_version ), $version, '>' );
 		}
 		return self::$is_wp_version_gt[ $version ];
@@ -214,6 +219,11 @@ class WC_PB_Core_Compatibility {
 	public static function is_wp_version_gte( $version ) {
 		if ( ! isset( self::$is_wp_version_gte[ $version ] ) ) {
 			global $wp_version;
+			/**
+			 * The WordPress version string.
+			 *
+			 * @var string $wp_version
+			 */
 			self::$is_wp_version_gte[ $version ] = $wp_version && version_compare( WC_PB()->plugin_version( true, $wp_version ), $version, '>=' );
 		}
 		return self::$is_wp_version_gte[ $version ];

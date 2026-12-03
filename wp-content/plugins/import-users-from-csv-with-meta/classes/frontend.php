@@ -354,6 +354,12 @@ class ACUI_Frontend{
 			</tr>
 
 			<tr class="form-field">
+				<th scope="row"><label for=""><?php _e( 'Attribute format', 'import-users-from-csv-with-meta' ); ?></label></th>
+				<td><?php _e( 'You can use format attribute to choose the file format, allowed values are:', 'import-users-from-csv-with-meta' ); ?> <?php echo esc_html( strtoupper( implode( ', ', array_keys( ACUI_Batch_Exporter::get_formats() ) ) ) ); ?><?php if( count( ACUI_Batch_Exporter::get_formats() ) < 2 ): ?> (<?php printf( __( 'XLSX, ODS and XML with the <a href="%s" target="_blank">File Formats addon</a>', 'import-users-from-csv-with-meta' ), esc_url( ACUIHelper()->premium_url( 'file-formats-addon', 'export-shortcode-format' ) ) ); ?>)<?php endif; ?> <pre>[export-users format="xlsx"]</pre>
+				</td>
+			</tr>
+
+			<tr class="form-field">
 				<th scope="row"><label for=""><?php _e( 'Attribute delimiter', 'import-users-from-csv-with-meta' ); ?></label></th>
 				<td><?php _e( 'You can use delimiter attribute to set which delimiter is going to be used, allowed values are:', 'import-users-from-csv-with-meta' ); ?> COMMA, COLON, SEMICOLON, TAB <pre>[export-users delimiter="SEMICOLON"]</pre>
 				</td>
@@ -374,6 +380,12 @@ class ACUI_Frontend{
 			<tr class="form-field">
 				<th scope="row"><label for=""><?php _e( 'Attribute display_arrays_as_comma_separated_list_of_values', 'import-users-from-csv-with-meta' ); ?></label></th>
 				<td><?php _e( "This data cannot then be imported back into the database as an array if the exported file is imported.", 'import-users-from-csv-with-meta' ); ?> <pre>[export-users display_arrays_as_comma_separated_list_of_values="yes"]</pre>
+				</td>
+			</tr>
+
+			<tr class="form-field">
+				<th scope="row"><label for=""><?php _e( 'Attribute export_password_hashes', 'import-users-from-csv-with-meta' ); ?></label></th>
+				<td><?php _e( "The user_pass column with the hashed passwords is exported by default. Use this attribute to leave it out of the file, for example", 'import-users-from-csv-with-meta' ); ?> <pre>[export-users export_password_hashes="no"]</pre>
 				</td>
 			</tr>
 
@@ -452,10 +464,10 @@ class ACUI_Frontend{
     function shortcode_import( $atts ) {
 		$atts = shortcode_atts( array( 'role' => '', 'delete-only-specified-role' => false ), $atts );
 
-		ob_start();
-		
 		if( !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) )
-			wp_die( __( 'Only users who are allowed to create users can manage this form.', 'import-users-from-csv-with-meta' ) );
+			return '<p>' . esc_html__( 'Only users who are allowed to create users can manage this form.', 'import-users-from-csv-with-meta' ) . '</p>';
+
+		ob_start();
 
 		if ( $_FILES && !empty( $_POST ) ):
 			if ( !wp_verify_nonce( $_POST['security'], 'codection-security' ) ){
@@ -538,8 +550,13 @@ class ACUI_Frontend{
 				return ( preg_match('/^[a-zA-Z0-9_-]+(,[a-zA-Z0-9_-]+)*$/', $value ) ) ? $value : '';
 
 			case 'from':
-			case 'to:':
-				return ( preg_match( '/\b\d{4}-\d{2}-\d{2}\b/', $value ) ) ? $value : '';
+			case 'to':
+				$date = DateTime::createFromFormat( 'Y-m-d', $value );
+				return ( $date && $date->format( 'Y-m-d' ) === $value ) ? $value : '';
+
+			case 'format':
+				$value = strtolower( $value );
+				return array_key_exists( $value, ACUI_Batch_Exporter::get_formats() ) ? $value : 'csv';
 
 			case 'delimiter':
 				return ( in_array( $value, array_keys( ACUI_Helper::get_csv_delimiters_titles() ) ) ) ? $value : 'COMMA';
@@ -548,6 +565,9 @@ class ACUI_Frontend{
 			case 'double_encapsulate_serialized_values':
 			case 'display_arrays_as_comma_separated_list_of_values':
 				return strtolower( $value ) == 'yes' ? 1 : 0;
+
+			case 'export_password_hashes':
+				return strtolower( $value ) == 'no' ? 0 : 1;
 
 			case 'columns':
 				return ( preg_match('/^[,=>\p{L}\p{N}_ -]+$/u', $value ) ) ? $value : '';
@@ -563,19 +583,19 @@ class ACUI_Frontend{
 	}
 
     function shortcode_export( $atts ) {
-        $atts = shortcode_atts( array( 'role' => '', 'from' => '', 'to' => '', 'delimiter' => '', 'order_fields_alphabetically' => '', 'double_encapsulate_serialized_values' => '', 'display_arrays_as_comma_separated_list_of_values' => '', 'columns' => '', 'orderby' => '', 'order' => '' ), $atts );
+        $atts = shortcode_atts( array( 'role' => '', 'from' => '', 'to' => '', 'format' => 'csv', 'delimiter' => '', 'order_fields_alphabetically' => '', 'double_encapsulate_serialized_values' => '', 'display_arrays_as_comma_separated_list_of_values' => '', 'export_password_hashes' => 'yes', 'columns' => '', 'orderby' => '', 'order' => '' ), $atts );
 
 		if( isset( $atts['role'] ) ){
 			$atts['role[]'] = $atts['role'];
 			unset( $atts['role'] );
 		}
 
+		if( !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) )
+            return '<p>' . esc_html__( 'Only users who are allowed to create users can export them.', 'import-users-from-csv-with-meta' ) . '</p>';
+
 		wp_enqueue_script( 'jquery' );
 
 		ob_start();
-		
-		if( !current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) )
-            wp_die( __( 'Only users who are allowed to create users can export them.', 'import-users-from-csv-with-meta' ) );
 
         ACUI_Exporter::enqueue();
         ACUI_Exporter::styles();
@@ -585,10 +605,10 @@ class ACUI_Frontend{
             <input type="hidden" name="acui_frontend_export" value="1"/>
         
             <?php foreach( $atts as $key => $value ): ?>
-            <input type="hidden" name="<?php echo $key; ?>" value="<?php echo $this->sanitize_shortcode_values( $key, $value ); ?>"/>
+            <input type="hidden" name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $this->sanitize_shortcode_values( $key, $value ) ); ?>"/>
             <?php endforeach; ?>
-            
-            <input class="acui_frontend_submit" type="submit" value="<?php apply_filters( 'acui_export_shortcode_button_text', _e( 'Export', 'import-users-from-csv-with-meta' ) ); ?>"/>
+
+            <input class="acui_frontend_submit" type="submit" value="<?php echo esc_attr( apply_filters( 'acui_export_shortcode_button_text', __( 'Export', 'import-users-from-csv-with-meta' ) ) ); ?>"/>
 
 			<?php wp_nonce_field( 'codection-security', 'security' ); ?>
 

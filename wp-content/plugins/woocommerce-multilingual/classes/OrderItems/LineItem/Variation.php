@@ -2,9 +2,16 @@
 
 namespace WCML\OrderItems\LineItem;
 
+use WCML\OrderItems\OrderAware;
 use WCML\OrderItems\Translator;
 
-class Variation implements Translator {
+class Variation implements Translator, OrderAware {
+
+	private $order;
+
+	public function setOrder( $order ) {
+		$this->order = $order;
+	}
 
 	public function translateItem( $item, $targetLanguage ) {
 		if ( ! $item instanceof \WC_Order_Item_Product ) {
@@ -22,6 +29,9 @@ class Variation implements Translator {
 		if ( $variationId && $variationId !== $translatedVariationId ) {
 			$item->set_variation_id( $translatedVariationId );
 			$item->set_name( wc_get_product( $translatedVariationId )->get_name() );
+		}
+
+		if ( $variationId ) {
 			$this->update_attribute_item_meta_value( $item, $translatedVariationId );
 		}
 	}
@@ -33,31 +43,41 @@ class Variation implements Translator {
 			if ( $attributeExists ) {
 				$attributeValue = get_post_meta( $variationId, 'attribute_' . $data['key'], true );
 
-				if ( '' === $attributeValue ) {
+				$order = '' === $attributeValue ? $this->getOrder( $item ) : null;
+				if ( $order ) {
 					$productId = $item->get_product_id();
 					$options   = $this->get_attribute_options( $productId, $data['key'] );
 
-					$orderLanguage  = $item->get_order()->get_meta( \WCML_Orders::KEY_LANGUAGE );
+					$orderLanguage  = $order->get_meta( \WCML_Orders::KEY_LANGUAGE );
 					$orderProductId = apply_filters( 'wpml_object_id', $productId, 'product', false, $orderLanguage );
 					$orderOptions   = $this->get_attribute_options( $orderProductId, $data['key'] );
 
 					$position = array_search( $data['value'], $orderOptions, true );
-					if ( false !== $position ) {
+					if ( false !== $position && isset( $options[ $position ] ) ) {
 						$attributeValue = $options[ $position ];
 					}
 				}
 
-				if ( $attributeValue ) {
+				if ( $attributeValue && $attributeValue !== $data['value'] ) {
 					$item->update_meta_data( $data['key'], $attributeValue, $data['id'] ?? 0 );
 				}
 			}
 		}
 	}
 
+	private function getOrder( $item ) {
+		if ( $this->order instanceof \WC_Order && (int) $this->order->get_id() === (int) $item->get_order_id() ) {
+			return $this->order;
+		}
+
+		return $item->get_order();
+	}
+
 	private function get_attribute_options( $productId, $attribute ) {
-		$product    = wc_get_product( $productId );
-		$attributes = $product->get_attributes();
-		return $attributes[ $attribute ]->get_options();
+		$product    = $productId ? wc_get_product( $productId ) : false;
+		$attributes = $product ? $product->get_attributes() : [];
+
+		return isset( $attributes[ $attribute ] ) ? $attributes[ $attribute ]->get_options() : [];
 	}
 
 }

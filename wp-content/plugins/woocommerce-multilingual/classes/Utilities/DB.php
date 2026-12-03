@@ -16,7 +16,7 @@ class DB {
 			$prepared_format = implode( ',', $placeholders );
 			$prepared_in     = $wpdb->prepare( $prepared_format, $items );
 		} else {
-			$prepared_in = '';
+			$prepared_in = 'NULL';
 		}
 
 		return $prepared_in;

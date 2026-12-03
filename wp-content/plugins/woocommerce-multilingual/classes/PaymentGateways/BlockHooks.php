@@ -27,7 +27,7 @@ class BlockHooks implements \IWPML_Action {
 					->then( spreadArgs( function( $settings ) use ( $gatewayId ) {
 						foreach ( [ 'title', 'description' ] as $name ) {
 							if ( isset( $settings[ $name ] ) ) {
-								$settings[ $name ] = $this->woocommerce_wpml->gateways->get_translated_gateway_string( $settings[ $name ], $gatewayId, $name );
+								$settings[ $name ] = $this->woocommerce_wpml->gateways->get_translated_gateway_string_in_current_language( $settings[ $name ], $gatewayId, $name );
 							}
 						}
 

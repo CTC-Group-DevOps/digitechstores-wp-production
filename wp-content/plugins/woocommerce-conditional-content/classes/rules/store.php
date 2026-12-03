@@ -1,6 +1,6 @@
 <?php
 
-class WC_Conditional_Content_Rule_Store_Order_Count extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Store_Order_Count extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'store_order_count' );
@@ -23,86 +23,52 @@ class WC_Conditional_Content_Rule_Store_Order_Count extends WC_Conditional_Conte
 		return 'Order_Status';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result = false;
-		if ( isset( $rule_data['condition'] ) && isset( $rule_data['operator'] ) ) {
-			$customer_id = get_current_user_id();
-			// check if this user purchased a product as a guest user.
-			if ( empty( $customer_id ) ) {
-				try {
-					$customer    = new WC_Customer( get_current_user_id(), true );
-					$customer_id = $customer->get_id();
-				} catch ( Exception $e ) {
-
-				}
-			}
-
-			if ( ! is_array( $rule_data['condition'] ) ) {
-				return $this->return_is_match( false, $rule_data, $arguments );
-			}
-
-			$value  = $rule_data['condition']['qty'] ?? 0;
-			$status = $rule_data['condition']['status'] ?? '';
-
-			// A visitor with no user id has no order history. get_order_count()
-			// only applies its customer filter when it is given an id, so
-			// passing 0 counted every order in the STORE - which made
-			// "has ordered before" true for every anonymous visitor.
-			$count = $customer_id ? $this->get_order_count( $status, $customer_id ) : 0;
-
-			switch ( $rule_data['operator'] ) {
-				case '==':
-					$result = $count == $value;
-					break;
-				case '!=':
-					$result = $count != $value;
-					break;
-				case '>':
-					$result = $count > $value;
-					break;
-				case '<':
-					$result = $count < $value;
-					break;
-				case '>=':
-					$result = $count >= $value;
-					break;
-				case '<=':
-					$result = $count <= $value;
-					break;
-				default:
-					$result = false;
-					break;
-			}
+	/**
+	 * The visitor's order count for the selected status, and nothing at all
+	 * when the condition is malformed: decide() returns false for a non-array
+	 * condition without reading the count, and the old is_match() returned
+	 * false before it ever reached the query. An empty status list makes the
+	 * collector loop zero times.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		if ( ! isset( $rule_data['condition'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return array( 'customer.order_counts' => array( 'statuses' => array() ) );
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		// A condition array with no status still asks, with the empty status the
+		// old get_order_count() passed straight to wc_get_orders().
+		$status = $rule_data['condition']['status'] ?? '';
+
+		return array( 'customer.order_counts' => array( 'statuses' => array( (string) $status ) ) );
 	}
 
-	private function get_order_count( $status, $user_id = null ): int {
-
-		$args = array(
-			'status' => $status,
-			'return' => 'ids',
-			'limit'  => - 1,
-		);
-
-		if ( $user_id ) {
-			$args['customer'] = $user_id;
+	/**
+	 * Compares the visitor's order count for the selected status against the
+	 * configured quantity. A visitor with no user id counts zero - the
+	 * collector's job, not this one's.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries customer.order_counts, status => int.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
 		}
 
-		$order_ids = wc_get_orders( $args );
+		$value  = $rule_data['condition']['qty'] ?? 0;
+		$status = (string) ( $rule_data['condition']['status'] ?? '' );
+		$count  = $facts['customer.order_counts'][ $status ] ?? 0;
 
-		if ( ! is_array( $order_ids ) ) {
-			$order_ids = array();
-		}
-
-		// Return unique order count.
-		return count( array_unique( $order_ids ) );
+		return WCCC_Compare::numeric( $count, $rule_data['operator'] ?? '', $value );
 	}
 }
 
 
-class WC_Conditional_Content_Rule_Store_Order_History extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Store_Order_History extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'store_order_history' );
@@ -121,52 +87,143 @@ class WC_Conditional_Content_Rule_Store_Order_History extends WC_Conditional_Con
 		return 'Product_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result                 = false;
-		$customer_billing_email = null;
+	/**
+	 * Whether the visitor has bought each of the selected products.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		$ids = isset( $rule_data['condition'] ) && is_array( $rule_data['condition'] ) ? array_values( $rule_data['condition'] ) : array();
 
-		// check if this user purchased a product as a guest user.
-		if ( get_current_user_id() === 0 ) {
-			try {
-				$customer = new WC_Customer( get_current_user_id(), true );
+		return array( 'customer.has_purchased' => array( 'product_ids' => $ids ) );
+	}
 
-				// since billing is required use that for the purchase check.
-				$customer_billing_email = $customer->get_billing_email();
-			} catch ( Exception $e ) {
-
-			}
+	/**
+	 * Whether the visitor has purchased (or has not purchased) any one of the
+	 * selected products.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries customer.has_purchased, product id => bool.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
 		}
-
-		// Clear the call to $transient_name = 'wc_customer_bought_product_' . md5( $customer_email . $user_id );
 
 		$bought = false;
-		if ( isset( $rule_data['condition'] ) && is_array( $rule_data['condition'] ) && isset( $rule_data['operator'] ) ) {
-			foreach ( $rule_data['condition'] as $product_id ) {
-
-				// check for variation parent, since those can be selected in the UI.
-				$product = wc_get_product( $product_id );
-
-				// A rule outlives the product it names. Deleting a product that
-				// a rule still references used to return false here and fatal on
-				// the next line, taking down the whole page the block sits on.
-				if ( ! $product instanceof WC_Product ) {
-					continue;
-				}
-
-				if ( $product->is_type( 'variation' ) ) {
-					if ( wc_customer_bought_product( $customer_billing_email, get_current_user_id(), $product->get_parent_id() ) ) {
-						$bought = true;
-					}
-				}
-
-				// check for the specific product, variation or not.
-				if ( wc_customer_bought_product( $customer_billing_email, get_current_user_id(), $product_id ) ) {
-					$bought = true;
-				}
+		foreach ( $rule_data['condition'] as $product_id ) {
+			if ( ! empty( $facts['customer.has_purchased'][ (int) $product_id ] ) ) {
+				$bought = true;
+				break;
 			}
-			$result = $rule_data['operator'] == 'in' ? $bought : ! $bought;
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		return WCCC_Compare::membership( (bool) $bought, $rule_data['operator'] ?? '' );
+	}
+}
+
+class WC_Conditional_Content_Rule_Store_Total_Spent extends WC_Conditional_Content_Rule_Pure {
+
+	public function __construct() {
+		parent::__construct( 'store_total_spent' );
+	}
+
+	public function get_possible_rule_operators(): array {
+		$operators = array(
+			'==' => __( 'is equal to', 'wc_conditional_content' ),
+			'!=' => __( 'is not equal to', 'wc_conditional_content' ),
+			'>'  => __( 'is greater than', 'wc_conditional_content' ),
+			'<'  => __( 'is less than', 'wc_conditional_content' ),
+			'>=' => __( 'is greater or equal to', 'wc_conditional_content' ),
+			'<=' => __( 'is less or equal to', 'wc_conditional_content' ),
+		);
+
+		return $operators;
+	}
+
+	public function get_condition_input_type(): string {
+		return 'Text';
+	}
+
+	/**
+	 * What the visitor has spent in the store.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'customer.total_spent' => array() );
+	}
+
+	/**
+	 * Compares what the visitor has spent against the configured amount. A
+	 * guest has spent nothing - the collector's job. A condition that is no
+	 * amount is false.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries customer.total_spent, a float.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_numeric( $rule_data['condition'] ) ) {
+			return false;
+		}
+
+		return WCCC_Compare::numeric( floatval( $facts['customer.total_spent'] ?? 0 ), $rule_data['operator'], floatval( $rule_data['condition'] ) );
+	}
+}
+
+class WC_Conditional_Content_Rule_Store_Last_Order_Days extends WC_Conditional_Content_Rule_Pure {
+
+	public function __construct() {
+		parent::__construct( 'store_last_order_days' );
+	}
+
+	public function get_possible_rule_operators(): array {
+		$operators = array(
+			'==' => __( 'is equal to', 'wc_conditional_content' ),
+			'!=' => __( 'is not equal to', 'wc_conditional_content' ),
+			'>'  => __( 'is greater than', 'wc_conditional_content' ),
+			'<'  => __( 'is less than', 'wc_conditional_content' ),
+			'>=' => __( 'is greater or equal to', 'wc_conditional_content' ),
+			'<=' => __( 'is less or equal to', 'wc_conditional_content' ),
+		);
+
+		return $operators;
+	}
+
+	public function get_condition_input_type(): string {
+		return 'Text';
+	}
+
+	/**
+	 * Whole days since the visitor's most recent paid order.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'customer.days_since_last_order' => array() );
+	}
+
+	/**
+	 * Compares the days since the visitor's last order against the configured
+	 * number. A guest, or a customer who has never ordered, has no last order:
+	 * false whatever the operator. A condition that is no number is false.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries customer.days_since_last_order, an int or null.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		$days = $facts['customer.days_since_last_order'] ?? null;
+
+		if ( ! is_int( $days ) || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_numeric( $rule_data['condition'] ) ) {
+			return false;
+		}
+
+		return WCCC_Compare::numeric( $days, $rule_data['operator'], floatval( $rule_data['condition'] ) );
 	}
 }

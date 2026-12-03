@@ -179,6 +179,21 @@ if ( ! function_exists( 'woodmart_admin_wpb_scripts' ) ) {
 	add_action( 'vc_frontend_editor_render', 'woodmart_admin_wpb_scripts' );
 }
 
+if ( ! function_exists( 'woodmart_admin_wpb_backend_scripts' ) ) {
+	/**
+	 * Add scripts for WPB backend editor only.
+	 */
+	function woodmart_admin_wpb_backend_scripts() {
+		if ( 'wpb' !== woodmart_get_current_page_builder() ) {
+			return;
+		}
+
+		wp_enqueue_script( 'wd-wpb-image-preview', WOODMART_ASSETS . '/js/vc-fields/image-preview.js', array( 'jquery', 'vc-backend-min-js' ), WOODMART_VERSION, true );
+	}
+
+	add_action( 'vc_backend_editor_render', 'woodmart_admin_wpb_backend_scripts' );
+}
+
 if ( ! function_exists( 'woodmart_admin_wpb_styles' ) ) {
 	/**
 	 * Add styles for WPB fields.

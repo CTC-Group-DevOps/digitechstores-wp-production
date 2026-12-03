@@ -56,8 +56,7 @@ vc_include_template( 'editors/popups/vc_ui-header.tpl.php', [
 				echo '<div class="vc_edit-form-tab vc_row vc_ui-flex-row' . ( $first ? ' vc_active' : '' ) . '" data-vc-ui-element="panel-edit-element-tab" data-tab="' . esc_attr( $category['category'] ) . '">';
 				$templates_block = apply_filters( 'vc_templates_render_category', $category );
 				if ( isset( $templates_block['output'] ) && is_string( $templates_block['output'] ) ) {
-                    // @codingStandardsIgnoreLine
-                    print $templates_block['output'];
+					print $templates_block['output']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				}
 				echo '</div>';
 				$first = false;

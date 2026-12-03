@@ -144,7 +144,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_gallery' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'           => 'inherit',
+					'settings'      => array( 'default' => 'inherit' ),
 					'dependency'    => array(
 						'element' => 'thumbnails_position',
 						'value'   => array( 'left' ),
@@ -167,7 +167,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_gallery' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'inherit',
+					'settings'         => array( 'default' => 'inherit' ),
 					'dependency'       => array(
 						'element' => 'thumbnails_position',
 						'value'   => array( 'bottom' ),
@@ -191,7 +191,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_gallery' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'inherit',
+					'settings'         => array( 'default' => 'inherit' ),
 					'dependency'       => array(
 						'element' => 'thumbnails_position',
 						'value'   => array( 'bottom', 'left' ),
@@ -215,7 +215,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_gallery' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'inherit',
+					'settings'         => array( 'default' => 'inherit' ),
 					'dependency'       => array(
 						'element' => 'thumbnails_position',
 						'value'   => array( 'bottom', 'left' ),

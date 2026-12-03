@@ -51,7 +51,7 @@ class Vc_Custom_Code {
 	/**
 	 * Render UI template.
 	 */
-	public function renderUITemplate() { // phpcs:ignore
+	public function renderUITemplate() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$custom_code_data = apply_filters( 'vc_template_custom_code', [] );
 
 		vc_include_template( 'editors/popups/vc_ui-panel-custom-code.tpl.php',
@@ -59,10 +59,7 @@ class Vc_Custom_Code {
 			'id' => 'custom-code',
 			'controls' => $this->get_controls(),
 			'box' => $this,
-			'page_settings_data' => array_merge([
-				'can_unfiltered_html_cap' =>
-					vc_user_access()->part( 'unfiltered_html' )->checkStateAny( true, null )->get(),
-			], $custom_code_data),
+			'page_settings_data' => $custom_code_data,
 			'header_tabs_template_variables' => [
 				'categories' => $this->get_categories(),
 			],

@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function vc_gutenberg_form_field( $settings, $value ) {
 	$value = $value ?? '';
-	$value = htmlspecialchars( $value );
+	$value = htmlspecialchars( $value, ENT_COMPAT );
 
 	return vc_get_template( 'params/gutenberg/template.php', [
 		'settings' => $settings,

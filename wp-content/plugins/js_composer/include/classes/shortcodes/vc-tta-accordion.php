@@ -64,7 +64,7 @@ class WPBakeryShortCode_Vc_Tta_Accordion extends WPBakeryShortCodesContainer {
 	/**
 	 * Section class instance.
 	 *
-	 * @var WPBakeryShortCode_Vc_Tta_Section
+	 * @var WPBakeryShortCode
 	 */
 	protected $sectionClass;
 
@@ -115,8 +115,7 @@ class WPBakeryShortCode_Vc_Tta_Accordion extends WPBakeryShortCodesContainer {
 		$sectionClass = wpbakery()->getShortCode( 'vc_tta_section' )->shortcodeClass();
 		$this->sectionClass = $sectionClass;
 
-		// WPBakeryShortCode_Vc_Tta_Section $sectionClass - instance of section class.
-		if ( is_object( $sectionClass ) ) {
+		if ( $sectionClass instanceof WPBakeryShortCode_Vc_Tta_Section ) {
 			VcShortcodeAutoloader::getInstance()->includeClass( 'WPBakeryShortCode_Vc_Tta_Section' );
 			WPBakeryShortCode_Vc_Tta_Section::$tta_base_shortcode = $this;
 			WPBakeryShortCode_Vc_Tta_Section::$self_count = 0;
@@ -129,22 +128,40 @@ class WPBakeryShortCode_Vc_Tta_Accordion extends WPBakeryShortCodesContainer {
 	}
 
 	/**
-	 * Override default getColumnControls to make it "simple"(blue), as single element has
+	 * Override default getColumnControls to make it "simple"(blue), as a single element has.
 	 *
-	 * @param string $controls
+	 * @param string|array $controls
 	 * @param string $extended_css
 	 *
 	 * @return string
 	 * @throws \Exception
 	 */
 	public function getColumnControls( $controls = 'full', $extended_css = '' ) {
-		// we don't need containers bottom-controls for tabs.
-		if ( false !== strpos( $extended_css, 'bottom-controls' ) ) {
+		// we don't need containers bottom-controls for TTA containers.
+		if ( false !== strpos( (string) $extended_css, 'bottom-controls' ) ) {
 			return '';
 		}
-		$column_controls = $this->getColumnControlsModular();
 
-		return $output = $column_controls;
+		return $this->getColumnControlsModular();
+	}
+
+	/**
+	 * Add a compact backend icon to TTA elements using custom markup.
+	 *
+	 * TTA elements define `custom_markup`, so the container contentAdmin path
+	 * bypasses outputTitle() and would otherwise skip the icon.
+	 *
+	 * @param string $markup
+	 * @param string $content
+	 * @return string
+	 * @throws \Exception
+	 */
+	protected function get_custom_markup( $markup, $content = '' ) {
+		if ( in_array( $this->getShortcode(), [ 'vc_tta_section', 'vc_tta_toggle_section' ], true ) ) {
+			return parent::get_custom_markup( $markup, $content );
+		}
+
+		return $this->output_compact_view_icon( $this->settings['name'] ) . parent::get_custom_markup( $markup, $content );
 	}
 
 	/**
@@ -156,7 +173,7 @@ class WPBakeryShortCode_Vc_Tta_Accordion extends WPBakeryShortCodesContainer {
 		$classes = [];
 		$classes[] = 'vc_tta-container';
 
-		return implode( ' ', apply_filters( 'vc_tta_container_classes', array_filter( $classes ), $this->getAtts() ) );
+		return implode( ' ', apply_filters( 'vc_tta_container_classes', $classes, $this->getAtts() ) );
 	}
 
 	/**
@@ -181,7 +198,7 @@ class WPBakeryShortCode_Vc_Tta_Accordion extends WPBakeryShortCodesContainer {
 		}
 
 		$pagination = isset( $this->atts['pagination_style'] ) ? trim( $this->atts['pagination_style'] ) : false;
-		if ( $pagination && 'none' !== $pagination && strlen( $pagination ) > 0 ) {
+		if ( $pagination && 'none' !== $pagination ) {
 			$classes[] = 'vc_tta-has-pagination';
 		}
 
@@ -491,7 +508,7 @@ class WPBakeryShortCode_Vc_Tta_Accordion extends WPBakeryShortCodesContainer {
 	protected function getTtaUnitDeclaration( $property, $value ) {
 		$formatted = wpb_format_with_css_unit( $value );
 		if ( empty( $formatted ) ) {
-			$formatted = wpb_format_with_css_unit( 0 );
+			$formatted = wpb_format_with_css_unit( '0' );
 		}
 
 		if ( '' === (string) $formatted || ! $this->isUnitValueCustom( $formatted ) ) {
@@ -514,8 +531,9 @@ class WPBakeryShortCode_Vc_Tta_Accordion extends WPBakeryShortCodesContainer {
 	 * @since 9.0
 	 */
 	protected function getContrastColor( $value ) {
-		$rgb = Vc_Color_Helper::hexToRgb( $value );
-		if ( null === $rgb ) {
+		try {
+			$rgb = Vc_Color_Helper::hexToRgb( $value );
+		} catch ( Exception $e ) {
 			return '#fff';
 		}
 
@@ -759,7 +777,7 @@ class WPBakeryShortCode_Vc_Tta_Accordion extends WPBakeryShortCodesContainer {
 	 * @param array $atts
 	 * @param string $content
 	 *
-	 * @return string
+	 * @return string|null
 	 */
 	public function getParamPaginationList( $atts, $content ) {
 		if ( empty( $atts['pagination_style'] ) ) {
@@ -800,7 +818,7 @@ class WPBakeryShortCode_Vc_Tta_Accordion extends WPBakeryShortCodesContainer {
 	 * Enqueue element specific styles.
 	 */
 	public function enqueueTtaStyles() {
-		wp_register_style( 'vc_tta_style', vc_asset_url( 'css/js_composer_tta.min.css' ), false, WPB_VC_VERSION );
+		wp_register_style( 'vc_tta_style', vc_asset_url( 'css/js_composer_tta.min.css' ), [], WPB_VC_VERSION );
 		wp_enqueue_style( 'vc_tta_style' );
 	}
 
@@ -825,11 +843,11 @@ class WPBakeryShortCode_Vc_Tta_Accordion extends WPBakeryShortCodesContainer {
 	 * @return string
 	 */
 	protected function outputTitle( $title ) {
-		return '';
+		return $this->output_compact_view_icon( $title );
 	}
 
 	/**
-	 * Check is allowed to add another element inside current element.
+	 * Check is allowed to add another element inside the current element.
 	 *
 	 * @return bool
 	 * @throws \Exception
@@ -843,7 +861,7 @@ class WPBakeryShortCode_Vc_Tta_Accordion extends WPBakeryShortCodesContainer {
 	 * Get CSS file names for vc_tta_accordion shortcode.
 	 *
 	 * @since 9.0
-	 * @return array
+	 * @return string|array
 	 */
 	public function get_shortcode_css_files() {
 		return [ 'vc_tta', 'vc_tta_toggle' ];

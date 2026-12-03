@@ -80,7 +80,7 @@ foreach ( $values as $k => $v ) {
 	}
 
 	$data['datasets'][] = [
-		'label' => isset( $v['title'] ) ? $v['title'] : '',
+		'label' => $v['title'] ?? '',
 		'borderColor' => $stroke_color,
 		'backgroundColor' => ( 'modern' === $style ? [
 			$stroke_color,
@@ -91,7 +91,7 @@ foreach ( $values as $k => $v ) {
 }
 
 $options[] = 'data-vc-type="' . esc_attr( $type ) . '"';
-$options[] = 'data-vc-values="' . htmlentities( wp_json_encode( $data ) ) . '"';
+$options[] = 'data-vc-values="' . htmlentities( wp_json_encode( $data ), ENT_COMPAT ) . '"';
 
 if ( '' !== $title ) {
 	$title = '<h2 class="wpb_heading">' . $title . '</h4>';

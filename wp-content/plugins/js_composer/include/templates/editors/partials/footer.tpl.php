@@ -39,7 +39,7 @@ if ( vc_user_access()->part( 'post_settings' )->can()->get() ) {
 // [/post settings panel render]
 
 // [custom css/js panel render]
-if ( vc_user_access()->part( 'post_settings' )->can()->get() ) {
+if ( vc_modules_manager()->is_module_on( [ 'vc-custom-js', 'vc-custom-css' ] ) ) {
 	require_once vc_path_dir( 'EDITORS_DIR', 'popups/class-vc-custom-code.php' );
 	$custom_code = new Vc_Custom_Code( $editor, $post );
 	$custom_code->renderUITemplate();

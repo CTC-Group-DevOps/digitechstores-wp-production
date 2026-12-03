@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Product Addons Compatibility.
  *
- * @version  8.5.16
+ * @version 8.6.0
  */
 class WC_PB_Addons_Compatibility {
 
@@ -359,7 +359,6 @@ class WC_PB_Addons_Compatibility {
 
 			$addons = $items[ $item_id ]['addons_configuration'] ?? array();
 			if ( ! is_array( $addons ) ) {
-				// @phpstan-ignore class.notFound (WooCommerce Store API class is missing from the installed stubs.)
 				throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'woocommerce_bundle_addons_invalid', esc_html__( 'Invalid bundled add-on configuration.', 'woocommerce-product-bundles' ), 400 );
 			}
 
@@ -369,7 +368,6 @@ class WC_PB_Addons_Compatibility {
 
 			if ( ! is_object( $Product_Addon_Cart ) || ! method_exists( $Product_Addon_Cart, 'handle_store_api_add_to_cart_request' ) || ! method_exists( $Product_Addon_Cart, 'validate_add_to_cart_store_api' ) ) {
 				if ( ! empty( $addons ) || self::has_addons( $item->get_product(), true ) ) {
-					// @phpstan-ignore class.notFound (WooCommerce Store API class is missing from the installed stubs.)
 					throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'woocommerce_bundle_addons_unsupported', esc_html__( 'Sorry, this product cannot be added to the cart right now.', 'woocommerce-product-bundles' ), 400 );
 				}
 				continue;
@@ -1005,6 +1003,11 @@ class WC_PB_Addons_Compatibility {
 				'bundled_by'      => $bundled_order_item['bundled_by'],
 				'stamp'           => $bundled_order_item['stamp'],
 			);
+			// Restore the validated NYP base price before Add-Ons rebuilds the line's totals.
+			if ( doing_action( 'wp_ajax_woocommerce_edit_bundle_in_order' ) && isset( $values['nyp'] ) && $bundled_item && $bundled_item->is_priced_individually() && WC_PB()->compatibility->is_nyp( $bundled_product ) && version_compare( WC_Name_Your_Price()->version, '3.5.0', '>=' ) ) {
+				$item_data['nyp'] = $values['nyp'];
+				$item_data        = WC_Name_Your_Price()->cart->set_cart_item( $item_data );
+			}
 			$item_data = self::preprocess_bundled_cart_item_addon_data(
 				$item_data,
 				$bundle,
@@ -1141,9 +1144,9 @@ class WC_PB_Addons_Compatibility {
 	/**
 	 * The bundle should be editable if it or any enabled items have add-ons.
 	 *
-	 * @param  boolean           $editable Whether the bundle is editable.
-	 * @param  WC_Product_Bundle $bundle  The bundle product.
-	 * @param  array             $cart_item The cart item.
+	 * @param  boolean                   $editable Whether the bundle is editable.
+	 * @param  WC_Product_Bundle         $bundle  The bundle product.
+	 * @param  array|WC_Order_Item|false $cart_item The cart item, the order item, or false -- unused.
 	 * @return boolean
 	 */
 	public static function addon_bundle_editable_in_cart( $editable, $bundle, $cart_item ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed

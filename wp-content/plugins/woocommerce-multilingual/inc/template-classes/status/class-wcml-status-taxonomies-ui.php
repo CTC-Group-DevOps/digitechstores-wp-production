@@ -40,9 +40,6 @@ class WCML_Status_Taxonomies_UI extends WCML_Templates_Factory {
 				/* translators: %1$s and %2$s are opening and closing HTML link tags */
 				'conf_warning'      => sprintf( __( 'To configure product taxonomies or attributes as translatable or not translatable, go to the %1$sMultilingual Content Setup%2$s', 'woocommerce-multilingual' ), '<a href="' . admin_url( 'admin.php?page=tm%2Fmenu%2Fsettings&section=taxonomies' ) . '">', '</a>' ),
 			],
-			'nonces'     => [
-				'ignore_tax' => wp_create_nonce( 'wcml_ingore_taxonomy_translation_nonce' ),
-			],
 		];
 
 		return $model;
@@ -81,7 +78,7 @@ class WCML_Status_Taxonomies_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'taxonomies.twig';
+		return 'taxonomies.php';
 	}
 
 }

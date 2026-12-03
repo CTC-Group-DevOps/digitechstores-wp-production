@@ -24,6 +24,10 @@ class WCML_Bookings implements \IWPML_Action {
 	const BOOKING_PERSONS_META       = '_booking_persons';
 	const BOOKING_DUPLICATE_OF_META  = '_booking_duplicate_of';
 
+	const RESOURCE_LABEL_META = 'wc_booking_resource_label';
+
+	const REMOTE_CONFIG_RESOURCE_LABEL_TYPO = '_wc_booking_resouce_label';
+
 	private $tp;
 
 	private $sitepress;
@@ -65,6 +69,7 @@ class WCML_Bookings implements \IWPML_Action {
 		add_action( 'woocommerce_bookings_create_booking_page_add_order_item', [ $this, 'set_order_language_on_create_booking_page' ] );
 
 		add_filter( 'get_booking_products_args', [ $this, 'filter_get_booking_products_args' ] );
+		add_filter( 'get_booking_products_args_for_slots_rest_endpoint', [ $this, 'filter_get_booking_products_args' ] );
 
 		add_action( 'wcml_gui_additional_box_html', [ $this, 'custom_box_html' ], 10, 3 );
 		add_filter( 'wcml_gui_additional_box_data', [ $this, 'custom_box_html_data' ], 10, 4 );
@@ -95,10 +100,12 @@ class WCML_Bookings implements \IWPML_Action {
 		add_filter( 'wpml_tm_translation_job_data', [ $this, 'append_persons_to_translation_package' ], 10, 2 );
 		add_filter( 'wpml_tm_translation_job_data', [ $this, 'append_resources_to_translation_package' ], 10, 2 );
 		add_filter( 'wpml_tm_dashboard_translatable_types', [ $this, 'hide_bookings_type_on_tm_dashboard' ] );
+		add_filter( 'wpml_config_array', [ $this, 'fix_resource_label_key_in_config' ] );
 
 		if ( is_admin() ) {
 
 			add_filter( 'wcml_js_lock_fields_ids', [ $this, 'wcml_js_lock_fields_ids' ] );
+			add_filter( 'wcml_js_lock_fields_selectors', [ $this, 'wcml_js_lock_fields_selectors' ] );
 			add_filter( 'wcml_after_load_lock_fields_js', [ $this, 'localize_lock_fields_js' ] );
 
 			add_filter( 'get_booking_resources_args', [ $this, 'filter_get_booking_resources_args' ] );
@@ -165,9 +172,19 @@ class WCML_Bookings implements \IWPML_Action {
 	}
 
 	private function update_translated_booking_meta( $translated_booking_id, $original_booking_id, $language ) {
+		$original_booking_id = $this->get_group_original_booking_id( $original_booking_id );
+
 		update_post_meta( $translated_booking_id, self::BOOKING_PRODUCT_ID_META, $this->get_translated_booking_product_id( $original_booking_id, $language ) );
 		update_post_meta( $translated_booking_id, self::BOOKING_RESOURCE_ID_META, $this->get_translated_booking_resource_id( $original_booking_id, $language ) );
 		update_post_meta( $translated_booking_id, self::BOOKING_PERSONS_META, $this->get_translated_booking_persons_ids( $original_booking_id, $language ) );
+	}
+
+	private function get_group_original_booking_id( int $booking_id ): int {
+		return self::getOriginalBookingId( $booking_id ) ?: $booking_id;
+	}
+
+	public static function getOriginalBookingId( int $bookingId ): int {
+		return (int) get_post_meta( $bookingId, self::BOOKING_DUPLICATE_OF_META, true );
 	}
 
 	public function sync_booking_data( $original_product_id, $current_product_id ) {
@@ -249,6 +266,11 @@ class WCML_Bookings implements \IWPML_Action {
 
 		}
 
+		$trns_resource_id = self::to_post_id( $trns_resource_id );
+		if ( ! $trns_resource_id ) {
+			return 0;
+		}
+
 		$this->wpdb->insert(
 			$this->wpdb->prefix . 'wc_booking_relationships',
 			[
@@ -318,6 +340,19 @@ class WCML_Bookings implements \IWPML_Action {
 
 			$trnsl_person_id = apply_filters( 'wpml_object_id', $person, 'bookable_person', false, $lang_code );
 
+			if (
+				! is_null( $trnsl_person_id )
+				&& ! in_array( $trnsl_person_id, $trnsl_persons )
+				&& $this->is_element_in_language( $trnsl_person_id, $lang_code )
+			) {
+				$this->attach_person_to_product( $trnsl_person_id, $tr_product_id );
+				$trnsl_persons[] = $trnsl_person_id;
+			}
+
+			if ( is_null( $trnsl_person_id ) ) {
+				$trnsl_person_id = $this->connect_imported_person( $person, $trnsl_persons, $lang_code );
+			}
+
 			if ( ! is_null( $trnsl_person_id ) && in_array( $trnsl_person_id, $trnsl_persons ) ) {
 
 				$key = array_search( $trnsl_person_id, $trnsl_persons );
@@ -380,19 +415,58 @@ class WCML_Bookings implements \IWPML_Action {
 
 		}
 
+		$new_person_id = self::to_post_id( $new_person_id );
+		if ( ! $new_person_id ) {
+			return 0;
+		}
+
+		$this->attach_person_to_product( $new_person_id, $tr_product_id );
+
+		delete_post_meta( $new_person_id, '_icl_lang_duplicate_of' );
+
+		return $new_person_id;
+	}
+
+	private function attach_person_to_product( $person_id, $tr_product_id ) {
 		$this->wpdb->update(
 			$this->wpdb->posts,
 			[
 				'post_parent' => $tr_product_id,
 			],
 			[
-				'ID' => $new_person_id,
+				'ID' => $person_id,
 			]
 		);
+	}
 
-		delete_post_meta( $new_person_id, '_icl_lang_duplicate_of' );
+	private function connect_imported_person( $person_id, $trnsl_persons, $lang_code ) {
+		$trid = $this->sitepress->get_element_trid( $person_id, 'post_bookable_person' );
+		if ( ! $trid ) {
+			return null;
+		}
 
-		return $new_person_id;
+		foreach ( $trnsl_persons as $trnsl_person ) {
+			if (
+				! $this->is_element_in_language( $trnsl_person, $lang_code )
+				&& (int) get_post_field( 'menu_order', $trnsl_person ) === (int) get_post_field( 'menu_order', $person_id )
+			) {
+				$this->sitepress->set_element_language_details( $trnsl_person, 'post_bookable_person', $trid, $lang_code );
+
+				return $trnsl_person;
+			}
+		}
+
+		return null;
+	}
+
+	private static function to_post_id( $value ): int {
+		return ! is_bool( $value ) && is_numeric( $value ) && (int) $value > 0 ? (int) $value : 0;
+	}
+
+	private function is_element_in_language( $element_id, $lang_code ) {
+		$element_id = self::to_post_id( $element_id );
+
+		return $element_id && $lang_code === $this->wpml_post_translations->get_element_lang_code( $element_id );
 	}
 
 	public function sync_resource_costs_with_translations( $object_id, $meta_key, $check = false ) {
@@ -427,10 +501,10 @@ class WCML_Bookings implements \IWPML_Action {
 
 	public function sync_resource_costs( $original_product_id, $object_id, $meta_key, $language_code ) {
 
-		$original_costs = maybe_unserialize( get_post_meta( $original_product_id, $meta_key, true ) );
+		$original_costs = \WCML\Utilities\SerializedMeta::decode( get_post_meta( $original_product_id, $meta_key, true ) );
 
 		$wc_booking_resource_costs = [];
-		if ( ! empty( $original_costs ) ) {
+		if ( is_array( $original_costs ) && ! empty( $original_costs ) ) {
 			foreach ( $original_costs as $resource_id => $costs ) {
 
 				if ( 'custom_costs' === $resource_id && isset( $costs['custom_costs'] ) ) {
@@ -528,7 +602,9 @@ class WCML_Bookings implements \IWPML_Action {
 	}
 
 	public function set_order_language_on_create_booking_page( $order_id ) {
-		\WCML_Orders::setLanguage( $order_id, $this->sitepress->get_current_language() );
+		if ( ! \WCML_Orders::getLanguage( $order_id ) ) {
+			\WCML_Orders::setLanguage( $order_id, $this->sitepress->get_current_language() );
+		}
 	}
 
 	public function filter_get_booking_products_args( $args ) {
@@ -551,14 +627,14 @@ class WCML_Bookings implements \IWPML_Action {
 		if ( 'yes' === get_post_meta( $product_id, '_wc_booking_has_resources', true ) ) {
 			$group         = new WPML_Editor_UI_Field_Group( '', true );
 			/* translators: Label of the field holding the word a bookable product uses for its resources, in WPML's translation editor. */
-			$booking_field = new WPML_Editor_UI_Single_Line_Field( '_wc_booking_resouce_label', __( 'Resources Label', 'woocommerce-multilingual' ), $data, true );
+			$booking_field = new WPML_Editor_UI_Single_Line_Field( self::RESOURCE_LABEL_META, __( 'Resources Label', 'woocommerce-multilingual' ), $data, true );
 			$group->add_field( $booking_field );
 			$bookings_section->add_field( $group );
 		}
 
-		$orig_resources = maybe_unserialize( get_post_meta( $product_id, '_resource_base_costs', true ) );
+		$orig_resources = \WCML\Utilities\SerializedMeta::decode( get_post_meta( $product_id, '_resource_base_costs', true ) );
 
-		if ( $orig_resources ) {
+		if ( is_array( $orig_resources ) && $orig_resources ) {
 			/* translators: Heading of the group of booking-resource fields in WPML's translation editor for a product. Noun, plural. */
 			$group       = new WPML_Editor_UI_Field_Group( __( 'Resources', 'woocommerce-multilingual' ) );
 			/* translators: Heading of the group of booking-resource fields in WPML's translation editor for a product. Noun, plural. */
@@ -616,8 +692,8 @@ class WCML_Bookings implements \IWPML_Action {
 
 		if ( 'yes' === get_post_meta( $product_id, '_wc_booking_has_resources', true ) ) {
 
-			$data['_wc_booking_resouce_label']                = [ 'original' => get_post_meta( $product_id, '_wc_booking_resouce_label', true ) ];
-			$data['_wc_booking_resouce_label']['translation'] = $translation ? get_post_meta( $translation->ID, '_wc_booking_resouce_label', true ) : '';
+			$data[ self::RESOURCE_LABEL_META ]                = [ 'original' => get_post_meta( $product_id, self::RESOURCE_LABEL_META, true ) ];
+			$data[ self::RESOURCE_LABEL_META ]['translation'] = $translation ? get_post_meta( $translation->ID, self::RESOURCE_LABEL_META, true ) : '';
 		}
 
 		$orig_resources = $this->get_original_resources( $product_id );
@@ -654,7 +730,7 @@ class WCML_Bookings implements \IWPML_Action {
 
 
 	public function get_original_resources( $product_id ) {
-		$orig_resources = maybe_unserialize( get_post_meta( $product_id, '_resource_base_costs', true ) );
+		$orig_resources = \WCML\Utilities\SerializedMeta::decode( get_post_meta( $product_id, '_resource_base_costs', true ) );
 
 		return $orig_resources;
 	}
@@ -681,13 +757,13 @@ class WCML_Bookings implements \IWPML_Action {
 	}
 
 	public function remove_single_custom_fields_to_translate( $fields ) {
-		$fields[] = '_wc_booking_resouce_label';
+		$fields[] = self::RESOURCE_LABEL_META;
 
 		return $fields;
 	}
 
 	public function product_content_resource_label( $meta_key ) {
-		if ( '_wc_booking_resouce_label' === $meta_key ) {
+		if ( self::RESOURCE_LABEL_META === $meta_key ) {
 			/* translators: Name shown for the resources-label field in the list of a product's translatable fields. */
 			return __( 'Resources label', 'woocommerce-multilingual' );
 		}
@@ -713,7 +789,9 @@ class WCML_Bookings implements \IWPML_Action {
 
 					if ( is_object( $orig_resource ) ) {
 						$resource_id = $this->duplicate_resource( $tr_product_id, $orig_resource, $language );
-					} else {
+					}
+
+					if ( ! $resource_id ) {
 						continue;
 					}
 				} else {
@@ -730,6 +808,10 @@ class WCML_Bookings implements \IWPML_Action {
 							]
 						);
 
+					}
+
+					if ( ! $this->is_element_in_language( $resource_id, $language ) ) {
+						continue;
 					}
 				}
 
@@ -763,17 +845,16 @@ class WCML_Bookings implements \IWPML_Action {
 
 					$person_id = $this->duplicate_person( $tr_product_id, $original_person_id, $language );
 
+					if ( ! $person_id ) {
+						continue;
+					}
+				} elseif ( $this->is_element_in_language( $person_id, $language ) ) {
+
+					$this->attach_person_to_product( $person_id, $tr_product_id );
+
 				} else {
 
-					$this->wpdb->update(
-						$this->wpdb->posts,
-						[
-							'post_parent' => $tr_product_id,
-						],
-						[
-							'ID' => $person_id,
-						]
-					);
+					continue;
 
 				}
 
@@ -827,7 +908,7 @@ class WCML_Bookings implements \IWPML_Action {
 				continue;
 			}
 
-			$booking_persons       = maybe_unserialize( get_post_meta( $booking_id, self::BOOKING_PERSONS_META, true ) );
+			$booking_persons       = \WCML\Utilities\SerializedMeta::decode( get_post_meta( $booking_id, self::BOOKING_PERSONS_META, true ) );
 			$trnsl_booking_persons = [];
 
 			if ( is_array( $booking_persons ) && ! empty( $booking_persons ) ) {
@@ -877,10 +958,7 @@ class WCML_Bookings implements \IWPML_Action {
 		$trnsl_booking_product_id = '';
 
 		if ( $booking_product_id ) {
-			$trnsl_booking_product_id = apply_filters( 'wpml_object_id', $booking_product_id, 'product', false, $language );
-			if ( is_null( $trnsl_booking_product_id ) ) {
-				$trnsl_booking_product_id = $booking_product_id;
-			}
+			$trnsl_booking_product_id = apply_filters( 'wpml_object_id', $booking_product_id, 'product', false, $language ) ?: '';
 		}
 
 		return $trnsl_booking_product_id;
@@ -893,11 +971,7 @@ class WCML_Bookings implements \IWPML_Action {
 		$trnsl_booking_resource_id = '';
 
 		if ( $booking_resource_id ) {
-			$trnsl_booking_resource_id = apply_filters( 'wpml_object_id', $booking_resource_id, 'bookable_resource', false, $language );
-
-			if ( is_null( $trnsl_booking_resource_id ) ) {
-				$trnsl_booking_resource_id = $booking_resource_id;
-			}
+			$trnsl_booking_resource_id = apply_filters( 'wpml_object_id', $booking_resource_id, 'bookable_resource', false, $language ) ?: '';
 		}
 
 		return $trnsl_booking_resource_id;
@@ -905,7 +979,7 @@ class WCML_Bookings implements \IWPML_Action {
 
 	public function get_translated_booking_persons_ids( $booking_id, $language ) {
 
-		$booking_persons       = maybe_unserialize( get_post_meta( $booking_id, self::BOOKING_PERSONS_META, true ) );
+		$booking_persons       = \WCML\Utilities\SerializedMeta::decode( get_post_meta( $booking_id, self::BOOKING_PERSONS_META, true ) );
 		$trnsl_booking_persons = [];
 
 		if ( is_array( $booking_persons ) && ! empty( $booking_persons ) ) {
@@ -1108,12 +1182,13 @@ class WCML_Bookings implements \IWPML_Action {
 
 					$this->sitepress->set_element_language_details( $person_id_translated, 'post_bookable_person', $person_trid, $job->language_code );
 
-				} else {
+				} elseif ( $this->is_element_in_language( $person_id_translated, $job->language_code ) ) {
 
 					$person_post = [
 						'ID'           => $person_id_translated,
 						'post_title'   => $pt['name'],
 						'post_excerpt' => isset( $pt['description'] ) ? $pt['description'] : '',
+						'post_parent'  => $post_id,
 					];
 
 					wp_update_post( $person_post );
@@ -1194,7 +1269,7 @@ class WCML_Bookings implements \IWPML_Action {
 					];
 					$this->wpdb->insert( $this->wpdb->prefix . 'wc_booking_relationships', $relationship );
 
-				} else {
+				} elseif ( $this->is_element_in_language( $resource_id_translated, $job->language_code ) ) {
 
 					$resource_post = [
 						'ID'         => $resource_id_translated,
@@ -1232,7 +1307,6 @@ class WCML_Bookings implements \IWPML_Action {
 				'_wc_booking_user_can_cancel',
 				'_wc_accommodation_booking_min_duration',
 				'_wc_accommodation_booking_max_duration',
-				'_wc_accommodation_booking_max_duration',
 				'_wc_accommodation_booking_calendar_display_mode',
 				'_wc_accommodation_booking_requires_confirmation',
 				'_wc_accommodation_booking_user_can_cancel',
@@ -1243,20 +1317,43 @@ class WCML_Bookings implements \IWPML_Action {
 				'_wc_accommodation_booking_min_date_unit',
 				'_wc_accommodation_booking_max_date',
 				'_wc_accommodation_booking_max_date_unit',
-				'bookings_pricing select',
-				'bookings_resources select',
-				'bookings_availability select',
-				'bookings_persons input[type="checkbox"]',
 			]
 		);
 
 		return $ids;
 	}
 
+	public function wcml_js_lock_fields_selectors( $selectors ) {
+		return array_merge(
+			$selectors,
+			[
+				'#bookings_pricing select',
+				'#bookings_resources select',
+				'#bookings_availability select',
+				'#bookings_persons input[type="checkbox"]',
+			]
+		);
+	}
+
+	public function fix_resource_label_key_in_config( $config ) {
+		if ( ! isset( $config['wpml-config']['custom-fields']['custom-field'] ) || ! is_array( $config['wpml-config']['custom-fields']['custom-field'] ) ) {
+			return $config;
+		}
+
+		foreach ( $config['wpml-config']['custom-fields']['custom-field'] as &$field ) {
+			if ( is_array( $field ) && isset( $field['value'] ) && self::REMOTE_CONFIG_RESOURCE_LABEL_TYPO === $field['value'] ) {
+				$field['value'] = self::RESOURCE_LABEL_META;
+			}
+		}
+		unset( $field );
+
+		return $config;
+	}
+
 	public function filter_get_booking_resources_args( $args ) {
 
 		$screen = get_current_screen();
-		if ( $screen->id == 'product' ) {
+		if ( in_array( $screen->id, [ 'product', 'wc_booking_page_booking_calendar' ], true ) ) {
 			$args['suppress_filters'] = false;
 		}
 
@@ -1449,7 +1546,7 @@ class WCML_Bookings implements \IWPML_Action {
 		if (
 			isset( $event->hook, $event->args[0] )
 			&& in_array( $event->hook, [ 'wc-booking-reminder', 'wc-booking-complete' ], true )
-			&& get_post_meta( $event->args[0], self::BOOKING_DUPLICATE_OF_META, true )
+			&& self::getOriginalBookingId( (int) $event->args[0] )
 		) {
 			return false;
 		}
@@ -1461,6 +1558,7 @@ class WCML_Bookings implements \IWPML_Action {
 		if ( self::isWcBooking( $booking_id ) ) {
 
 			$booking_translations = $this->get_translated_bookings( $booking_id, false );
+			$original_booking_id = $this->get_group_original_booking_id( $booking_id );
 
 			$base_meta_args = [
 				self::BOOKING_COST_META        => get_post_meta( $booking_id, self::BOOKING_COST_META, true ),
@@ -1477,8 +1575,8 @@ class WCML_Bookings implements \IWPML_Action {
 				$meta_args = array_merge(
 					$base_meta_args,
 					[
-						self::BOOKING_PRODUCT_ID_META  => $this->get_translated_booking_product_id( $booking_id, $language_code ),
-						self::BOOKING_RESOURCE_ID_META => $this->get_translated_booking_resource_id( $booking_id, $language_code ),
+						self::BOOKING_PRODUCT_ID_META  => $this->get_translated_booking_product_id( $original_booking_id, $language_code ),
+						self::BOOKING_RESOURCE_ID_META => $this->get_translated_booking_resource_id( $original_booking_id, $language_code ),
 						self::BOOKING_PERSONS_META     => $this->get_translated_booking_persons_ids( $booking_id, $language_code ),
 					]
 				);

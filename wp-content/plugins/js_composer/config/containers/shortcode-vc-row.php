@@ -23,7 +23,9 @@ $params = [
 		// Inner param name.
 		'description' => esc_html__( 'If enabled the row won\'t be visible on the public side of your website. You can switch it back any time.', 'js_composer' ),
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 	],
 	[
 		'type' => 'dropdown',
@@ -42,10 +44,10 @@ $params = [
 		'heading' => esc_html__( 'Column gap', 'js_composer' ),
 		'param_name' => 'gap',
 		'value' => '0',
-		'std' => '0',
 		'description' => esc_html__( 'Select gap between columns in row.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
 		'settings' => [
+			'default' => '0',
 			'units' => true,
 			'min' => 0,
 		],
@@ -66,7 +68,9 @@ $params = [
 		'heading' => esc_html__( 'Content position', 'js_composer' ),
 		'param_name' => 'content_placement',
 		'value' => vc_config()->get_vertical_position_param_value(),
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'description' => esc_html__( 'Select content position within columns.', 'js_composer' ),
 	],
 	[
@@ -75,7 +79,9 @@ $params = [
 		'param_name' => 'full_height',
 		'description' => esc_html__( 'If enabled, the row will be set to full height.', 'js_composer' ),
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 	],
 	[
 		'type' => 'dropdown',
@@ -100,7 +106,9 @@ $params = [
 		'param_name' => 'equal_height',
 		'description' => esc_html__( 'If enabled, columns will be set to equal height.', 'js_composer' ),
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 	],
 	[
 		'type' => 'toggle',
@@ -108,7 +116,9 @@ $params = [
 		'param_name' => 'rtl_reverse',
 		'description' => esc_html__( 'If enabled, columns will be reversed in RTL.', 'js_composer' ),
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 	],
 	[
@@ -213,6 +223,7 @@ $params = [
 		],
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 $sections = vc_config()->get_advanced_sections();
 array_splice( $sections, 1, 0, [ 'video_background' ] );

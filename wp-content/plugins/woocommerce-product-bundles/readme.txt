@@ -5,9 +5,9 @@ Tags: woocommerce, product, bundle, bundles, kits, simple, variable, configurabl
 Requires at least: 7.0
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 8.5.16
-WC requires at least: 11.1
-WC tested up to: 11.2
+Stable tag: 8.7.1
+WC requires at least: 11.2
+WC tested up to: 11.3
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 

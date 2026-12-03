@@ -17,7 +17,7 @@ class WPBakeryShortCode_Vc_Gitem extends WPBakeryShortCodesContainer {
 	 * Get admin output.
 	 *
 	 * @param array $atts
-	 * @param string|null $content
+	 * @param null|string $content
 	 * @return string
 	 * @throws \Exception
 	 */
@@ -27,9 +27,9 @@ class WPBakeryShortCode_Vc_Gitem extends WPBakeryShortCodesContainer {
 		$output = '';
 
 		$column_controls = $this->getControls( $this->settings( 'controls' ) );
-		$output .= '<div ' . $this->mainHtmlBlockParams( '12', '' ) . '>';
+		$output .= '<div ' . $this->mainHtmlBlockParams() . '>';
 		$output .= $column_controls;
-		$output .= '<div ' . $this->containerHtmlBlockParams( '12', '' ) . '>';
+		$output .= '<div ' . $this->containerHtmlBlockParams( '', '' ) . '>';
 		$output .= $this->itemGrid();
 		$output .= do_shortcode( shortcode_unautop( $content ) );
 		$output .= '</div>';
@@ -56,12 +56,21 @@ class WPBakeryShortCode_Vc_Gitem extends WPBakeryShortCodesContainer {
 	/**
 	 * Add main html block attributes.
 	 *
-	 * @param string $width
-	 * @param int $i
+	 * @since 9.0.1 The `$width` and `$i` parameters are deprecated and unused.
+	 *
+	 * @param string $deprecated Not used.
+	 * @param int $deprecated_2 Not used.
 	 * @return string
 	 * @throws \Exception
 	 */
-	public function mainHtmlBlockParams( $width, $i ) {
+	public function mainHtmlBlockParams( $deprecated = '', $deprecated_2 = 0 ) {
+		if ( '' !== $deprecated ) {
+			_deprecated_argument( __METHOD__, '9.0.1', '$width' );
+		}
+		if ( 0 !== $deprecated_2 ) {
+			_deprecated_argument( __METHOD__, '9.0.1', '$i' );
+		}
+
 		$sortable = ( vc_user_access_check_shortcode_all( $this->shortcode ) ? 'wpb_sortable' : $this->nonDraggableClass );
 
 		return 'data-element_type="' . $this->settings['base'] . '" class="' . $this->settings['base'] . '-shortcode ' . $sortable . ' wpb_content_holder vc_shortcodes_container"' . $this->customAdminBlockParams();
@@ -81,18 +90,27 @@ class WPBakeryShortCode_Vc_Gitem extends WPBakeryShortCodesContainer {
 	/**
 	 * Add container classes.
 	 *
-	 * @param string $width
-	 * @param int $i
+	 * @since 9.1 The `$width` and `$i` parameters are deprecated and unused.
+	 *
+	 * @param string $deprecated Not used.
+	 * @param string $deprecated_2 Not used.
 	 * @return string
 	 */
-	public function containerHtmlBlockParams( $width, $i ) {
+	public function containerHtmlBlockParams( $deprecated, $deprecated_2 ) {
+		if ( '' !== $deprecated ) {
+			_deprecated_argument( __METHOD__, '9.1', '$width' );
+		}
+		if ( '' !== $deprecated_2 ) {
+			_deprecated_argument( __METHOD__, '9.1', '$i' );
+		}
+
 		return 'class="vc_gitem-content"';
 	}
 
 	/**
 	 * Get rendered controls
 	 *
-	 * @param array $controls
+	 * @param mixed $controls
 	 *
 	 * @return string
 	 * @throws \Exception

@@ -10,7 +10,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once vc_path_dir( 'SHORTCODES_DIR', 'paginator/class-vc-pageable.php' );
-require_once vc_path_dir( 'SHORTCODES_DIR', 'vc-btn.php' );
 
 /**
  * Class WPBakeryShortCode_Vc_Basic_Grid
@@ -28,7 +27,7 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 	 *
 	 * @var array
 	 */
-	public $items = [];
+	public array $items = [];
 	/**
 	 * Excluded ids list.
 	 *
@@ -63,17 +62,18 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 	 * @var int|false
 	 */
 	public $post_id = false;
-	/**
-	 * Grid item object.
-	 *
-	 * @var Vc_Grid_Item $grid_item
-	 */
-	public $grid_item = false;
 
 	/**
 	 * Grid item object.
 	 *
 	 * @var Vc_Grid_Item|false
+	 */
+	public $grid_item = false;
+
+	/**
+	 * Filter terms for the grid, keyed by taxonomy.
+	 *
+	 * @var array|null
 	 */
 	protected $filter_terms;
 
@@ -110,7 +110,6 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 		'filter_source' => 'category',
 		'orderby' => '',
 		'order' => 'DESC',
-		// @codingStandardsIgnoreLine
 		'meta_key' => '',
 		'max_items' => '10',
 		'offset' => '0',
@@ -138,9 +137,6 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 		'btn_gradient_custom_color_1' => '',
 		'btn_gradient_custom_color_2' => '',
 		'btn_gradient_text_color' => '',
-		'btn_outline_custom_color' => '#666',
-		'btn_outline_custom_hover_background' => '#666',
-		'btn_outline_custom_hover_text' => '#fff',
 		'btn_shape' => 'rounded',
 		'btn_color' => 'blue',
 		'btn_size' => 'md',
@@ -218,6 +214,19 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 		parent::__construct( $settings );
 		$this->attributes_defaults['btn_title'] = esc_html__( 'Load more', 'js_composer' );
 		$this->shortcodeScripts();
+	}
+
+	/**
+	 * Get CSS file names for grid shortcodes.
+	 *
+	 * Grid items and the load more button are rendered as wpb_btn via AJAX,
+	 * so the button styles have to be loaded together with the grid.
+	 *
+	 * @since 9.1
+	 * @return string|array
+	 */
+	public function get_shortcode_css_files() {
+		return [ $this->shortcode, 'wpb_button' ];
 	}
 
 	/**
@@ -327,7 +336,7 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 
 		$id_pattern = '/' . $this->grid_id_unique_name . '\:([\w\-_]+)/';
 
-		$id_value = isset( $atts['grid_id'] ) ? $atts['grid_id'] : '';
+		$id_value = $atts['grid_id'] ?? '';
 
 		preg_match( $id_pattern, $id_value, $id_matches );
 		$id_to_save = wp_json_encode( [ 'failed_to_get_id' => esc_attr( $id_value ) ] );
@@ -380,44 +389,46 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 		$is_end = isset( $this->is_end ) && $this->is_end;
 		$css_classes = 'vc_grid vc_row' . ( '' !== $this->getGridGapCssValue() ? ' vc_grid-gutter' : '' );
 		$current_scope = WPBMap::getScope();
-		if ( is_array( $this->items ) && ! empty( $this->items ) ) {
-			// Adding before vc_map.
-			WPBMap::setScope( Vc_Grid_Item_Editor::postType() );
-			require_once vc_path_dir( 'PARAMS_DIR', 'vc_grid_item/class-vc-grid-item.php' );
-			$this->grid_item = new Vc_Grid_Item();
-			$this->grid_item->setGridAttributes( $atts );
-			$this->grid_item->setIsEnd( $is_end );
-			$this->grid_item->setTemplateById( $atts['item'] );
-			$output .= $this->grid_item->addShortcodesCustomCss();
-			ob_start();
-			if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
-				wpb_remove_emoji_assets();
-				wp_print_styles();
+		try {
+			if ( $this->items ) {
+				// Adding before vc_map.
+				WPBMap::setScope( Vc_Grid_Item_Editor::postType() );
+				require_once vc_path_dir( 'PARAMS_DIR', 'vc_grid_item/class-vc-grid-item.php' );
+				$this->grid_item = new Vc_Grid_Item();
+				$this->grid_item->setGridAttributes( $atts );
+				$this->grid_item->setIsEnd( $is_end );
+				$this->grid_item->setTemplateById( $atts['item'] );
+				$output .= $this->grid_item->addShortcodesCustomCss();
+				ob_start();
+				if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
+					wpb_remove_emoji_assets();
+					wp_print_styles();
+				}
+				$output .= ob_get_clean();
+				$attributes = [
+					'filter_terms' => $filter_terms,
+					'atts' => $atts,
+					'filter_color_contrast' => Vc_Color_Helper::contrastColor( $atts['filter_color'] ?? '' ),
+					'grid_item' => $this->grid_item,
+				];
+				$output .= apply_filters( 'vc_basic_grid_template_filter', vc_get_template( 'shortcodes/vc_basic_grid_filter.php', $attributes ), $attributes );
+				global $post;
+				$backup = $post;
+				foreach ( $this->items as $post_item ) {
+					$this->query->setup_postdata( $post_item );
+					$post = $post_item;
+					$items .= $this->grid_item->renderItem( $post_item );
+				}
+				wp_reset_postdata();
+				$post = $backup;
+			} else {
+				return '';
 			}
-			$output .= ob_get_clean();
-			$attributes = [
-				'filter_terms' => $filter_terms,
-				'atts' => $atts,
-				'filter_color_contrast' => Vc_Color_Helper::contrastColor( $atts['filter_color'] ?? '' ),
-				'grid_item' => $this->grid_item,
-			];
-			$output .= apply_filters( 'vc_basic_grid_template_filter', vc_get_template( 'shortcodes/vc_basic_grid_filter.php', $attributes ), $attributes );
-			global $post;
-			$backup = $post;
-			foreach ( $this->items as $post_item ) {
-				$this->query->setup_postdata( $post_item );
-				// @codingStandardsIgnoreLine
-				$post = $post_item;
-				$items .= $this->grid_item->renderItem( $post_item );
-			}
-			wp_reset_postdata();
-			$post = $backup;
-		} else {
-			return '';
+			$items = apply_filters( $this->shortcode . '_items_list', $items );
+			$output .= $this->renderPagination( $atts['style'], $settings, $items, $css_classes );
+		} finally {
+			WPBMap::setScope( $current_scope );
 		}
-		$items = apply_filters( $this->shortcode . '_items_list', $items );
-		$output .= $this->renderPagination( $atts['style'], $settings, $items, $css_classes );
-		WPBMap::setScope( $current_scope );
 
 		return $output;
 	}
@@ -464,7 +475,7 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 	 */
 	public function renderAjax( $vc_request_param ) {
 		$this->items = []; // clear this items array (if used more than once).
-		$id = isset( $vc_request_param['shortcode_id'] ) ? $vc_request_param['shortcode_id'] : false;
+		$id = $vc_request_param['shortcode_id'] ?? false;
 		$shortcode = false;
 		if ( ! isset( $vc_request_param['page_id'] ) ) {
 			return wp_json_encode( [ 'status' => 'Nothing found' ] );
@@ -565,29 +576,14 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 	 * @return int
 	 */
 	protected function snapItemsPerRowToSupported( $items_per_row ) {
-		$supported = [ 1, 2, 3, 4, 5, 6 ];
-
 		if ( $items_per_row < 1 ) {
 			return 1;
 		}
 		if ( $items_per_row > 6 ) {
 			return 6;
 		}
-		if ( in_array( $items_per_row, $supported, true ) ) {
-			return $items_per_row;
-		}
 
-		$best = $supported[0];
-		$best_distance = abs( $items_per_row - $best );
-		foreach ( $supported as $candidate ) {
-			$distance = abs( $items_per_row - $candidate );
-			if ( $distance < $best_distance ) {
-				$best = $candidate;
-				$best_distance = $distance;
-			}
-		}
-
-		return $best;
+		return $items_per_row;
 	}
 
 	/**
@@ -615,7 +611,7 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 	 * @return mixed|null
 	 */
 	public function attr( $key ) {
-		return isset( $this->atts[ $key ] ) ? $this->atts[ $key ] : null;
+		return $this->atts[ $key ] ?? null;
 	}
 
 	/**
@@ -639,7 +635,7 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 			$this->grid_settings = array_merge( $this->grid_settings, [
 				// used in display style load more button, lazy, pagination.
 				'items_per_page' => $this->atts['items_per_page'],
-				'btn_data' => vc_map_integrate_parse_atts( $this->shortcode, 'vc_btn', $this->atts, 'btn_' ),
+				'btn_data' => vc_map_integrate_parse_atts( $this->shortcode, 'wpb_btn', $this->atts, 'btn_' ),
 			] );
 		} elseif ( 'lazy' === $this->atts['style'] ) {
 			$this->grid_settings = array_merge( $this->grid_settings, [
@@ -694,11 +690,11 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 			];
 			if ( ! empty( $atts['taxonomies'] ) ) {
 				$vc_taxonomies_types = get_taxonomies( [ 'public' => true ] );
-				// phpcs:ignore
-				$terms = get_terms( array_keys( $vc_taxonomies_types ), array(
+				$terms = get_terms( [
+					'taxonomy' => array_values( $vc_taxonomies_types ),
 					'hide_empty' => false,
 					'include' => $atts['taxonomies'],
-				) );
+				] );
 				$tax_queries = []; // List of taxonomies.
 				foreach ( $terms as $term ) {
 					if ( ! isset( $tax_queries[ $term->taxonomy ] ) ) {
@@ -763,6 +759,9 @@ class WPBakeryShortCode_Vc_Basic_Grid extends WPBakeryShortCode_Vc_Pageable {
 			$post_data = array_slice( $post_data, 0, $this->atts['items_per_page'] );
 		}
 		foreach ( $post_data as $post ) {
+			if ( ! $post instanceof WP_Post ) {
+				continue;
+			}
 			$post->filter_terms = wp_get_object_terms( $post->ID, $this->atts['filter_source'], [ 'fields' => 'ids' ] );
 			$this->filter_terms = wp_parse_args( $this->filter_terms, $post->filter_terms );
 			$this->items[] = $post;

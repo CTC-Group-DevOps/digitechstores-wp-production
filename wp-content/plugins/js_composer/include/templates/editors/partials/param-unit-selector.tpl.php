@@ -4,7 +4,7 @@
  *
  * @var array  $units             Array of unit strings (e.g., ['px', 'em', 'rem']).
  * @var string $selected_unit     Currently selected unit.
- * @var array  $data_attributes   Optional data attributes (e.g., ['layer' => 'margin']).
+ * @var mixed  $data_attributes   Optional data attributes (e.g., ['layer' => 'margin']), expected to be an array.
  *
  * @since 9.0
  */

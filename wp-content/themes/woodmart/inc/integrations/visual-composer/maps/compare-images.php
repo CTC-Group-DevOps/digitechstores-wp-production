@@ -87,7 +87,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_compare_images' ) ) {
 					'heading'          => esc_html__( 'Image alignment', 'woodmart' ),
 					'group'            => esc_html__( 'Style', 'woodmart' ),
 					'param_name'       => 'alignment',
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'value'            => array(
 						esc_html__( 'Left', 'woodmart' )   => 'left',
 						esc_html__( 'Center', 'woodmart' ) => 'center',
@@ -189,7 +189,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_compare_images' ) ) {
 					'style'            => array(
 						'dark' => '#2d2a2a',
 					),
-					'std'              => 'inherit',
+					'settings'         => array( 'default' => 'inherit' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(

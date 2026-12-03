@@ -128,7 +128,7 @@ class Hooks implements IWPML_Backend_Action, IWPML_Frontend_Action, IWPML_DIC_Ac
 			],
 		] );
 
-		wp_register_style( 'wcml-payment-gateways', WCML_PLUGIN_URL . '/res/css/wcml-payment-gateways.css', [], WCML_VERSION );
+		wp_register_style( 'wcml-payment-gateways', WCML_PLUGIN_URL . '/res/css/wcml-payment-gateways.css', [], Resources::getAssetVersion( '/res/css/wcml-payment-gateways.css' ) );
 		wp_enqueue_style( 'wcml-payment-gateways' );
 	}
 
@@ -149,7 +149,7 @@ class Hooks implements IWPML_Backend_Action, IWPML_Frontend_Action, IWPML_DIC_Ac
 			],
 		] );
 
-		wp_register_style( 'wcml-payment-gateways', WCML_PLUGIN_URL . '/res/css/wcml-payment-gateways.css', [], WCML_VERSION );
+		wp_register_style( 'wcml-payment-gateways', WCML_PLUGIN_URL . '/res/css/wcml-payment-gateways.css', [], Resources::getAssetVersion( '/res/css/wcml-payment-gateways.css' ) );
 		wp_enqueue_style( 'wcml-payment-gateways' );
 	}
 

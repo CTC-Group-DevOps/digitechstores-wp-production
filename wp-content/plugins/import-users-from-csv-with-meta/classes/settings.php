@@ -92,11 +92,39 @@ class ACUI_Settings{
                     'sanitization' => 'text',
                     'default' => ''
                 ),
-                'to' => array( 
+                'to' => array(
                     'sanitization' => 'text',
                     'default' => ''
                 ),
-                'delimiter' => array( 
+                'users' => array(
+                    'sanitization' => 'array_text',
+                    'default' => array()
+                ),
+                'include_guests' => array(
+                    'sanitization' => 'checkbox',
+                    'default' => false
+                ),
+                'orderby' => array(
+                    'sanitization' => 'text',
+                    'default' => ''
+                ),
+                'order' => array(
+                    'sanitization' => 'text',
+                    'default' => 'ASC'
+                ),
+                'offset_rows' => array(
+                    'sanitization' => 'text',
+                    'default' => ''
+                ),
+                'max_rows' => array(
+                    'sanitization' => 'text',
+                    'default' => ''
+                ),
+                'format' => array(
+                    'sanitization' => 'text',
+                    'default' => 'csv'
+                ),
+                'delimiter' => array(
                     'sanitization' => 'text',
                     'default' => ''
                 ),
@@ -119,6 +147,10 @@ class ACUI_Settings{
                 'display_arrays_as_comma_separated_list_of_values' => array( 
                     'sanitization' => 'checkbox',
                     'default' => false
+                ),
+                'export_password_hashes' => array( 
+                    'sanitization' => 'checkbox',
+                    'default' => 'yes'
                 ),
             ),
             'export_backend' => array(),
@@ -198,9 +230,15 @@ class ACUI_Settings{
                 return ( $value != 'yes' ) ? 'no' : 'yes';
 
             case 'url_path':
-                $url_sanitized = sanitize_url( $value );
-                $path_sanitized = sanitize_file_name( $value );
-                return empty( $url_sanitized ) ? $path_sanitized : $url_sanitized;
+                $value = trim( (string) $value );
+
+                if( $value === '' )
+                    return '';
+
+                if( preg_match( '#^https?://#i', $value ) )
+                    return sanitize_url( $value );
+
+                return wp_normalize_path( sanitize_text_field( $value ) );
 
         }
     }

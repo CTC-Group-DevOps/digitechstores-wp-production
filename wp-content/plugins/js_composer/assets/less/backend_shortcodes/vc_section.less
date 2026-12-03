@@ -1,0 +1,39 @@
+.wpb_vc_section {
+  padding-bottom: 20px;
+
+  &.vc_collapsed-section {
+    padding-bottom: 5px;
+
+    > .wpb_element_wrapper {
+      height: 0;
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+    }
+
+    > .vc_controls {
+      .column_toggle {
+        .vc-c-chevron-down {
+          transform: rotate(180deg);
+        }
+      }
+    }
+  }
+
+  > .wpb_element_wrapper {
+    padding: 16px 15px;
+    margin: 0 -15px;
+    border-top: 2px solid @vc_border_color;
+    border-bottom: 2px solid @vc_border_color;
+  }
+
+  &:not(.vc_collapsed-section) > .vc_controls {
+    > :first-child {
+      border-bottom-left-radius: 0 !important;
+    }
+
+    > :last-child {
+      border-bottom-right-radius: 0 !important;
+    }
+  }
+}

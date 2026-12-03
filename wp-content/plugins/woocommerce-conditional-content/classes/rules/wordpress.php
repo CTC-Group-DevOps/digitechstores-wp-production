@@ -2,23 +2,12 @@
 /**
  * Page, post type and singular/archive rules.
  *
- * NOT DEAD CODE, and not to be deleted. These three rules are complete but have
- * never been registered - woocommerce-conditional-content-main.php does not
- * include this file and default_rule_types() does not list them - so they have
- * never appeared in the rule picker.
- *
- * Decision, Lucas, 2026-08-29: wire them up in 3.0 rather than in a point
- * release. Non-WooCommerce page targeting is a common ask and belongs with the
- * block-theme work, where it can ship with documentation and tests rather than
- * appearing unannounced in a bugfix release.
- *
- * Registering them means: include this file from the main class, add the three
- * slugs to default_rule_types(), and add scenarios to WCCC_Rule_Shapes - the
- * contract tests fail for any registered rule type with no scenario, which is
- * how you will know you have finished.
+ * These describe the page being viewed - the main queried object - and not
+ * the post a loop happens to be on. Their facts are collected in
+ * classes/engine/facts/request.php.
  */
 
-class WC_Conditional_Content_Rule_Page_Select extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Page_Select extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'page_select' );
@@ -26,8 +15,8 @@ class WC_Conditional_Content_Rule_Page_Select extends WC_Conditional_Content_Rul
 
 	public function get_possible_rule_operators(): array {
 		$operators = array(
-			'in' => __( "is", 'wc_conditional_content' ),
-			'notin' => __( "is not", 'wc_conditional_content' ),
+			'in'    => __( 'is', 'wc_conditional_content' ),
+			'notin' => __( 'is not', 'wc_conditional_content' ),
 		);
 
 		return $operators;
@@ -36,17 +25,19 @@ class WC_Conditional_Content_Rule_Page_Select extends WC_Conditional_Content_Rul
 	public function get_possible_rule_values(): array {
 		$result = array();
 
-		$pages  = get_posts( [
-			'post_type' => 'page',
-			'post_status' => 'publish',
-			'nopaging' => true,
-			'order' => 'ASC',
-			'orderby' => 'menu_order, post_title'
-		] );
+		$pages = get_posts(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'nopaging'    => true,
+				'order'       => 'ASC',
+				'orderby'     => 'menu_order title',
+			)
+		);
 
-		if ($pages) {
-			foreach($pages as $page) {
-				$result[$page->ID] = $page->post_title;
+		if ( $pages ) {
+			foreach ( $pages as $page ) {
+				$result[ $page->ID ] = $page->post_title;
 			}
 		}
 
@@ -57,21 +48,42 @@ class WC_Conditional_Content_Rule_Page_Select extends WC_Conditional_Content_Rul
 		return 'Chosen_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result = false;
-
-		if ( is_page() && isset( $rule_data['condition'] ) && isset( $rule_data['operator'] ) ) {
-			$in = in_array(get_the_ID(), $rule_data['condition']);
-			$result = $rule_data['operator'] == 'in' ? $in : !$in;
-		}
-
-		return $this->return_is_match( $result, $rule_data, $arguments );
+	/**
+	 * The page being viewed.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'page.id' => array() );
 	}
 
+	/**
+	 * Whether the page being viewed is one of the selected pages. A view that
+	 * is no page at all is not one of them. The membership test is loose: the
+	 * ids are stored as strings by the admin <select>.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries page.id: null when no page is viewed, false
+	 *                         when the page is unknown, which matches nothing.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
+		}
+
+		if ( false === ( $facts['page.id'] ?? null ) ) {
+			return false;
+		}
+
+		$in = ! empty( $facts['page.id'] ) && in_array( $facts['page.id'], $rule_data['condition'] );
+
+		return WCCC_Compare::membership( (bool) $in, $rule_data['operator'] );
+	}
 }
 
-
-class WC_Conditional_Content_Rule_Post_Type_Select extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Post_Type_Select extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'post_type_select' );
@@ -79,8 +91,8 @@ class WC_Conditional_Content_Rule_Post_Type_Select extends WC_Conditional_Conten
 
 	public function get_possible_rule_operators(): array {
 		$operators = array(
-			'in'    => __( "is one of", 'wc_conditional_content' ),
-			'notin' => __( "is not one of", 'wc_conditional_content' ),
+			'in'    => __( 'is one of', 'wc_conditional_content' ),
+			'notin' => __( 'is not one of', 'wc_conditional_content' ),
 		);
 
 		return $operators;
@@ -89,14 +101,10 @@ class WC_Conditional_Content_Rule_Post_Type_Select extends WC_Conditional_Conten
 	public function get_possible_rule_values(): array {
 		$result = array();
 
-		$types = get_post_types([
-			'public' => true,
-		], 'objects');
+		$types = get_post_types( array( 'public' => true ), 'objects' );
 
-		if ( $types && !is_wp_error($types) ) {
-			foreach ( $types as $type ) {
-				$result[ $type->name ] = $type->labels->name;
-			}
+		foreach ( $types as $type ) {
+			$result[ $type->name ] = $type->labels->name;
 		}
 
 		return $result;
@@ -106,22 +114,43 @@ class WC_Conditional_Content_Rule_Post_Type_Select extends WC_Conditional_Conten
 		return 'Chosen_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result = false;
-
-		// get the post type for the current global object.
-		$current_post_type = get_post_type();
-
-		// check if it is in our list.
-		$in = in_array($current_post_type, $rule_data['condition']);
-		$result = $rule_data['operator'] == 'in' ? $in : !$in;
-
-		return $this->return_is_match( $result, $rule_data, $arguments );
+	/**
+	 * The post type of the page being viewed.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'page.post_type' => array() );
 	}
 
+	/**
+	 * Whether the post type being viewed, singular or as its archive, is one
+	 * of the selected types. A view with no post type is not one of them.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries page.post_type: null when the view has none,
+	 *                         false when the page is unknown, which matches nothing.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
+		}
+
+		$type = $facts['page.post_type'] ?? null;
+
+		if ( false === $type ) {
+			return false;
+		}
+
+		$in = is_string( $type ) && '' !== $type && in_array( $type, $rule_data['condition'], true );
+
+		return WCCC_Compare::membership( (bool) $in, $rule_data['operator'] );
+	}
 }
 
-class WC_Conditional_Content_Rule_Post_Location_Select extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Post_Location_Select extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'post_location_select' );
@@ -129,18 +158,18 @@ class WC_Conditional_Content_Rule_Post_Location_Select extends WC_Conditional_Co
 
 	public function get_possible_rule_operators(): array {
 		$operators = array(
-			'in'    => __( "is", 'wc_conditional_content' )
+			'in' => __( 'is', 'wc_conditional_content' ),
 		);
 
 		return $operators;
 	}
 
 	public function get_possible_rule_values(): array {
-		$result = [
-			'singular' => 'Singular',
-			'archive' => 'Archive / Category Page',
-			'both' => 'Both'
-		];
+		$result = array(
+			'singular' => __( 'Singular', 'wc_conditional_content' ),
+			'archive'  => __( 'Archive / Category Page', 'wc_conditional_content' ),
+			'both'     => __( 'Both', 'wc_conditional_content' ),
+		);
 
 		return $result;
 	}
@@ -149,26 +178,40 @@ class WC_Conditional_Content_Rule_Post_Location_Select extends WC_Conditional_Co
 		return 'Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$location = $rule_data['condition'];
-
-		switch ($location) {
-			case 'singular' :
-				$result = is_singular();
-				break;
-			case 'archive':
-				$result = is_archive();
-				break;
-			case 'both' :
-				$result = is_singular() || is_archive();
-				break;
-			default:
-				$result = false;
-		}
-
-		return $this->return_is_match( $result, $rule_data, $arguments );
+	/**
+	 * Whether the page being viewed is singular or an archive.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'page.view' => array() );
 	}
 
+	/**
+	 * Whether the view is the selected kind: singular, archive, or either.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries page.view: 'singular', 'archive', null, or
+	 *                         false when the page is unknown.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_string( $rule_data['condition'] ) || 'in' !== $rule_data['operator'] ) {
+			return false;
+		}
+
+		$view = $facts['page.view'] ?? null;
+
+		switch ( $rule_data['condition'] ) {
+			case 'singular':
+				return 'singular' === $view;
+			case 'archive':
+				return 'archive' === $view;
+			case 'both':
+				return 'singular' === $view || 'archive' === $view;
+			default:
+				return false;
+		}
+	}
 }
-
-

@@ -1,10 +1,13 @@
 <?php
 
 use WCML\Utilities\RequestFingerprint;
+use WPML\API\Sanitize;
 
 class WCML_xDomain_Data implements \IWPML_Backend_Action, \IWPML_Frontend_Action, \IWPML_DIC_Action {
 
 	const HANDOFF_TTL = 60;
+
+	const LANG_FROM = 'wcml_lang_from';
 
 	private $cookie_handler;
 
@@ -23,6 +26,14 @@ class WCML_xDomain_Data implements \IWPML_Backend_Action, \IWPML_Frontend_Action
 		$data['wcsid']   = $wcml_session_id;
 		$session_data    = [];
 
+		$lang_from = Sanitize::stringProp( 'from_language', $_POST );
+		if ( $lang_from && apply_filters( 'wpml_language_is_active', false, $lang_from ) ) {
+			$data[ self::LANG_FROM ] = [
+				'lang'    => $lang_from,
+				'expires' => time() + self::HANDOFF_TTL,
+			];
+		}
+
 		if ( isset( $_COOKIE[ 'wp_woocommerce_session_' . COOKIEHASH ] ) ) {
 			$session_data['session'] = $_COOKIE[ 'wp_woocommerce_session_' . COOKIEHASH ];
 		}
@@ -39,6 +50,22 @@ class WCML_xDomain_Data implements \IWPML_Backend_Action, \IWPML_Frontend_Action
 		}
 
 		return $data;
+	}
+
+	public static function get_lang_from( $xdomain_data ) {
+		$lang_from = $xdomain_data[ self::LANG_FROM ] ?? null;
+
+		if (
+			! is_array( $lang_from )
+			|| ! isset( $lang_from['lang'], $lang_from['expires'] )
+			|| ! is_string( $lang_from['lang'] )
+			|| time() > (int) $lang_from['expires']
+			|| ! apply_filters( 'wpml_language_is_active', false, $lang_from['lang'] )
+		) {
+			return null;
+		}
+
+		return $lang_from['lang'];
 	}
 
 	public function check_request() {

@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * WooCommerce core Product Importer support.
  *
  * @class    WC_PB_Product_Import
- * @version  8.5.16
+ * @version  8.7.0
  */
 class WC_PB_Product_Import {
 
@@ -224,7 +224,7 @@ class WC_PB_Product_Import {
 			);
 		}
 
-		if ( ! empty( $parsed_data['wc_pb_bundle_sells_discount'] ) ) {
+		if ( isset( $parsed_data['wc_pb_bundle_sells_discount'] ) && '' !== $parsed_data['wc_pb_bundle_sells_discount'] ) {
 
 			$parsed_data['meta_data'][] = array(
 				'key'   => '_wc_pb_bundle_sells_discount',
@@ -239,12 +239,15 @@ class WC_PB_Product_Import {
 	/**
 	 * Set bundle-type props.
 	 *
+	 * @throws Exception When an imported discount is outside the supported range.
 	 * @param  array $product Product data.
 	 * @param  array $data    Import data.
 	 * @return array
 	 */
 	public static function set_bundle_props( $product, $data ) {
-
+		if ( isset( $data['wc_pb_bundle_sells_discount'] ) && ! WC_PB_Helpers::is_valid_discount( wc_format_decimal( $data['wc_pb_bundle_sells_discount'] ) ) ) {
+			throw new Exception( esc_html__( 'Bundle-sells discounts must be between 0 and 100.', 'woocommerce-product-bundles' ) );
+		}
 		if ( $product instanceof WC_Product && ! empty( $data['wc_pb_bundle_sells'] ) ) {
 			$bundle_sell_ids = $product->get_meta( '_wc_pb_bundle_sell_ids', true, 'edit' );
 			if ( is_array( $bundle_sell_ids ) ) {
@@ -258,6 +261,16 @@ class WC_PB_Product_Import {
 		}
 
 		if ( ( $product instanceof WC_Product ) && $product->is_type( 'bundle' ) ) {
+
+			if ( ! empty( $data['wc_pb_bundled_items'] ) ) {
+				foreach ( $data['wc_pb_bundled_items'] as $item ) {
+					foreach ( array( 'discount', 'sign_up_discount' ) as $field ) {
+						if ( isset( $item['meta_data'][ $field ] ) && ! WC_PB_Helpers::is_valid_discount( wc_format_decimal( $item['meta_data'][ $field ] ) ) ) {
+							throw new Exception( esc_html__( 'Bundled item discounts must be between 0 and 100.', 'woocommerce-product-bundles' ) );
+						}
+					}
+				}
+			}
 
 			$props = array();
 

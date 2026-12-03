@@ -1,5 +1,7 @@
 <?php
 
+use WCML\Utilities\Resources;
+
 class WCML_Setup_UI {
 
 	const SLUG = 'wcml-setup';
@@ -80,7 +82,7 @@ class WCML_Setup_UI {
 	}
 
 	public function wizard_notice() {
-		wp_enqueue_style( 'wcml-setup-wizard-notice', WCML_PLUGIN_URL . '/res/css/wcml-setup-wizard-notice.css' );
+		wp_enqueue_style( 'wcml-setup-wizard-notice', WCML_PLUGIN_URL . '/res/css/wcml-setup-wizard-notice.css', [], Resources::getAssetVersion( '/res/css/wcml-setup-wizard-notice.css' ) );
 		$notice = new WCML_Setup_Notice_UI();
 		echo $notice->get_view();
 	}

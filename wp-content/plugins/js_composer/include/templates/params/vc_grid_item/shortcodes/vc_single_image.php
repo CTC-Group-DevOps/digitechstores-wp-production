@@ -56,7 +56,7 @@ if ( ! $img ) {
 }
 
 $wrapper_class = 'vc_single_image-wrapper ' . $style . ' ' . $border_color;
-$link = vc_gitem_create_link( $atts, $wrapper_class );
+$link = Vc_Grid_Item::create_link( $atts, $wrapper_class );
 
 $image_string = ! empty( $link ) ? '<' . $link . '>' . $img['thumbnail'] . '</a>' : '<div class="' . $wrapper_class . '"> ' . $img['thumbnail'] . ' </div>';
 

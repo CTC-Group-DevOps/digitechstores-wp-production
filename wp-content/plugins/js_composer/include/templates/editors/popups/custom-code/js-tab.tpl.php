@@ -33,8 +33,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php
 		WPB_Form_Field_Textarea_Ace::render([
 			'id' => 'wpb_js_header_editor',
-			'classes' => 'wpb_content_element' . $page_settings_data['can_unfiltered_html_cap'] ? '' : 'wpb_missing_unfiltered_html',
-			'decoded_value' => $page_settings_data['can_unfiltered_html_cap'] ? $page_settings_data['custom_js_header'] : wpbakery()->getEditorsLocale()['unfiltered_html_access'],
+			'classes' => 'wpb_content_element',
+			'decoded_value' => $page_settings_data['custom_js_header'],
 			'data_attributes' => [
 				'code-type' => 'javascript',
 				'ace-location' => 'page-js',
@@ -68,8 +68,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php
 		WPB_Form_Field_Textarea_Ace::render([
 			'id' => 'wpb_js_footer_editor',
-			'classes' => 'wpb_content_element' . ( $page_settings_data['can_unfiltered_html_cap'] ? '' : 'wpb_missing_unfiltered_html' ),
-			'decoded_value' => $page_settings_data['can_unfiltered_html_cap'] ? $page_settings_data['custom_js_footer'] : wpbakery()->getEditorsLocale()['unfiltered_html_access'],
+			'classes' => 'wpb_content_element',
+			'decoded_value' => $page_settings_data['custom_js_footer'],
 			'data_attributes' => [
 				'code-type' => 'javascript',
 				'ace-location' => 'page-js',

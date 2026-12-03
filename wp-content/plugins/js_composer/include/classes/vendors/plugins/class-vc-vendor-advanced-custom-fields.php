@@ -71,8 +71,7 @@ class Vc_Vendor_AdvancedCustomFields {
 	 * @return string
 	 */
 	public function acfAjaxShortcodeCapability( $cap ) {
-        // phpcs:ignore
-		if ( isset( $_POST['_vcnonce'] ) && vc_verify_public_nonce() ) {
+		if ( isset( $_POST['_vcnonce'] ) && vc_verify_public_nonce() ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			return 'exist';
 		}
 

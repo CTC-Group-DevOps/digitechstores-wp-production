@@ -47,7 +47,9 @@ function vc_custom_heading_element_params( $font_container_fields = [] ) {
 				esc_html__( 'Custom text', 'js_composer' ) => '',
 				esc_html__( 'Post or Page Title', 'js_composer' ) => 'post_title',
 			],
-			'std' => '',
+			'settings' => [
+				'default' => '',
+			],
 			'description' => esc_html__( 'Select text source.', 'js_composer' ),
 			'edit_field_class' => 'vc_col-xs-6',
 			'section' => 'content',
@@ -88,7 +90,9 @@ function vc_custom_heading_element_params( $font_container_fields = [] ) {
 			'param_name' => 'use_theme_fonts',
 			'description' => esc_html__( 'Use font family from the theme.', 'js_composer' ),
 			'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-			'std' => '',
+			'settings' => [
+				'default' => '',
+			],
 		],
 		[
 			'type' => 'google_fonts',
@@ -109,6 +113,7 @@ function vc_custom_heading_element_params( $font_container_fields = [] ) {
 			],
 		],
 	];
+	$params = vc_config()->attach_deprecated_default( $params );
 
 	$design_options_defaults = [
 		'margin-bottom' => '0.625rem',

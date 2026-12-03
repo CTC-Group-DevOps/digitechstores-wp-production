@@ -22,7 +22,6 @@
     &.vc_empty {
       .vc_empty-element {
         min-height: 100px;
-        cursor: pointer;
         position: relative;
         &:hover {
           &:after {
@@ -36,39 +35,28 @@
     }
     &.vc_empty:not(.vc_sorting-over) {
       .vc_empty-element {
-        &:after {
-          font-family: 'vcpb-plugin-icons' !important;
-          speak: none;
-          font-style: normal;
-          font-weight: normal;
-          font-variant: normal;
-          text-transform: none;
-          -webkit-font-smoothing: antialiased;
-          -moz-osx-font-smoothing: grayscale;
-          content: @vc-c-add-circle;
-          color: #fff;
-          font-size: 14px;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          margin: auto;
-          z-index: 0;
-          height: 32px;
-          width: 32px;
-          line-height: 32px;
-          text-align: center;
-          position: absolute;
-          background-color: #C9C9C9;
-          border-radius: 3px;
+        .vc_empty-element-control {
+          .wpb-empty-add-control();
           opacity: 0;
           transition: opacity @wpb_transition_duration_slow @wpb_transition_easing,
                       background-color @wpb_transition_duration_slow @wpb_transition_easing;
+
+          &:after {
+            .wpb-empty-add-icon();
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+          }
+
+          &:hover {
+            background-color: @wpb-empty-add-bg-hover;
+          }
         }
         &.active,
         &:hover {
-          &:after {
-            background-color: #E4E4E4;
+          .vc_empty-element-control {
             opacity: 1;
           }
         }
@@ -152,7 +140,7 @@
     }
     // Element must have min height enough to show placeholder on sorting.
     .vc_element-container {
-      min-height: @vc_elemnet_container_min_height;
+      min-height: @vc_element_container_min_height;
     }
     .wpb_accordion_wrapper > :last-child .wpb_accordion_content {
       margin-bottom: 30px;
@@ -217,19 +205,31 @@
   }
 }
 
+// Fade the control strips, not their wrapper: a wrapper with opacity < 1 is a stacking
+// context that traps the strips' z-index under z-indexed content such as grid items (#4454).
+.compose-mode .vc_element > .vc_controls {
+  .opacity(1);
+  transition: visibility @wpb_transition_duration_slow @wpb_transition_easing;
+  > div {
+    .opacity(0);
+    transition: opacity @wpb_transition_duration_slow @wpb_transition_easing;
+  }
+}
+
 // element controls active/hover state, when not dragging
 .compose-mode:not(.vc-dnd-dragging--start) .vc_element {
   &.vc_active:not(.vc_tta-panel), &.vc_hold-active {
     > .vc_controls {
       visibility: visible;
-      transition: all @wpb_transition_duration_slow @wpb_transition_easing;
     }
   }
   &:hover, &.vc_hover, &.vc_hold-hover {
     > .vc_controls {
       visibility: visible;
-      .opacity(1);
-      transition: all @wpb_transition_duration_slow @wpb_transition_easing;
+      > div {
+        .opacity(1);
+        z-index: 1003;
+      }
     }
   }
 }

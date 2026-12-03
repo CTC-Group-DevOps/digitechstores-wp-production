@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Product Bundle Class.
  *
  * @class    WC_Product_Bundle
- * @version  8.5.16
+ * @version  8.6.0
  */
 class WC_Product_Bundle extends WC_Product {
 
@@ -2090,32 +2090,38 @@ class WC_Product_Bundle extends WC_Product {
 
 		if ( ! is_array( $this->bundled_data_items ) ) {
 
+			// Existing invalidators, including older versions, delete the marker at the legacy key.
 			$use_cache   = ! defined( 'WC_PB_DEBUG_OBJECT_CACHE' ) && 'bundle' === $this->get_data_store_type() && $this->get_id() && ! $this->has_bundled_data_item_changes();
 			$cache_key   = WC_Cache_Helper::get_cache_prefix( 'bundled_data_items' ) . $this->get_id();
-			$cached_data = $use_cache ? wp_cache_get( $cache_key, 'bundled_data_items' ) : false;
+			$cached_data = $use_cache && true === wp_cache_get( $cache_key, 'bundled_data_items' ) ? wp_cache_get( $cache_key . '_rows', 'bundled_data_items' ) : false;
 
-			if ( false !== $cached_data ) {
-				$this->bundled_data_items = $cached_data;
-			}
+			$this->bundled_data_items = array();
 
-			if ( ! is_array( $this->bundled_data_items ) ) {
+			if ( false === $cached_data ) {
 
-				$this->bundled_data_items = array();
-				$id                       = $this->get_id();
+				$cached_data = array();
+				$id          = $this->get_id();
 				if ( $id ) {
 
 					$args = array(
 						'bundle_id' => $id,
-						'return'    => 'objects',
+						'return'    => 'all',
 						'order_by'  => array( 'menu_order' => 'ASC' ),
 					);
 
-					$this->bundled_data_items = WC_PB_DB::query_bundled_items( $args );
+					$cached_data = WC_PB_DB::query_bundled_items( $args );
 
 					if ( $use_cache ) {
-						wp_cache_set( $cache_key, $this->bundled_data_items, 'bundled_data_items' );
+						wp_cache_set( $cache_key . '_rows', $cached_data, 'bundled_data_items' );
+						// Older readers reject this scalar and rebuild their object entries safely.
+						wp_cache_set( $cache_key, true, 'bundled_data_items' );
 					}
 				}
+			}
+
+			foreach ( $cached_data as $row ) {
+				// The row-object read path loads metadata without querying the item row again.
+				$this->bundled_data_items[] = new WC_Bundled_Item_Data( (object) $row );
 			}
 		}
 
@@ -2273,18 +2279,23 @@ class WC_Product_Bundle extends WC_Product {
 			 * @param array $hash
 			 * @param WC_Product_Bundle $bundle
 			 */
-			$cache_key = md5( wp_json_encode( apply_filters( 'woocommerce_bundled_item_hash', $hash, $this ) ) );
-			// Cached items retain their owning product instance, including unsaved cart/admin state.
-			$cache_key = spl_object_hash( $this ) . '_' . $cache_key;
-
-			$bundled_item = WC_PB_Helpers::cache_get( $cache_key, $cache_group );
+			$cache_hash = md5( wp_json_encode( apply_filters( 'woocommerce_bundled_item_hash', $hash, $this ) ) );
+			$cache_key  = spl_object_hash( $this ) . '_' . $cache_hash;
+			/**
+			 * Cached item reference.
+			 *
+			 * @var WeakReference<WC_Bundled_Item>|null $cached
+			 */
+			$cached       = WC_PB_Helpers::cache_get( $cache_key, $cache_group );
+			$bundled_item = $cached instanceof WeakReference ? $cached->get() : null;
 
 			if ( $this->has_bundled_data_item_changes() || null === $bundled_item ) {
-
 				$bundled_item = new WC_Bundled_Item( $bundled_data_item, $this );
-
-				WC_PB_Helpers::cache_set( $cache_key, $bundled_item, $cache_group );
+				WC_PB_Helpers::cache_set( $cache_key, WeakReference::create( $bundled_item ), $cache_group );
 			}
+
+			// Keep transient lookups reusable without retaining every owning bundle.
+			WC_PB_Helpers::cache_set( 'recent_' . $cache_hash, $bundled_item, $cache_group );
 		}
 
 		return $bundled_item;

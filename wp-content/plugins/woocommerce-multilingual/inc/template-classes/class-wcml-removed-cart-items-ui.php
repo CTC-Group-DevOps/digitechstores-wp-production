@@ -38,12 +38,15 @@ class WCML_Removed_Cart_Items_UI extends WCML_Templates_Factory {
     public function get_removed_products(){
 
         $current_language = $this->sitepress->get_current_language();
-        $removed_products_from_session = maybe_unserialize( $this->woocommerce->session->get( 'wcml_removed_items' ) );
+        $removed_products_from_session = \WCML\Utilities\SerializedMeta::decodeWithoutObjects( $this->woocommerce->session->get( 'wcml_removed_items' ) );
         $removed_products = [];
         $removed_product_ids = [];
 
         if( is_array( $removed_products_from_session ) ){
             foreach( $removed_products_from_session as $key => $product_id ){
+                if ( ! is_numeric( $product_id ) ) {
+                    continue;
+                }
                 $tr_product_id = apply_filters( 'wpml_object_id', $product_id, 'product', false, $current_language );
 
                 if( !is_null( $tr_product_id ) && !in_array( $tr_product_id, $removed_product_ids ) ){
@@ -58,8 +61,8 @@ class WCML_Removed_Cart_Items_UI extends WCML_Templates_Factory {
 
     }
 
-    public function render(){
-        echo $this->get_view();
+    public function render() {
+        $this->show();
     }
 
     protected function init_template_base_dir() {
@@ -69,7 +72,7 @@ class WCML_Removed_Cart_Items_UI extends WCML_Templates_Factory {
     }
 
     public function get_template() {
-        return 'removed-cart-items.twig';
+        return 'removed-cart-items.php';
     }
 
 

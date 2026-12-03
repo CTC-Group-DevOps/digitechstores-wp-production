@@ -36,7 +36,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_labels' ) ) {
 						esc_html__( 'All', 'woodmart' ) => 'all',
 						esc_html__( 'Include only', 'woodmart' ) => 'include',
 					),
-					'std'        => 'all',
+					'settings'   => array( 'default' => 'all' ),
 				),
 
 				array(

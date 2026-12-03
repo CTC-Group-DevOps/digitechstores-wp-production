@@ -1,5 +1,7 @@
 <?php
 
+use WCML\Utilities\Resources;
+
 class WCML_Setup {
 	const MULTI_CURRENCY_STATUS_GET_KEY = 'enabled';
 
@@ -149,10 +151,10 @@ class WCML_Setup {
 				'install',
 				OTGS_Assets_Handles::POPOVER_TOOLTIP,
 			],
-			WCML_VERSION
+			Resources::getAssetVersion( '/res/css/wcml-setup.css' )
 		);
 
-		wp_enqueue_script( 'wcml-setup', WCML_PLUGIN_URL . '/res/js/wcml-setup.js', [ 'jquery', OTGS_Assets_Handles::POPOVER_TOOLTIP ], WCML_VERSION, true );
+		wp_enqueue_script( 'wcml-setup', WCML_PLUGIN_URL . '/res/js/wcml-setup.js', [ 'jquery', OTGS_Assets_Handles::POPOVER_TOOLTIP ], Resources::getAssetVersion( '/res/js/wcml-setup.js' ), true );
 
 		$this->ui->setup_header( $this->steps, $step );
 		$this->ui->setup_steps( $this->steps, $step );

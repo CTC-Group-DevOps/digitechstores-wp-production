@@ -3,7 +3,7 @@
  * Plugin Name: FEWC - Extra Checkout Fields For WooCommerce
  * Plugin URI:  https://villatheme.com/extensions/
  * Description: Easily customize your checkout page: add custom fields, enable/disable fields, rearrange their positions, and preview changes in the WP Customizer.
- * Version: 1.0.15
+ * Version: 1.0.16
  * Author: VillaTheme
  * Author URI: https://villatheme.com
  * License:           GPL v2 or later
@@ -16,13 +16,13 @@
  * Requires at least: 5.0
  * Tested up to: 7.1
  * WC requires at least: 7.0
- * WC tested up to: 11.0
+ * WC tested up to: 11.3
  **/
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 if (!defined('VIFEWC_VERSION')){
-	define( 'VIFEWC_VERSION', '1.0.15' );
+	define( 'VIFEWC_VERSION', '1.0.16' );
 	define( 'VIFEWC_DIR', plugin_dir_path( __FILE__ ) );
 	define( 'VIFEWC_LANGUAGES', VIFEWC_DIR . "languages" . DIRECTORY_SEPARATOR );
 	define( 'VIFEWC_COMPATIBLE', VIFEWC_DIR . "compatible" . DIRECTORY_SEPARATOR );
@@ -58,7 +58,7 @@ class VIFEWC_INIT {
 
 		$environment = new VillaTheme_Require_Environment( [
 				'plugin_name'     => 'FEWC - Extra Checkout Fields For WooCommerce',
-				'php_version'     => '7.0',
+				'php_version'     => '7.4',
 				'wp_version'      => '5.0',
 				'require_plugins' => [
 					[
@@ -95,9 +95,13 @@ class VIFEWC_INIT {
 				require_once $file;
 			}
 		}
-		villatheme_include_folder( VIFEWC_ADMIN, 'VIFEWC_Admin_' );
-		villatheme_include_folder( VIFEWC_COMPATIBLE, 'VIFEWC_Compatible_' );
-		if (apply_filters('vifewc_frontend_callback',! is_admin() || wp_doing_ajax() )) {
+		if ( apply_filters( 'vifewc_admin_callback', true ) ) {
+			villatheme_include_folder( VIFEWC_ADMIN, 'VIFEWC_Admin_' );
+		}
+		if ( apply_filters( 'vifewc_admin_callback', true ) ) {
+			villatheme_include_folder( VIFEWC_COMPATIBLE, 'VIFEWC_Compatible_' );
+		}
+		if ( apply_filters( 'vifewc_frontend_callback', ! is_admin() || wp_doing_ajax() ) ) {
 			villatheme_include_folder( VIFEWC_FRONTEND, 'VIFEWC_Frontend_' );
 		}
 	}

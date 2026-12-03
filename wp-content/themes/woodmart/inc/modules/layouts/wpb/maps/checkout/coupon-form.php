@@ -52,7 +52,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_checkout_coupon_form' ) ) {
 						'left'   => WOODMART_ASSETS_IMAGES . '/settings/align/left.jpg',
 						'right'  => WOODMART_ASSETS_IMAGES . '/settings/align/right.jpg',
 					),
-					'std'              => 'left',
+					'settings'         => array( 'default' => 'left' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',
 				),

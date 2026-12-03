@@ -3,7 +3,6 @@
  * UI Post SEO template.
  *
  * @var array $header_tabs_template_variables
- * @var bool $can_unfiltered_html_cap
  * @var WP_Post | null $post
  * @var int $post_id
  * @var Vc_Post_Seo $vc_post_seo

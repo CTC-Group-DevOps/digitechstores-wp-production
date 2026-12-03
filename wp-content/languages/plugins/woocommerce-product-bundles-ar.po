@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"PO-Revision-Date: 2026-06-26 13:54:12+0000\n"
+"PO-Revision-Date: 2026-11-19 14:55:10+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -9,87 +9,232 @@ msgstr ""
 "Language: ar\n"
 "Project-Id-Version: WooCommerce - Extensions - woocommerce-product-bundles\n"
 
-#: includes/class-wc-pb-query-bundles-ability.php:644
+#: includes/class-wc-pb-background-updater.php:66
+msgid "Unable to queue database updates."
+msgstr "تعذّر إدراج تحديثات قاعدة البيانات في قائمة الانتظار."
+
+#: includes/api/class-wc-pb-rest-api.php:428
+msgid "Discount applied to the sign-up fee of the bundled subscription, applicable when the Priced Individually option is enabled."
+msgstr "خصم مُطبَّق على رسوم التسجيل للاشتراك المُجمَّع، ويسري عند تفعيل خيار تسعير كل عنصر على حدة."
+
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1388
+msgid "Use a different thumbnail for this item in this bundle, including its variations."
+msgstr "استخدم صورة مصغّرة مختلفة لهذا العنصر في هذه الحزمة، بما في ذلك إصدراته."
+
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1387
+msgid "Remove"
+msgstr "حذف"
+
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1386
+msgid "Set thumbnail"
+msgstr "إعداد الصورة المصغّرة"
+
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1382
+msgid "Override Thumbnail"
+msgstr "تجاوز الصورة المصغّرة"
+
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1271
+msgid "Discount applied only to the subscription sign-up fee. Leave empty to keep the original fee."
+msgstr "يُطبَّق الخصم على رسوم تسجيل الاشتراك فقط. اترك الحقل فارغًا للإبقاء على الرسوم الأصلية."
+
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1269
+msgid "Sign-up fee discount %"
+msgstr "نسبة الخصم على رسوم التسجيل (%)"
+
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:836
+msgid "The <strong>Sign-up fee discount</strong> of bundled item %d was not valid and has been reset. Please enter a number between 0-100."
+msgstr "كانت <strong>نسبة الخصم على رسوم التسجيل</strong> للعنصر المُضمَّن في الحزمة %d غير صالحة، وتمت إعادة تعيينها. يُرجى إدخال رقم يتراوح بين 0 و100."
+
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:253
+msgid "Bundle-sells discount must be a number between 0 and 100, or an empty string."
+msgstr ""
+
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:238
+msgid "Bundle-sells title must be a string."
+msgstr ""
+
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:105
+msgid "Percentage discount applied to bundle-sells, from 0 to 100. An empty string clears the discount."
+msgstr ""
+
+#: includes/admin/import/class-wc-pb-product-import.php:269
+#: includes/api/class-wc-pb-rest-api.php:131
+msgid "Bundled item discounts must be between 0 and 100."
+msgstr ""
+
+#: includes/admin/import/class-wc-pb-product-import.php:249
+msgid "Bundle-sells discounts must be between 0 and 100."
+msgstr ""
+
+#: includes/class-wc-product-bundle.php:3279
+msgid "Elementor product templates may not support Before Tabs. Use Default if the form is not displayed correctly."
+msgstr "قد لا تدعم نماذج منتجات Elementor علامات التبويب السابقة. استخدم الإعداد \"افتراضي\" إذا لم يتم عرض النموذج بشكل صحيح."
+
+#: includes/admin/class-wc-pb-admin-notices.php:325
+msgid "WooCommerce Product Bundles cannot access its required database tables. Please contact your hosting provider to check that the tables exist and that the database user has permission to access them."
+msgstr "يتعذر على حزم المنتجات من WooCommerce الوصول إلى جداول قاعدة البيانات المطلوبة الخاصة به. يرجى الاتصال بمزود خدمة الاستضافة لديك للتحقق من وجود الجداول وأن مستخدم قاعدة البيانات لديه إذن بالوصول إليها."
+
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:211
+msgid "You do not have permission to use a selected product."
+msgstr "ليست لديك الصلاحية اللازمة لاستخدام المنتج المحدد."
+
+#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:133
+msgid "Your bundle-sell changes were not saved. You do not have permission to use a selected product."
+msgstr "لم تُحفَظ التغييرات التي أجريتها على بيع المنتجات المضمّنة في حزمة. ليست لديك الصلاحية اللازمة لاستخدام المنتج المحدد."
+
+#: includes/compatibility/modules/class-wc-pb-addons-compatibility.php:371
+msgid "Sorry, this product cannot be added to the cart right now."
+msgstr "عذرًا، لا يمكن إضافة هذا المنتج إلى عربة التسوق في الوقت الحالي."
+
+#: includes/compatibility/modules/class-wc-pb-addons-compatibility.php:362
+msgid "Invalid bundled add-on configuration."
+msgstr "ملف تهيئة الوظائف الإضافية المضمّنة في الحزمة غير صالح."
+
+#: includes/class-wc-pb-query-bundles-ability.php:589
+msgid "Whether the client should request the next readable page."
+msgstr "تحديد ما إذا كان ينبغي للعميل طلب الصفحة التالية القابلة للقراءة أم لا."
+
+#: includes/class-wc-pb-query-bundles-ability.php:577
+msgid "Total readable pages when known, or null when the bounded query did not exhaust all results."
+msgstr "إجمالي عدد الصفحات القابلة للقراءة إذا كان معلومًا، أو القيمة \"null\" إذا لم يشمل الاستعلام المحدود كل النتائج."
+
+#. translators: %s: Product title
+#: includes/class-wc-pb-cart.php:948
+msgid "&quot;%s&quot; contains an invalid item quantity. Please remove it from the cart and re-configure it."
+msgstr "يحتوي المنتج \"%s\" على كمية عناصر غير صالحة. يُرجى إزالة ذلك من عربة التسوق، ثم إعادة التهيئة."
+
+#: includes/api/class-wc-pb-store-api.php:657
+msgid "The bundle contains an invalid item quantity."
+msgstr "تحتوي الحزمة على كمية عناصر غير صالحة."
+
+#: includes/api/class-wc-pb-rest-api.php:733
+msgid "You do not have permission to use a selected product or variation."
+msgstr "ليست لديك الصلاحية اللازمة لاستخدام المنتج أو إصدار المنتج المحدد."
+
+#: includes/api/class-wc-pb-rest-api.php:334
+msgid "List of bundled items whose child products are readable by the current user. Missing child products are included only for users who can edit the bundle. Applicable for bundle-type products only."
+msgstr "قائمة بالعناصر المضمّنة في الحزمة والتي يمكن للمستخدم الحالي قراءة المنتجات الفرعية التابعة لها. لا يتم تضمين المنتجات الفرعية المفقودة إلا للمستخدمين الذين يمكنهم تحرير الحزمة. ينطبق على المنتجات المصنفة ضمن النوع \"حزمة\" فقط."
+
+#: includes/admin/views/html-admin-page-status-report.php:38
+msgid "Checks WordPress loopback requests. A passing result does not confirm the certificate trust required for Product Bundles database updates."
+msgstr "يتحقق من طلبات الاسترجاع الذاتي في ووردبريس. لا تؤكد النتيجة الناجحة موثوقية الشهادة المطلوبة لتحديثات قاعدة بيانات Product Bundles."
+
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:670
+msgid "Bundled item %d is sold individually and cannot be bundled more than once."
+msgstr "يُباع العنصر %d المضمّن في الحزمة بشكل منفرد، ولا يمكن تضمينه في الحزمة أكثر من مرة واحدة."
+
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:512
+msgid "Your bundled product changes were not saved. You do not have permission to use a selected product or variation."
+msgstr "لم تُحفَظ التغييرات التي أجريتها على المنتج المضمّن في الحزمة. ليست لديك الصلاحية اللازمة لاستخدام المنتج أو إصدار المنتج المحدد."
+
+#: includes/class-wc-product-bundle.php:3189
+msgid "A bundled item cannot be moved between bundles."
+msgstr "يتعذر نقل عنصر مُجمَّع بين الحزم."
+
+#: includes/api/class-wc-pb-rest-api.php:525
+msgid "Maximum available stock of the bundled item."
+msgstr "الحد الأقصى للمخزون المتوافر للعنصر المُجمَّع."
+
+#: includes/api/class-wc-pb-rest-api.php:513
+msgid "Indicates whether Product Add-Ons are disabled for the bundled product."
+msgstr "يشير إلى ما إذا تم تعطيل الوظائف الإضافية للمنتجات للمنتج المُجمَّع أم لا."
+
+#: includes/api/class-wc-pb-rest-api.php:348
+msgid "Bundled item ID used when updating an existing item."
+msgstr "معرف العنصر المُجمَّع المستخدم عند تحديث عنصر موجود."
+
+#: includes/admin/class-wc-pb-admin-ajax.php:236
+#: includes/admin/class-wc-pb-admin-ajax.php:241
+msgid "You do not have permission to add this bundled product."
+msgstr "ليس لديك صلاحية لإضافة هذا المنتج المُجمَّع."
+
+#: includes/class-wc-pb-cart.php:386
+msgid "The submitted bundle configuration is invalid."
+msgstr "إعدادات تهيئة الحزمة المُرسلة غير صالحة."
+
+#: includes/admin/class-wc-pb-admin-order.php:111
+msgid "This item is part of a bundle and can't be removed on its own. Use the bundle's \"Edit\" button to change its contents."
+msgstr "هذا العنصر جزء من حزمة، ولا يمكن إزالته بمفرده. استخدم زِر \"تحرير\" الخاص بالحزمة لتغيير محتوياتها."
+
+#: includes/class-wc-pb-query-bundles-ability.php:813
 msgid "Bundled item stock availability after evaluating the child product and minimum bundled quantity."
 msgstr "مدى توفر مخزون العنصر المضمن في الحزمة بعد تقييم المنتج الفرعي والحد الأدنى للكمية داخل الحزمة."
 
-#: includes/class-wc-pb-query-bundles-ability.php:610
+#: includes/class-wc-pb-query-bundles-ability.php:779
 msgid "Selected default attribute option slug or value."
 msgstr "الاسم اللطيف لخيار السمة الافتراضي المحدد أو قيمته."
 
-#: includes/class-wc-pb-query-bundles-ability.php:606
+#: includes/class-wc-pb-query-bundles-ability.php:775
 msgid "Attribute name displayed in the bundle configuration."
 msgstr "اسم السمة المعروض في تهيئة الحزمة."
 
-#: includes/class-wc-pb-query-bundles-ability.php:602
+#: includes/class-wc-pb-query-bundles-ability.php:771
 msgid "Attribute taxonomy ID, or 0 for custom product attributes."
 msgstr "معرِّف فئة السمة، أو القيمة 0 لسمات المنتج المخصصة."
 
-#: includes/class-wc-pb-query-bundles-ability.php:596
+#: includes/class-wc-pb-query-bundles-ability.php:765
 msgid "Default variable-product attributes selected for this bundled item when variation defaults are overridden."
 msgstr "سمات المنتج المتغير  الافتراضية المستخدمة لهذا العنصر المضمن في الحزمة عند تجاوز الإعدادات الافتراضية للإصدار."
 
-#: includes/class-wc-pb-query-bundles-ability.php:570
+#: includes/class-wc-pb-query-bundles-ability.php:739
 msgid "Whether the bundled product still exists and is supported by Product Bundles."
 msgstr "سواء أكان المنتج المضمن في الحزمة لا يزال موجودًا ومدعومًا من قبل حزم المنتجات أم لا."
 
-#: includes/class-wc-pb-query-bundles-ability.php:420
+#: includes/class-wc-pb-query-bundles-ability.php:585
 msgid "Maximum number of bundles returned per page."
 msgstr "الحد الأقصى لعدد الحزم التي يتم عرضها لكل صفحة."
 
-#: includes/class-wc-pb-query-bundles-ability.php:416
+#: includes/class-wc-pb-query-bundles-ability.php:581
 msgid "Current result page."
 msgstr "صفحة النتائج الحالية."
 
-#: includes/class-wc-pb-query-bundles-ability.php:412
-msgid "Total pages available for this query."
-msgstr "إجمالي الصفحات المتاحة لهذا الاستعلام."
-
-#: includes/class-wc-pb-query-bundles-ability.php:407
+#: includes/class-wc-pb-query-bundles-ability.php:572
 msgid "Product bundles matching the query."
 msgstr "حزم المنتجات المطابقة للاستعلام."
 
-#: includes/class-wc-pb-query-bundles-ability.php:388
+#: includes/class-wc-pb-query-bundles-ability.php:553
 msgid "Maximum number of bundles to return for collection queries."
 msgstr "الحد الأقصى لعدد الحزم التي يتم عرضها في استعلامات المجموعة."
 
-#: includes/class-wc-pb-query-bundles-ability.php:381
+#: includes/class-wc-pb-query-bundles-ability.php:546
 msgid "Result page for collection queries."
 msgstr "صفحة النتائج الخاصة باستعلامات المجموعة."
 
-#: includes/class-wc-pb-query-bundles-ability.php:375
+#: includes/class-wc-pb-query-bundles-ability.php:540
 msgid "Limit results to bundles with this parent bundle stock status."
 msgstr "يمكنك تقييد النتائج على الحزم التي تضم حالة مخزون الحزمة الأصلي هذه."
 
-#: includes/class-wc-pb-query-bundles-ability.php:370
+#: includes/class-wc-pb-query-bundles-ability.php:535
 msgid "Limit results to bundles with this product status."
 msgstr "تقييد النتائج على الحزم التي تحمل حالة المنتج هذه فقط."
 
-#: includes/class-wc-pb-query-bundles-ability.php:365
+#: includes/class-wc-pb-query-bundles-ability.php:530
 msgid "Limit results to bundles matching this SKU."
 msgstr "تقييد النتائج على الحزم التي تطابق وحدة حفظ المخزون (SKU) هذه."
 
-#: includes/class-wc-pb-query-bundles-ability.php:361
+#: includes/class-wc-pb-query-bundles-ability.php:526
 msgid "Search bundle names and descriptions."
 msgstr "البحث عن أسماء الحزم وأوصافها."
 
-#: includes/class-wc-pb-query-bundles-ability.php:357
+#: includes/class-wc-pb-query-bundles-ability.php:522
 msgid "Limit results to bundles that contain this product ID."
 msgstr "تقييد النتائج في الحزم التي تحمل معرِّف المنتج هذا فقط."
 
-#: includes/class-wc-pb-query-bundles-ability.php:352
+#: includes/class-wc-pb-query-bundles-ability.php:517
 msgid "Return one bundle by product ID."
 msgstr "يمكنك عرض حزمة واحدة باستخدام معرِّف المنتج."
 
-#: includes/class-wc-pb-query-bundles-ability.php:84
+#: includes/class-wc-pb-query-bundles-ability.php:105
 msgid "Bundle not found."
 msgstr "يتعذر العثور على الحزمة."
 
-#: includes/class-wc-pb-query-bundles-ability.php:48
+#: includes/class-wc-pb-query-bundles-ability.php:69
 msgid "Find product bundles by ID or common bundle filters, including bundled item configuration."
 msgstr "البحث عن حزم المنتجات باستخدام المعرِّف أو عوامل تصفية الحزم الشائعة، بما في ذلك تهيئة العناصر المضمنة في الحزمة."
 
-#: includes/class-wc-pb-query-bundles-ability.php:47
+#: includes/class-wc-pb-query-bundles-ability.php:68
 msgid "Query product bundles"
 msgstr "الاستعلام عن حزم المنتجات"
 
@@ -109,43 +254,43 @@ msgid "View full screen image for %s"
 msgstr "عرض الصورة على الشاشة الكاملة %s"
 
 #. translators: Product title and attributes
-#: includes/wc-pb-template-functions.php:970
+#: includes/wc-pb-template-functions.php:1006
 msgid "Clear %s"
 msgstr "صافي %s"
 
 #. translators: 1: Dropdown label, 2: Bundled item title
-#: includes/wc-pb-template-functions.php:897
+#: includes/wc-pb-template-functions.php:933
 msgctxt "product-variation-aria-label"
 msgid "%1$s for %2$s"
 msgstr "⁦%1$s⁩ لمدة ⁦%2$s⁩"
 
 #: includes/admin/meta-boxes/views/html-bundle-edit-form.php:18
-#: includes/wc-pb-template-functions.php:800
+#: includes/wc-pb-template-functions.php:832
 msgid "Image"
 msgstr "صورة"
 
 #. translators: %1$s: Bundled item title, %2$s: Bundle title
-#: includes/class-wc-pb-order.php:1246
+#: includes/class-wc-pb-order.php:1256
 msgid "%1$s (Part of: %2$s)"
 msgstr "⁦%1$s⁩ (جزء من: ⁦%2$s⁩)"
 
 #. translators: %1$s: Bundled product name
-#: includes/class-wc-pb-cart.php:954
+#: includes/class-wc-pb-cart.php:1101
 msgid "&quot;%s&quot; is missing some required options. Please remove it from the cart and re-configure the missing options."
 msgstr "يفقد \"%s\" بعض الخيارات المطلوبة. يرجى إزالته من عربة التسوق وإعادة تكوين الخيارات المفقودة."
 
 #. translators: %1$s: Product title
-#: includes/class-wc-pb-cart.php:792
+#: includes/class-wc-pb-cart.php:934
 msgid "&quot;%1$s&quot; cannot be purchased &ndash; some of its contents are missing from your cart. Please remove it from the cart and re-configure the missing options."
 msgstr "يتعذر شراء \"⁦%1$s⁩\" - يعد بعض محتوياته مفقودًا من عربة التسوق الخاصة بك. يرجى إزالته من عربة التسوق وإعادة تكوين الخيارات المفقودة."
 
 #. translators: %1$s: Item name, %2$s: Bundle name.
-#: includes/class-wc-pb-cart.php:2113
+#: includes/class-wc-pb-cart.php:2301
 msgid "%1$s cannot be removed. The item is a mandatory part of %2$s."
 msgstr "تتعذر إزالة ⁦%1$s⁩. العنصر هو جزء إلزامي من ⁦%2$s⁩."
 
-#: includes/modules/bundle-sells/includes/class-wc-pb-bs-cart.php:288
-#: includes/modules/bundle-sells/includes/class-wc-pb-bs-cart.php:342
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-cart.php:322
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-cart.php:380
 msgid "Invalid product data encountered in cart."
 msgstr "تمت مصادفة بيانات منتج غير صالحة في عربة التسوق."
 
@@ -155,70 +300,70 @@ msgid "https://woocommerce.com/"
 msgstr "https://woocommerce.com/"
 
 #. translators: Unassambled bundle documentation link
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:334
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:330
 msgid "<a href=\"%s\" target=\"_blank\">Unassembled</a> bundles do not have any shipping options to configure. The contents of this bundle preserve their dimensions, weight and shipping classes."
 msgstr "لا تحتوي الحِزم <a href=\"%s\" target=\"_blank\">غير المجمعة</a> على أي خيارات شحن مطلوب تكوينها. تحتفظ محتويات هذه الحزمة بأبعادها ووزنها وفئات الشحن الخاصة بها."
 
 #. translators: %s: Learn more link
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:214
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:210
 msgid "Enable this option to track stock for this SKU only. This option does not affect the inventory management of bundled products. <a class=\"bundles-inventory-learn-more-link\" href=\"%1$s\" target=\"_blank\" rel=\"noreferrer\">Learn more</a>"
 msgstr "قم بتمكين هذا الخيار لتتبع لمخزون الخاص بوحدة SKU هذه فقط. لا يؤثر هذا الخيار في إدارة المخزون للمنتجات المجمّعة. <a class=\"bundles-inventory-learn-more-link\" href=\"%1$s\" target=\"_blank\" rel=\"noreferrer\">معرفة المزيد</a>"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:142
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:134
 msgid "Allow only one of this bundle to be bought in a single order. Choose the <strong>Matching configurations</strong> option to prevent customers from purchasing <strong>identically configured</strong> bundles in the same order."
 msgstr "اسمح لمنتج واحد فقط في هذه الحزمة مطلوب شراؤه في طلب فردي. اختر خيار <strong>مطابقة التكوينات</strong> لمنع العملاء من شراء الحِزم <strong>المكوّنة بشكل مماثل</strong> في الطلب نفسه."
 
-#: includes/api/class-wc-pb-rest-api.php:279
+#: includes/api/class-wc-pb-rest-api.php:325
 msgid "Maximum Bundle regular price excluding tax."
 msgstr "الحد الأقصى للسعر العادي للحزمة باستثناء الضريبة."
 
-#: includes/api/class-wc-pb-rest-api.php:273
+#: includes/api/class-wc-pb-rest-api.php:319
 msgid "Maximum Bundle regular price including tax."
 msgstr "الحد الأقصى للسعر العادي للحزمة بما في ذلك الضريبة."
 
-#: includes/api/class-wc-pb-rest-api.php:265
+#: includes/api/class-wc-pb-rest-api.php:311
 msgid "Minimum Bundle regular price excluding tax."
 msgstr "الحد الأدنى للسعر العادي للحزمة باستثناء الضريبة."
 
-#: includes/api/class-wc-pb-rest-api.php:259
+#: includes/api/class-wc-pb-rest-api.php:305
 msgid "Minimum Bundle regular price including tax."
 msgstr "الحد الأنى للسعر العادي للحزمة بما في ذلك الضريبة."
 
-#: includes/api/class-wc-pb-rest-api.php:248
+#: includes/api/class-wc-pb-rest-api.php:294
 msgid "Maximum Bundle price excluding tax."
 msgstr "الحد الأقصى لسعر الحزمة باستثناء الضريبة."
 
-#: includes/api/class-wc-pb-rest-api.php:242
+#: includes/api/class-wc-pb-rest-api.php:288
 msgid "Maximum Bundle price including tax."
 msgstr "الحد الأقصى لسعر الحزمة بما في ذلك الضريبة."
 
-#: includes/api/class-wc-pb-rest-api.php:234
+#: includes/api/class-wc-pb-rest-api.php:280
 msgid "Minimum Bundle price excluding tax."
 msgstr "الحد الأدنى لسعر الحزمة باستثناء الضريبة."
 
-#: includes/api/class-wc-pb-rest-api.php:228
+#: includes/api/class-wc-pb-rest-api.php:274
 msgid "Minimum Bundle price including tax."
 msgstr "الحد الأدنى لسعر الحزمة بما في ذلك الضريبة."
 
-#: includes/api/class-wc-pb-rest-api.php:221
+#: includes/api/class-wc-pb-rest-api.php:267
 msgid "Bundle price."
 msgstr "سعر الحزمة."
 
 #. translators: %1$s: Version %, %2$s: Update PHP doc URL
-#: woocommerce-product-bundles.php:226
+#: woocommerce-product-bundles.php:237
 msgid "WooCommerce Product Bundles requires at least PHP <strong>%1$s</strong>. Learn <a href=\"%2$s\">how to update PHP</a>."
 msgstr "تتطلب حِزم المنتجات من WooCommerce وجود PHP <strong>%1$s</strong> على الأقل.  تعرّف على <a href=\"%2$s\">كيفية تحديث PHP</a>."
 
 #. translators: Version
-#: woocommerce-product-bundles.php:215
+#: woocommerce-product-bundles.php:218
 msgid "WooCommerce Product Bundles requires at least WooCommerce <strong>%s</strong>."
 msgstr "تتطلب حِزم المنتجات من Woo وجود WooCommerce <strong>%s</strong> على الأقل."
 
-#: templates/single-product/bundled-product-variable.php:53
+#: templates/single-product/bundled-product-variable.php:58
 msgid "Required option"
 msgstr "الخيار المطلوب"
 
-#: templates/single-product/bundled-product-unavailable.php:39
+#: templates/single-product/bundled-product-unavailable.php:44
 msgid "Temporarily unavailable"
 msgstr "غير متوافر مؤقتًا"
 
@@ -232,116 +377,116 @@ msgid "Bundled product placeholder image"
 msgstr "صورة العنصر النائب للمنتج المجمع"
 
 #. translators: Product title
-#: includes/wc-pb-template-functions.php:578
+#: includes/wc-pb-template-functions.php:607
 msgid " &quot;%s&quot;"
 msgstr " \"%s\""
 
 #. translators: Product price
-#: includes/wc-pb-template-functions.php:563
+#: includes/wc-pb-template-functions.php:592
 msgid " from %s"
 msgstr "  من %s"
 
 #. translators: Product price
-#: includes/wc-pb-template-functions.php:558
+#: includes/wc-pb-template-functions.php:587
 msgid " for %s"
 msgstr " لمدة %s"
 
-#: includes/wc-pb-template-functions.php:172
+#: includes/wc-pb-template-functions.php:176
 msgid "Please enable <strong>Mixed Checkout</strong> under <strong>WooCommerce > Settings > Subscriptions</strong>. Bundles that contain subscription-type products cannot be purchased when <strong>Mixed Checkout</strong> is disabled. Note: This message is visible to store managers only."
 msgstr "يرجى تمكين ميزة <strong>السداد المختلط</strong> ضمن <strong>WooCommerce > الإعدادات > الاشتراكات</strong>. يتعذر شراء الحِزم التي تحتوي على منتجات من نوع الاشتراكات عند تعطيل ميزة <strong>السداد المختلط</strong>. ملحوظة: تُعد هذه الرسالة مرئية لتخزين المديرين فقط."
 
-#: includes/wc-pb-template-functions.php:170
+#: includes/wc-pb-template-functions.php:174
 msgid "Please make sure that all products contained in this bundle have a price. WooCommerce does not allow products with a blank price to be purchased. Note: This message is visible to store managers only."
 msgstr "يرجى التأكد من وجود سعر على كل المنتجات المضمّنة في هذه الحِزمة.  لا يسمح WooCommerce بشراء المنتجات التي لا تتضمن أسعارًا. ملحوظة: تُعد هذه الرسالة مرئية لتخزين المديرين فقط."
 
 #. translators: %1$s: Product title %, %2$s: Pricing options doc URL
-#: includes/wc-pb-template-functions.php:168
+#: includes/wc-pb-template-functions.php:172
 msgid "&quot;%1$s&quot; is not purchasable just yet. But, fear not &ndash; setting up <a href=\"%2$s\" target=\"_blank\">pricing options</a> only takes a minute! <ul class=\"pb_notice_list\"><li>To give &quot;%1$s&quot; a static base price, navigate to <strong>Product Data > General</strong> and fill in the <strong>Regular Price</strong> field.</li><li>To preserve the prices and taxes of individual bundled products, go to <strong>Product Data > Bundled Products</strong> and enable <strong>Priced Individually</strong> for each bundled product whose price must be preserved.</li></ul>Note: This message is visible to store managers only."
 msgstr "يتعذر شراء \"⁦%1$s⁩\" حتى الآن. لكن، لا تقلق - لا يستغرق إعداد <a href=\"%2$s\" target=\"_blank\">خيارات الأسعار</a> سوى دقيقة! <ul class=\"pb_notice_list\"><li>لمنح \"⁦%1$s⁩\" سعرًا أساسيًا ثابتًا، انتقل إلى <strong>بيانات المنتج > عام</strong> واملأ حقل <strong>السعر العادي</strong>.</li><li>للحفاظ على أسعار المنتجات المجمعة الفردية والضرائب المفروضة عليها، انتقل إلى <strong>بيانات المنتج > المنتجات المجمعة</strong> وقم بتمكين <strong>يتم التسعير على حدة</strong> لكل منتج من المنتجات المجمعة التي يجب الحفاظ على سعرها.</li></ul>ملحوظة: تُعد هذه الرسالة مرئية لتخزين المديرين فقط."
 
 #. translators: Ticket form URL
-#: includes/wc-pb-template-functions.php:165
+#: includes/wc-pb-template-functions.php:169
 msgid "The Product Bundles database is updating in the background. During this time, all bundles on your site will be unavailable. If this message persists, please <a href=\"%s\" target=\"_blank\">get in touch</a> with our support team. Note: This message is visible to store managers only."
 msgstr "يتم تحديث قاعدة بيانات حِزم المنتجات في الخلفية. في أثناء هذه الفترة الزمنية، ستصبح كل الحِزم الموجودة على موقعك غير متوافرة. إذا استمرت هذه الرسالة في الظهور، فيرجى <a href=\"%s\" target=\"_blank\">التواصل</a> مع فريق الدعم لدينا. ملحوظة: تُعد هذه الرسالة مرئية لتخزين المديرين فقط."
 
 #. translators: Status
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:72
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:76
 msgctxt "validation error status format"
 msgid "<span class=\"bundled_items_selection_status\">%s</span>"
-msgstr ""
+msgstr "<span class=\"bundled_items_selection_status\">%s</span>"
 
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:70
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:74
 msgid "1 item selected"
 msgstr "تم تحديد عنصر واحد"
 
 #. translators: Item count
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:69
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:73
 msgid "%s items selected"
 msgstr "%s تم تحديد عناصر"
 
 #. translators: %1$s: Item count, %2$s: Details
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:67
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:71
 msgid "Please choose %1$s items.%2$s"
 msgstr "يرجى اختيار ⁦%1$s⁩ من العناصر.⁦%2$s⁩"
 
 #. translators: %1$s: Item count, %2$s: Details
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:65
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:69
 msgid "Please choose up to %1$s items.%2$s"
 msgstr "يرجى اختيار ما يصل إلى ⁦%1$s⁩ من العناصر.⁦%2$s⁩"
 
 #. translators: %1$s: Item count, %2$s: Details
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:63
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:67
 msgid "Please choose at least %1$s items.%2$s"
 msgstr "يرجى اختيار ⁦%1$s⁩ من العناصر على الأقل.⁦%2$s⁩"
 
 #. translators: Details
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:61
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:65
 msgid "Please choose up to 1 item.%s"
 msgstr "يرجى اختيار ما يصل إلى عنصر واحد.%s"
 
 #. translators: Details
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:59
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:63
 msgid "Please choose at least 1 item.%s"
 msgstr "يرجى اختيار عنصر واحد على الأقل.%s"
 
 #. translators: Details
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:57
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:61
 msgid "Please choose 1 item.%s"
 msgstr "يرجى اختيار عنصر واحد.%s"
 
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:55
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-display.php:59
 msgid "Please choose an item."
 msgstr "يرجى اختيار عنصر."
 
 #. translators: %1$s: Action, %2$s: Resolution
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:163
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:165
 msgctxt "cart validation error: action, resolution"
 msgid "%1$s &ndash; %2$s."
 msgstr "%1$s – %2$s."
 
 #. translators: Product title
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:149
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:151
 msgid "&quot;%s&quot; cannot be purchased"
 msgstr "يتعذر شراء \"%s\""
 
 #. translators: %1$s: Action, %2$s: Resolution, %3$s: Status
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:99
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:101
 msgctxt "add-to-cart validation error: action, resolution, status"
 msgid "%1$s &ndash; %2$s%3$s."
 msgstr "%1$s – %2$s%3$s."
 
 #. translators: Item count
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:95
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:97
 msgid " (you have chosen %s)"
 msgstr " لقد اخترت %s)"
 
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:92
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:94
 msgid " (you have chosen 1)"
 msgstr " (لقد اخترت 1)"
 
 #. translators: Item count
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:88
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:159
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:90
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:161
 msgid "please limit your selection to %s item"
 msgid_plural "please choose up to %s items"
 msgstr[0] "يرجى أن يقتصر تحديدك على %s من العناصر"
@@ -352,8 +497,8 @@ msgstr[4] "يرجى اختيار ما يصل إلى %s من العناصر"
 msgstr[5] "يرجى اختيار ما يصل إلى %s من العناصر"
 
 #. translators: Item count
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:85
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:156
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:87
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:158
 msgid "please choose at least %s item"
 msgid_plural "please choose at least %s items"
 msgstr[0] "يرجى اختيار %s من العناصر على الأقل"
@@ -364,8 +509,8 @@ msgstr[4] "يرجى اختيار %s من العناصر على الأقل"
 msgstr[5] "يرجى اختيار %s من العناصر على الأقل"
 
 #. translators: Item count
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:82
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:153
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:84
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:155
 msgid "please choose %s item"
 msgid_plural "please choose %s items"
 msgstr[0] "يرجى اختيار %s من العناصر"
@@ -376,209 +521,210 @@ msgstr[4] "يرجى اختيار %s من العناصر"
 msgstr[5] "يرجى اختيار %s من العناصر"
 
 #. translators: Product name
-#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:77
+#: includes/modules/min-max-items/includes/class-wc-pb-mmi-cart.php:79
 msgid "&quot;%s&quot; cannot be added to the cart"
 msgstr "تتعذر إضافة \"%s\" إلى عربة التسوق"
 
-#: includes/modules/min-max-items/includes/admin/class-wc-pb-mmi-admin.php:67
+#: includes/modules/min-max-items/includes/admin/class-wc-pb-mmi-admin.php:71
 msgid "Maximum combined quantity of bundled items."
 msgstr "الحد الأقصى للكمية المجتمعة من العناصر المجمعة."
 
-#: includes/modules/min-max-items/includes/admin/class-wc-pb-mmi-admin.php:55
+#: includes/modules/min-max-items/includes/admin/class-wc-pb-mmi-admin.php:59
 msgid "Minimum combined quantity of bundled items."
 msgstr "الحد الأدنى للكمية المجتمعة من العناصر المجمعة."
 
 #. translators: %1$s: Product ID, %2$s: Product type
-#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:194
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:218
 msgid "Bundle sell product ID %1$s is of unsupported type %2$s. Supported product types: Simple, Simple subscription."
 msgstr "يكون معرّف المنتج عند بيع الحزمة ⁦%1$s⁩ من النوع غير المدعوم ⁦%2$s⁩. أنوع المنتجات المدعومة: بسيط، اشتراك بسيط."
 
 #. translators: Product ID
-#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:182
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:204
 msgid "Bundle sell product ID #%s is invalid."
 msgstr "يكون رقم معرّف المنتج عند بيع الحزمة %s غير صالح."
 
 #. translators: %1$s: Product ID, %2$s: Product type
-#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:154
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:173
 msgid "Product is of type %1$s. Bundle sells are not supported for product types: %2$s."
 msgstr "المنتج من نوع ⁦%1$s⁩. تُعد عمليات بيع الحِزم غير مدعومة لأنواع المنتجات: ⁦%2$s⁩."
 
-#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:85
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:91
 msgid "List of bundle-sells product IDs."
 msgstr "قائمة معرّفات المنتجات عند إجراء عمليات بيع الحِزم."
 
-#: includes/modules/bundle-sells/includes/class-wc-pb-bs-display.php:294
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-display.php:299
 msgid "Discount"
 msgstr "خصم"
 
 #. translators: %1$s: Discount % (Use encoded value when translating the %
 #. character. Use &#37; instead of %.), %2$s: Product title
-#: includes/modules/bundle-sells/includes/class-wc-pb-bs-display.php:285
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-display.php:290
 msgctxt "bundle-sell discount"
 msgid "%1$s&#37; (applied by %2$s)"
 msgstr "⁦%1$s⁩&#37; (تم تقديم الطلب بواسطة ⁦%2$s⁩)"
 
-#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:155
+#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:172
 msgid "Invalid bundle-sells discount value. Please enter a positive number between 0-100."
 msgstr "قيمة الخصم عند إجراء عمليات بيع الحِزم غير صالحة يرجى إدخال رقم موجب يتراوح بين 0 و100."
 
-#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:100
+#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:104
 msgid "Discount to apply to bundle-sells (%). Accepts values from 0 to 100."
 msgstr "خصم عند تقديم طلب لإجراء عمليات بيع الحِزم (%). قبول القيم من 0 إلى 100."
 
-#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:99
+#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:103
 msgid "Bundle-sells discount"
 msgstr "خصم عند إجراء عمليات بيع الحِزم"
 
-#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:87
+#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:91
 msgid "e.g. \"Frequently Bought Together\""
 msgstr "على سبيل المثال، \"تم الشراء معًا مرارًا وتكرارًا\""
 
-#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:86
+#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:90
+#: includes/modules/bundle-sells/includes/class-wc-pb-bs-rest-api.php:100
 msgid "Text to display above the bundle-sells section."
 msgstr "نص مطلوب عرضه فوق قسم عمليات بيع الحِزم."
 
-#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:85
+#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:89
 msgid "Bundle-sells title"
 msgstr "عنوان عمليات بيع الحِزم"
 
 #. translators: Additional notice details
-#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:75
+#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:79
 msgid "Bundle-sells are optional products that can be selected and added to the cart along with this product. %s"
 msgstr "عمليات بيع الحِزم هي منتجات اختيارية يمكن تحديدها وإضافتها إلى عربة التسوق إلى جانب هذا المنتج. %s"
 
-#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:73
 #: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:77
+#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:81
 msgid "Supports Simple products only."
 msgstr "دعم المنتجات البسيطة فقط."
 
-#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:73
 #: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:77
+#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:81
 msgid "Supported product types: Simple, Simple subscription."
 msgstr "أنوع المنتجات المدعومة: بسيط، اشتراك بسيط."
 
-#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:53
+#: includes/modules/bundle-sells/includes/admin/class-wc-pb-bs-admin.php:57
 msgid "Bundle-sells"
 msgstr "عمليات بيع الحِزم"
 
-#: includes/compatibility/modules/class-wc-pb-wl-compatibility.php:176
+#: includes/compatibility/modules/class-wc-pb-wl-compatibility.php:178
 msgid "For up-to-date pricing details, please add the product to your cart."
 msgstr "للحصول على تفاصيل الأسعار المُحدّثة، ترجى إضافة المنتج إلى عربة التسوق لديك."
 
-#: includes/compatibility/modules/class-wc-pb-wl-compatibility.php:176
-#: includes/compatibility/modules/class-wc-pb-wl-compatibility.php:191
+#: includes/compatibility/modules/class-wc-pb-wl-compatibility.php:178
+#: includes/compatibility/modules/class-wc-pb-wl-compatibility.php:193
 msgid "*"
 msgstr "*"
 
 #. translators: %1$s: Product name
-#: includes/compatibility/modules/class-wc-pb-subscriptions-compatibility.php:87
+#: includes/compatibility/modules/class-wc-pb-subscriptions-compatibility.php:126
 msgid "&quot;%1$s&quot; cannot be purchased due to payment gateway restrictions."
 msgstr "يتعذر شراء \"⁦%1$s⁩\" بسبب القيود على بوابة الدفع."
 
-#: includes/compatibility/modules/class-wc-pb-pip-compatibility.php:396
-#: includes/compatibility/modules/class-wc-pb-pip-compatibility.php:398
+#: includes/compatibility/modules/class-wc-pb-pip-compatibility.php:408
+#: includes/compatibility/modules/class-wc-pb-pip-compatibility.php:410
 msgid "Packaged in:"
 msgstr "تمت التعبئة والتغليف في:"
 
 #. translators: %1$s: Bundled product name, %2$s: Group of quantity
-#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:205
+#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:197
 msgid "The <strong>Max Quantity</strong> of <strong>%1$s</strong> must be a multiple of <strong>%2$s</strong>. Please adjust its value and save your changes."
 msgstr "يجب أن يكون <strong>الحد الأقصى</strong> لكمية <strong>%1$s</strong> أحد مضاعفات <strong>%2$s</strong>. يرجى تعديل قيمته وحفظ التغييرات التي أجريتها."
 
 #. translators: %1$s: Bundled product name, %2$s: Group of quantity
-#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:200
+#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:192
 msgid "The <strong>Default Quantity</strong> of <strong>%1$s</strong> must be a multiple of <strong>%2$s</strong>. Please adjust its value and save your changes."
 msgstr "يجب أن تساوي <strong>الكمية الافتراضية</strong> لـ <strong>%1$s</strong> أحد مضاعفات <strong>%2$s</strong>.  يرجى تعديل قيمته وحفظ التغييرات التي أجريتها."
 
 #. translators: %1$s: Bundled product name, %2$s: Group of quantity
-#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:195
+#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:187
 msgid "The <strong>Min Quantity</strong> of <strong>%1$s</strong> must be a multiple of <strong>%2$s</strong>. Please adjust its value and save your changes."
 msgstr "يجب أن يكون <strong>الحد الأدنى</strong> لكمية <strong>%1$s</strong> أحد مضاعفات <strong>%2$s</strong>. يرجى تعديل قيمته وحفظ التغييرات التي أجريتها."
 
-#. translators: %1$s: Bundled product name, %2$s: Group of quantity
-#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:139
-msgid "The <strong>Max Quantity</strong> of <strong>%1$s</strong> must be a multiple of <strong>%2$s</strong>. Its value has been adjusted."
-msgstr "يجب أن يكون <strong>الحد الأقصى</strong> لكمية <strong>%1$s</strong> أحد مضاعفات <strong>%2$s</strong>. تم تعديل قيمته."
+#. translators: %1$d: Bundled item position, %2$s: Group of quantity.
+#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:141
+msgid "The <strong>Max Quantity</strong> of bundled item %1$d must be a multiple of <strong>%2$s</strong>. Its value has been adjusted."
+msgstr "يجب أن تكون قيمة <strong>الحد الأقصى لكمية</strong> العنصر ⁦%1$d⁩ المضمّن في الحزمة من مضاعفات <strong>%2$s</strong>. تم تعديل قيمته."
 
-#. translators: %1$s: Bundled product name, %2$s: Group of quantity
-#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:131
-msgid "The <strong>Default Quantity</strong> of <strong>%1$s</strong> must be a multiple of <strong>%2$s</strong>. Its value has been adjusted."
-msgstr "يجب أن تساوي <strong>الكمية الافتراضية</strong> لـ <strong>%1$s</strong> أحد مضاعفات <strong>%2$s</strong>.  تم تعديل قيمته."
+#. translators: %1$d: Bundled item position, %2$s: Group of quantity.
+#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:133
+msgid "The <strong>Default Quantity</strong> of bundled item %1$d must be a multiple of <strong>%2$s</strong>. Its value has been adjusted."
+msgstr "يجب أن تكون <strong>القيمة الافتراضية لكمية</strong> العنصر ⁦%1$d⁩ المضمّن في الحزمة من مضاعفات <strong>%2$s</strong>. تم تعديل قيمته."
 
-#. translators: %1$s: Bundled product name, %2$s: Group of quantity
-#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:123
-msgid "The <strong>Min Quantity</strong> of <strong>%1$s</strong> must be a multiple of <strong>%2$s</strong>. Its value has been adjusted."
-msgstr "يجب أن يكون <strong>الحد الأدنى</strong> لكمية <strong>%1$s</strong> أحد مضاعفات <strong>%2$s</strong>. تم تعديل قيمته."
+#. translators: %1$d: Bundled item position, %2$s: Group of quantity.
+#: includes/compatibility/modules/class-wc-pb-min-max-compatibility.php:125
+msgid "The <strong>Min Quantity</strong> of bundled item %1$d must be a multiple of <strong>%2$s</strong>. Its value has been adjusted."
+msgstr "يجب أن تكون قيمة <strong>الحد الأدنى لكمية</strong> العنصر ⁦%1$d⁩ المضمّن في الحزمة من مضاعفات <strong>%2$s</strong>. تم تعديل قيمته."
 
-#: includes/compatibility/modules/class-wc-pb-et-compatibility.php:112
+#: includes/compatibility/modules/class-wc-pb-et-compatibility.php:114
 msgid "Unavailable when using the Divi builder."
 msgstr "يصبح غير متوافر عند استخدام منشئ Divi."
 
-#: includes/compatibility/modules/class-wc-pb-cp-compatibility.php:913
-#: includes/compatibility/modules/class-wc-pb-cp-compatibility.php:949
+#: includes/compatibility/modules/class-wc-pb-cp-compatibility.php:916
+#: includes/compatibility/modules/class-wc-pb-cp-compatibility.php:952
 msgid "No selection"
 msgstr "بدون تحديد"
 
-#: includes/compatibility/modules/class-wc-pb-cp-compatibility.php:553
+#: includes/compatibility/modules/class-wc-pb-cp-compatibility.php:555
 msgid "This item cannot be purchased at the moment."
 msgstr "يتعذر شراء هذا العنصر في الوقت الحالي."
 
-#: includes/compatibility/modules/class-wc-pb-addons-compatibility.php:180
+#: includes/compatibility/modules/class-wc-pb-addons-compatibility.php:186
 msgid "Check this option to disable any Product Add-Ons associated with this bundled product."
 msgstr "حدد هذا الخيار لتعطيل أي وظائف إضافية للمنتجات ترتبط بهذا المنتج المجمع."
 
-#: includes/compatibility/modules/class-wc-pb-addons-compatibility.php:178
+#: includes/compatibility/modules/class-wc-pb-addons-compatibility.php:184
 msgid "Disable Add-Ons"
 msgstr "تعطيل الوظائف الإضافية"
 
-#: includes/compatibility/class-wc-pb-compatibility.php:544
+#: includes/compatibility/class-wc-pb-compatibility.php:538
 msgid "WooCommerce Min/Max Quantities"
 msgstr "الحد الأدنى/الأقصى للكميات في WooCommerce"
 
-#: includes/compatibility/class-wc-pb-compatibility.php:543
+#: includes/compatibility/class-wc-pb-compatibility.php:537
 msgid "Min/Max Quantities"
 msgstr "الحد الأدنى/الأقصى للكميات"
 
-#: includes/compatibility/class-wc-pb-compatibility.php:529
+#: includes/compatibility/class-wc-pb-compatibility.php:523
 msgid "Product Bundles - Bulk Discounts"
 msgstr "حِزم المنتجات - خصومات مجمعة"
 
 #. translators: %1$s: Plugin name, %2$s: Plugin name full, %3$s: Plugin version
-#: includes/compatibility/class-wc-pb-compatibility.php:518
+#: includes/compatibility/class-wc-pb-compatibility.php:512
 msgid "The installed version of <strong>%1$s</strong> is not supported by <strong>Product Bundles</strong>. Please update <strong>%1$s</strong> to version <strong>%2$s</strong> or higher."
 msgstr "الإصدار المُثبّت من <strong>%1$s</strong> غير مدعوم من <strong>حِزم المنتجات</strong>. يرجى تحديث <strong>%1$s</strong> إلى الإصدار <strong>%2$s</strong> أو أعلى."
 
-#: includes/compatibility/class-wc-pb-compatibility.php:516
+#: includes/compatibility/class-wc-pb-compatibility.php:510
 msgid "Product Bundles - Top Add to Cart Button"
 msgstr "حِزم المنتجات - زر إضافة الأهم إلى عربة التسوق"
 
-#: includes/compatibility/class-wc-pb-compatibility.php:507
+#: includes/compatibility/class-wc-pb-compatibility.php:501
 msgid "The <strong>Min/Max Items</strong> mini-extension has been rolled into <strong>Product Bundles</strong>. Please deactivate and remove the <strong>Product Bundles - Min/Max Items</strong> feature plugin. If you have localized Min/Max Items in your language, please be aware that all localizable strings have been moved into the Product Bundles text domain."
 msgstr "تم إدخال الامتداد الصغير <strong>للحد الأدنى/الحد الأقصى من العناصر</strong> في <strong>حِزم المنتجات</strong>. يرجى تعطيل إضافة ميزة <strong>حِزم المنتجات - الحد الأدنى/الحد الأقصى من العناصر</strong> وإزالتها. إذا ترجمتَ الحد الأدنى/الحد الأقصى من العناصر بلغتك، فكن على دراية رجاءً بأن كل السلاسل القابلة للترجمة قد نُقلت إلى نطاق نص حِزم المنتجات."
 
-#: includes/compatibility/class-wc-pb-compatibility.php:501
+#: includes/compatibility/class-wc-pb-compatibility.php:495
 msgid "The <strong>Bundle-Sells</strong> mini-extension has been rolled into <strong>Product Bundles</strong>. Please deactivate and remove the <strong>Product Bundles - Bundle-Sells</strong> feature plugin."
 msgstr "تم إدخال الامتداد الصغير <strong>لعمليات بيع الحِزم</strong> في <strong>حِزم المنتجات</strong>. يرجى تعطيل إضافة ميزة <strong>حِزم المنتجات - عمليات بيع الحِزم</strong> وإزالتها."
 
-#: includes/compatibility/class-wc-pb-compatibility.php:495
+#: includes/compatibility/class-wc-pb-compatibility.php:489
 msgid "The <strong>Tabular Layout</strong> mini-extension has been rolled into <strong>Product Bundles</strong>. Please deactivate and remove the <strong>Product Bundles - Tabular Layout</strong> feature plugin."
 msgstr "تم إدخال الامتداد الصغير <strong>للتخطيط الجدولي</strong> في <strong>حِزم المنتجات</strong>. يرجى تعطيل إضافة ميزة <strong>حِزم المنتجات - التخطيط الجدولي</strong> وإزالتها."
 
 #. translators: %1$s: Plugin name, %2$s: Plugin URL, %3$s: Plugin name full,
 #. %4$s: Plugin version
-#: includes/compatibility/class-wc-pb-compatibility.php:481
+#: includes/compatibility/class-wc-pb-compatibility.php:475
 msgid "The installed version of <strong>%1$s</strong> does not support <strong>Product Bundles</strong>. Please update <a href=\"%2$s\" target=\"_blank\">%3$s</a> to version <strong>%4$s</strong> or higher."
 msgstr "لا يدعم الإصدار المُثبّت من <strong>%1$s</strong> <strong>حِزم المنتجات</strong>. يرجى تحديث <a href=\"%2$s\" target=\"_blank\">%3$s</a> إلى الإصدار <strong>%4$s</strong> أو أعلى."
 
-#: includes/compatibility/class-wc-pb-compatibility.php:478
+#: includes/compatibility/class-wc-pb-compatibility.php:472
 msgid "WooCommerce Blocks"
 msgstr "مكوّنات WooCommerce"
 
-#: includes/compatibility/class-wc-pb-compatibility.php:458
+#: includes/compatibility/class-wc-pb-compatibility.php:452
 msgid "WooCommerce Product Add-Ons"
 msgstr "WooCommerce Product Add-Ons"
 
-#: includes/compatibility/class-wc-pb-compatibility.php:457
+#: includes/compatibility/class-wc-pb-compatibility.php:451
 msgid "Product Add-Ons"
 msgstr "الوظائف الإضافية للمنتجات"
 
@@ -586,89 +732,89 @@ msgstr "الوظائف الإضافية للمنتجات"
 #. %4$s: Plugin version
 #. translators: %1$s: Extension, %2$s: Extension URL, %3$s: Extension full
 #. name, %4$s: Required version.
-#: includes/compatibility/class-wc-pb-compatibility.php:440
-#: includes/compatibility/class-wc-pb-compatibility.php:461
-#: includes/compatibility/class-wc-pb-compatibility.php:533
-#: includes/compatibility/class-wc-pb-compatibility.php:547
+#: includes/compatibility/class-wc-pb-compatibility.php:434
+#: includes/compatibility/class-wc-pb-compatibility.php:455
+#: includes/compatibility/class-wc-pb-compatibility.php:527
+#: includes/compatibility/class-wc-pb-compatibility.php:541
 msgid "The installed version of <strong>%1$s</strong> is not supported by <strong>Product Bundles</strong>. Please update <a href=\"%2$s\" target=\"_blank\">%3$s</a> to version <strong>%4$s</strong> or higher."
 msgstr "الإصدار المُثبّت من <strong>%1$s</strong> غير مدعوم من <strong>حِزم المنتجات</strong>. يرجى تحديث <a href=\"%2$s\" target=\"_blank\">%3$s</a> إلى الإصدار <strong>%4$s</strong> أو أعلى."
 
-#: includes/compatibility/class-wc-pb-compatibility.php:437
+#: includes/compatibility/class-wc-pb-compatibility.php:431
 msgid "WooCommerce Composite Products"
 msgstr "WooCommerce Composite Products"
 
-#: includes/compatibility/class-wc-pb-compatibility.php:436
+#: includes/compatibility/class-wc-pb-compatibility.php:430
 msgid "Composite Products"
 msgstr "المنتجات المركَّبة"
 
-#: includes/class-wc-product-bundle.php:3264
+#: includes/class-wc-product-bundle.php:3382
 msgid "None"
 msgstr "لا"
 
-#: includes/class-wc-product-bundle.php:3259
+#: includes/class-wc-product-bundle.php:3377
 msgid "Flat"
 msgstr "مسطح"
 
-#: includes/class-wc-product-bundle.php:3254
+#: includes/class-wc-product-bundle.php:3372
 msgid "Grouped"
 msgstr "مجمَّع"
 
-#: includes/class-wc-product-bundle.php:3180
+#: includes/class-wc-product-bundle.php:3298
 msgid "Grid"
 msgstr "شبكة"
 
-#: includes/class-wc-product-bundle.php:3179
+#: includes/class-wc-product-bundle.php:3297
 msgid "Tabular"
 msgstr "جدولي"
 
-#: includes/class-wc-product-bundle.php:3178
+#: includes/class-wc-product-bundle.php:3296
 msgid "Standard"
 msgstr "قياسي"
 
-#: includes/class-wc-product-bundle.php:3161
+#: includes/class-wc-product-bundle.php:3279
 msgid "The add-to-cart form is displayed before the single-product tabs. Usually allocates the entire page width for displaying form content. Note that some themes may not support this option."
 msgstr "يتم عرض نموذج الإضافة إلى عربة التسوق قبل علامات تبويب المنتج الفردي. يخصِّص عادةً عرض الصفحة بالكامل لعرض محتوى النموذج. لاحظ أن بعض القوالب قد لا تدعم هذا الخيار."
 
-#: includes/class-wc-product-bundle.php:3160
+#: includes/class-wc-product-bundle.php:3278
 msgid "Before Tabs"
 msgstr "قبل علامات التبويب"
 
-#: includes/class-wc-product-bundle.php:3157
+#: includes/class-wc-product-bundle.php:3275
 msgid "The add-to-cart form is displayed inside the single-product summary."
 msgstr "يتم عرض نموذج الإضافة إلى عربة التسوق داخل ملخص المنتج الفردي."
 
-#: includes/class-wc-product-bundle.php:3156
+#: includes/class-wc-product-bundle.php:3274
 msgid "Default"
 msgstr "الافتراضي"
 
-#: includes/class-wc-product-bundle.php:1664
+#: includes/class-wc-product-bundle.php:1706
 msgid "Update Cart"
 msgstr "تحديث عربة التسوق"
 
 #. translators: %1$s: "From" string, %2$s: Product price
 #. translators: %1$s: Regular price, %2$s: Sale price.
-#: includes/class-wc-product-bundle.php:1243
-#: includes/class-wc-product-bundle.php:1412
-#: includes/class-wc-product-bundle.php:1449
+#: includes/class-wc-product-bundle.php:1266
+#: includes/class-wc-product-bundle.php:1435
+#: includes/class-wc-product-bundle.php:1472
 msgctxt "Price range: from"
 msgid "%1$s%2$s"
-msgstr ""
+msgstr "%1$s%2$s"
 
 #. translators: %1$s: price, %2$s: recurring price html.
 #. translators: %1$s: Product one-time price, %2$s: Product recurring price
-#: includes/class-wc-product-bundle.php:832
-#: includes/class-wc-product-bundle.php:1236
+#: includes/class-wc-product-bundle.php:836
+#: includes/class-wc-product-bundle.php:1259
 msgctxt "subscription price html"
 msgid "%1$s<span class=\"bundled_subscriptions_price_html\"> one time%2$s</span>"
 msgstr "%1$s<span class=\"bundled_subscriptions_price_html\"> مرة واحدة%2$s</span>"
 
 #. translators: %s: key.
-#: includes/class-wc-pb-tracker.php:1517
+#: includes/class-wc-pb-tracker.php:1527
 msgid "Invalid key &quot;%1$s&quot; passed to get_reusable_data."
 msgstr "تم تمرير مفتاح \"⁦%1$s⁩\" غير صالح إلى get_reusable_data."
 
 #. translators: %1$s: Product title, %2$s: Stock quantity
-#: includes/class-wc-pb-stock-notifications.php:274
+#: includes/class-wc-pb-stock-notifications.php:284
 msgid "%1$s is low in stock (%2$d left). Please restock its contents."
 msgid_plural "%1$s is low in stock (%2$d left). Please restock its contents."
 msgstr[0] "أصبح ⁦%1$s⁩ منخفضًا في المخزون (⁦%2$d⁩ متبقٍ). ترجى إعادة التزويد بمحتوياته."
@@ -679,151 +825,151 @@ msgstr[4] "أصبح ⁦%1$s⁩ منخفضًا في المخزون (⁦%2$d⁩ م
 msgstr[5] "أصبح ⁦%1$s⁩ منخفضًا في المخزون (⁦%2$d⁩ متبقٍ). ترجى إعادة التزويد بمحتوياته."
 
 #. translators: %s: Product title
-#: includes/class-wc-pb-stock-notifications.php:257
+#: includes/class-wc-pb-stock-notifications.php:267
 msgid "%s is out of stock. Please restock its contents."
 msgstr "نفد %s من المخزون. ترجى إعادة التزويد بمحتوياته."
 
-#: includes/class-wc-pb-stock-manager.php:325
+#: includes/class-wc-pb-stock-manager.php:327
 msgid "The product is currently unavailable."
 msgstr "هذا المنتج غير متوافر حاليًا."
 
 #. translators: %1$s: Product name, %2$s: Remaining stock quantity, %2$s: Stock
 #. quantity in cart
-#: includes/class-wc-pb-stock-manager.php:299
+#: includes/class-wc-pb-stock-manager.php:301
 msgid "There is not enough stock of &quot;%1$s&quot; (%2$s in stock, %3$s in your cart)."
 msgstr "ليس هناك مخزون كافٍ من \"⁦%1$s⁩\" (⁦%2$s⁩ في المخزون، ⁦%3$s⁩ في عربة التسوق لديك)."
 
 #. translators: %1$s: Product name, %2$s: Remaining stock quantity
-#: includes/class-wc-pb-stock-manager.php:276
+#: includes/class-wc-pb-stock-manager.php:278
 msgid "There is not enough stock of &quot;%1$s&quot; (%2$s remaining)."
 msgstr "ليس هناك مخزون كافٍ من \"⁦%1$s⁩\" (⁦%2$s⁩ متبقٍ)."
 
 #. translators: Product name
-#: includes/class-wc-pb-stock-manager.php:259
+#: includes/class-wc-pb-stock-manager.php:261
 msgid "&quot;%s&quot; is out of stock."
 msgstr "نفد \"%s\" من المخزون."
 
 #. translators: Product name
-#: includes/class-wc-pb-stock-manager.php:239
+#: includes/class-wc-pb-stock-manager.php:241
 msgid "Only 1 &quot;%s&quot; may be purchased."
 msgstr "يمكن شراء \"%s\" واحد فقط."
 
 #. translators: %1$s: Product price, %2$s: Product quantity
-#: includes/class-wc-pb-product-prices.php:824
+#: includes/class-wc-pb-product-prices.php:842
 msgid "%1$s <span class=\"bundled_item_price_quantity\">each</span>"
 msgstr "%1$s <span class=\"bundled_item_price_quantity\">لكل منها</span>"
 
-#: includes/class-wc-pb-order.php:546
+#: includes/class-wc-pb-order.php:556
 msgctxt "bundled order item SKU meta key"
 msgid "SKU"
 msgstr "وحدة SKU"
 
-#: includes/class-wc-pb-order.php:539
+#: includes/class-wc-pb-order.php:549
 msgctxt "bundled order item qty meta key"
 msgid "Qty"
 msgstr "الكمية"
 
-#: includes/class-wc-pb-install.php:648
+#: includes/class-wc-pb-install.php:834
 msgid "Support"
 msgstr "دعم"
 
-#: includes/class-wc-pb-install.php:647
+#: includes/class-wc-pb-install.php:833
 msgid "Documentation"
 msgstr "التعليمات"
 
-#: includes/class-wc-pb-install.php:111
+#: includes/class-wc-pb-install.php:121
 msgid "Product bundle"
 msgstr "حزمة المنتجات"
 
 #. translators: Suffix
-#: includes/class-wc-pb-helpers.php:310
+#: includes/class-wc-pb-helpers.php:374
 msgctxt "suffix"
 msgid " &ndash; %s"
 msgstr " – %s"
 
 #. translators: Price
-#: includes/class-wc-pb-helpers.php:305
+#: includes/class-wc-pb-helpers.php:369
 msgctxt "price suffix"
 msgid " &ndash; %s"
 msgstr " – %s"
 
 #. translators: %1$s: Product title, %2$s: Product meta
-#: includes/class-wc-pb-helpers.php:276
+#: includes/class-wc-pb-helpers.php:340
 msgctxt "product title followed by meta"
 msgid "%1$s &ndash; %2$s"
 msgstr "%1$s – %2$s"
 
 #. translators: %1$s: Product title, %2$s: Product meta
-#: includes/class-wc-pb-helpers.php:273
+#: includes/class-wc-pb-helpers.php:337
 msgctxt "product title followed by meta in parenthesis"
 msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
 
 #. translators: %1$s: Product sku, %2$s: Product title
-#: includes/class-wc-pb-helpers.php:268
+#: includes/class-wc-pb-helpers.php:332
 msgctxt "sku followed by product title"
 msgid "%1$s &ndash; %2$s"
 msgstr "%1$s – %2$s"
 
 #. translators: %1$s: Product title, %2$s: Product SKU
-#: includes/class-wc-pb-helpers.php:265
+#: includes/class-wc-pb-helpers.php:329
 msgctxt "product title followed by sku in parenthesis"
 msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
 
 #. translators: %1$s: Product sku, %2$s: Product title, %3$s: Product meta
-#: includes/class-wc-pb-helpers.php:260
+#: includes/class-wc-pb-helpers.php:324
 msgctxt "sku followed by product title and meta"
 msgid "%1$s &ndash; %2$s &ndash; %3$s"
 msgstr "%1$s – %2$s – %3$s"
 
 #. translators: %1$s: Product title, %2$s: Product meta, %3$s: Product SKU
-#: includes/class-wc-pb-helpers.php:257
+#: includes/class-wc-pb-helpers.php:321
 msgctxt "product title followed by meta and sku in parenthesis"
 msgid "%1$s &ndash; %2$s (%3$s)"
 msgstr "%1$s – %2$s (%3$s)"
 
-#: includes/class-wc-pb-display.php:1263 includes/class-wc-pb-order.php:1111
+#: includes/class-wc-pb-display.php:1379 includes/class-wc-pb-order.php:1121
 msgid "Part of"
 msgstr "جزء من"
 
 #. translators: %1$s: Product title, %2$s: Edit in cart URL, %3$s: Edit in cart
 #. text
-#: includes/class-wc-pb-display.php:1150
+#: includes/class-wc-pb-display.php:1266
 msgctxt "edit in cart text"
 msgid "%1$s<br/><a class=\"edit_bundle_in_cart_text edit_in_cart_text\" href=\"%2$s\"><small>%3$s</small></a>"
-msgstr ""
+msgstr "%1$s<br/><a class=\"edit_bundle_in_cart_text edit_in_cart_text\" href=\"%2$s\"><small>%3$s</small></a>"
 
 #. translators: %1$s: Product title, %2$s: Edit in cart URL, %3$s: Edit in cart
 #. text
-#: includes/class-wc-pb-display.php:1126
+#: includes/class-wc-pb-display.php:1242
 msgctxt "edit in cart text"
 msgid "%1$s<br/><a class=\"edit_bundle_in_cart_text edit_in_cart_text\" rel=\"no-follow\" href=\"%2$s\"><small>%3$s</small></a>"
-msgstr ""
+msgstr "%1$s<br/><a class=\"edit_bundle_in_cart_text edit_in_cart_text\" rel=\"no-follow\" href=\"%2$s\"><small>%3$s</small></a>"
 
-#: includes/class-wc-pb-display.php:1124 includes/class-wc-pb-display.php:1148
+#: includes/class-wc-pb-display.php:1240 includes/class-wc-pb-display.php:1264
 msgctxt "edit in cart link text"
 msgid "Edit"
 msgstr "تحرير"
 
-#: includes/class-wc-pb-display.php:1039
+#: includes/class-wc-pb-display.php:1155
 msgid "Remove this bundle"
 msgstr "إزالة هذه الحزمة"
 
-#: includes/class-wc-pb-display.php:459
+#: includes/class-wc-pb-display.php:464
 msgid "You are currently editing this bundle. When finished, click the <strong>Update Cart</strong> button."
 msgstr "تقوم حاليًا بتحرير هذه الحزمة. عند الانتهاء، انقر على زر <strong>تحديث عربة التسوق</strong>."
 
 #. translators: %1$s: Bundle title
-#: includes/class-wc-pb-display.php:457
+#: includes/class-wc-pb-display.php:462
 msgid "You are currently editing &quot;%1$s&quot;. When finished, click the <strong>Update Cart</strong> button."
 msgstr "تقوم حاليًا بتحرير \"⁦%1$s⁩\". عند الانتهاء، انقر على زر <strong>تحديث عربة التسوق</strong>."
 
 #. translators: %1$s: Recurring price part before end, %2$s: Recurring price
 #. part at end
 #. translators: %1$s: Subscription price html, %2$s: Subscription details html.
-#: includes/class-wc-pb-display.php:280
-#: includes/class-wc-product-bundle.php:1222
+#: includes/class-wc-pb-display.php:282
+#: includes/class-wc-product-bundle.php:1245
 msgctxt "subscription price html"
 msgid "%1$s, and<br>%2$s"
 msgstr "⁦%1$s⁩، و<br>%2$s"
@@ -831,181 +977,181 @@ msgstr "⁦%1$s⁩، و<br>%2$s"
 #. translators: %1$s: Recurring price part before comma, %2$s: Recurring price
 #. part after comma
 #. translators: %1$s: Subscription price html, %2$s: Subscription details html.
-#: includes/class-wc-pb-display.php:278
-#: includes/class-wc-product-bundle.php:1228
+#: includes/class-wc-pb-display.php:280
+#: includes/class-wc-product-bundle.php:1251
 msgctxt "subscription price html"
 msgid "%1$s,<br>%2$s"
 msgstr "%1$s،<br>%2$s"
 
-#: includes/class-wc-pb-display.php:275
+#: includes/class-wc-pb-display.php:277
 msgid "Please resolve all pending issues before adding this product to your cart."
 msgstr "يرجى حل كل المشكلات المعلّقة قبل إضافة هذا المنتج إلى عربة التسوق الخاصة بك."
 
 #. translators: %1$s: Product titles, %2$s: Resolution message
-#: includes/class-wc-pb-display.php:274
+#: includes/class-wc-pb-display.php:276
 msgid "<span class=\"msg-source\">%1$s</span> &rarr; <span class=\"msg-content\">%2$s</span>"
 msgstr "<span class=\"msg-source\">%1$s</span> ← <span class=\"msg-content\">%2$s</span>"
 
 #. translators: %1$s: Regular price, %2$s: Discounted price
-#: includes/class-wc-pb-display.php:272
-#: includes/wc-pb-template-functions.php:156
+#: includes/class-wc-pb-display.php:274
+#: includes/wc-pb-template-functions.php:160
 msgid "This product is currently unavailable."
 msgstr "هذا المنتج غير متوافر حاليًا."
 
 #. translators: %1$s: Product title, %2$s: Product quantity, %3$s: Product
 #. price, %4$s: Product suffix
-#: includes/class-wc-pb-display.php:270 includes/class-wc-pb-helpers.php:314
+#: includes/class-wc-pb-display.php:272 includes/class-wc-pb-helpers.php:378
 msgctxt "title, quantity, price, suffix"
 msgid "%1$s%2$s%3$s%4$s"
-msgstr ""
+msgstr "%1$s%2$s%3$s%4$s"
 
 #. translators: %1$s: Product title, %2$s: Product meta
-#: includes/class-wc-pb-display.php:268
+#: includes/class-wc-pb-display.php:270
 msgctxt "title followed by meta"
 msgid "%1$s &ndash; %2$s"
 msgstr "%1$s – %2$s"
 
 #. translators: Optional item suffix
-#: includes/class-wc-pb-display.php:264
+#: includes/class-wc-pb-display.php:266
 msgctxt "suffix"
 msgid " &mdash; %s"
 msgstr " — %s"
 
 #. translators: Quantity
-#: includes/class-wc-pb-display.php:262 includes/class-wc-pb-helpers.php:300
+#: includes/class-wc-pb-display.php:264 includes/class-wc-pb-helpers.php:364
 msgctxt "qty string"
 msgid " &times; %s"
 msgstr " × %s"
 
 #. translators: %1$s: Item before "and", %2$s: Item after "and"
 #. translators: %1$s: List of items, %2$s: Last item
-#: includes/class-wc-pb-display.php:260 includes/class-wc-pb-helpers.php:338
+#: includes/class-wc-pb-display.php:262 includes/class-wc-pb-helpers.php:402
 msgctxt "string list item last separator"
 msgid "%1$s and %2$s"
 msgstr "⁦%1$s⁩ و⁦%2$s⁩"
 
 #. translators: %1$s: Item before comma, %2$s: Item after comma
 #. translators: %1$s: List of items, %2$s: Item
-#: includes/class-wc-pb-display.php:258 includes/class-wc-pb-helpers.php:341
+#: includes/class-wc-pb-display.php:260 includes/class-wc-pb-helpers.php:405
 msgctxt "string list item separator"
 msgid "%1$s, %2$s"
 msgstr "%1$s، %2$s"
 
 #. translators: Item name
-#: includes/class-wc-pb-display.php:256
+#: includes/class-wc-pb-display.php:258
 msgctxt "string list item"
 msgid "&quot;%s&quot;"
 msgstr "\"%s\""
 
 #. translators: Bundled product
-#: includes/class-wc-pb-display.php:254
+#: includes/class-wc-pb-display.php:256
 msgid "Please enter a valid amount."
 msgstr "يرجى إدخال مبلغ صالح."
 
-#: includes/class-wc-pb-display.php:252
+#: includes/class-wc-pb-display.php:254
 msgid "Please enter valid amounts."
 msgstr "يرجى إدخال مبالغ صالحة."
 
-#: includes/class-wc-pb-display.php:251
+#: includes/class-wc-pb-display.php:253
 msgid "Please review product options."
 msgstr "ترجى مراجعة خيارات المنتجات."
 
 #. translators: Bundled product
-#: includes/class-wc-pb-display.php:250
+#: includes/class-wc-pb-display.php:252
 msgid "Please choose %s options."
 msgstr "يرجى اختيار %s من الخيارات."
 
-#: includes/class-wc-pb-display.php:248
+#: includes/class-wc-pb-display.php:250
 msgid "Please choose product options."
 msgstr "يرجى اختيار خيارات المنتجات."
 
 #. translators: backorder stock status, %s: Backorder stock string
-#: includes/class-wc-pb-display.php:247
+#: includes/class-wc-pb-display.php:249
 msgctxt "backordered item exists template"
 msgid "<p class=\"stock available-on-backorder\">%s</p>"
-msgstr ""
+msgstr "<p class=\"stock available-on-backorder\">%s</p>"
 
 #. translators: stock status, %s: Insufficient stock string
-#: includes/class-wc-pb-display.php:245
+#: includes/class-wc-pb-display.php:247
 msgctxt "insufficiently stocked item exists template"
 msgid "<p class=\"stock out-of-stock insufficient-stock\">%s</p>"
-msgstr ""
+msgstr "<p class=\"stock out-of-stock insufficient-stock\">%s</p>"
 
 #. translators: %1$s: Backorder status, %2$s: List of bundled products
-#: includes/class-wc-pb-display.php:243
+#: includes/class-wc-pb-display.php:245
 msgctxt "backordered items template"
 msgid "<p class=\"stock available-on-backorder\">%1$s &rarr; %2$s</p>"
 msgstr "<p class=\"stock available-on-backorder\">%1$s ← %2$s</p>"
 
 #. translators: %1$s: Stock status, %2$s: List of bundled products
-#: includes/class-wc-pb-display.php:241
+#: includes/class-wc-pb-display.php:243
 msgctxt "insufficiently stocked items template"
 msgid "<p class=\"stock out-of-stock insufficient-stock\">%1$s &rarr; %2$s</p>"
 msgstr "<p class=\"stock out-of-stock insufficient-stock\">%1$s ← %2$s</p>"
 
 #. translators: %1$s: Regular price, %2$s: Discounted price
-#: includes/class-wc-pb-display.php:239
+#: includes/class-wc-pb-display.php:241
 msgctxt "Sale/strikeout price"
 msgid "<del>%1$s</del> <ins>%2$s</ins>"
-msgstr ""
+msgstr "<del>%1$s</del> <ins>%2$s</ins>"
 
 #. translators: %1$s: "Total/Subtotal" string, %2$s: Price, %2$s: Price suffix
-#: includes/class-wc-pb-display.php:237
+#: includes/class-wc-pb-display.php:239
 msgctxt "\"Total/Subtotal\" string followed by price followed by price suffix"
 msgid "%1$s%2$s%3$s"
-msgstr ""
+msgstr "%1$s%2$s%3$s"
 
-#: includes/class-wc-pb-display.php:235
+#: includes/class-wc-pb-display.php:237
 msgid "Subtotal: "
 msgstr "الإجمالي الفرعي: "
 
-#: includes/class-wc-pb-display.php:234
+#: includes/class-wc-pb-display.php:236
 msgid "Total: "
 msgstr "الإجمالي: "
 
 #. translators: %1$s: Product title
-#: includes/class-wc-pb-cart.php:2552
+#: includes/class-wc-pb-cart.php:2741
 msgid "You have already added an identical &quot;%s&quot; to your cart. You cannot add another one."
 msgstr "لقد أضفت بالفعل \"%s\" متطابقًا إلى عربة التسوق الخاصة بك. تتعذر عليك إضافة واحد آخر."
 
 #. translators: %s: Bundle name.
-#: includes/class-wc-pb-cart.php:2111
+#: includes/class-wc-pb-cart.php:2299
 msgctxt "Bundle name in quotes"
 msgid "&ldquo;%s&rdquo;"
 msgstr "\"%s\""
 
 #. translators: Bundled product name
-#: includes/class-wc-pb-cart.php:1767 includes/class-wc-pb-cart.php:1775
-#: includes/class-wc-pb-cart.php:1808
+#: includes/class-wc-pb-cart.php:1947 includes/class-wc-pb-cart.php:1955
+#: includes/class-wc-pb-cart.php:1988
 msgid "The requested configuration of &quot;%s&quot; cannot be purchased at the moment."
 msgstr "يتعذر شراء التكوين المطلوب لـ \"%s\" في الوقت الحالي."
 
 #. translators: %1$s: Bundled product name, %2$s: Integer
-#: includes/class-wc-pb-cart.php:1625
+#: includes/class-wc-pb-cart.php:1807
 msgid "Cart update failed. The quantity of &quot;%1$s&quot; cannot be higher than %2$d."
 msgstr "فشل تحديث عربة التسوق. يتعذر أن تكون كمية \"⁦%1$s⁩\" أكبر من ⁦%2$d⁩."
 
 #. translators: %1$s: Bundled product name, %2$s: Integer
-#: includes/class-wc-pb-cart.php:1618
+#: includes/class-wc-pb-cart.php:1800
 msgid "Cart update failed. The quantity of &quot;%1$s&quot; must be at least %2$d."
 msgstr "فشل تحديث عربة التسوق. يجب أن تصل كمية \"⁦%1$s⁩\" إلى ⁦%2$d⁩ على الأقل."
 
 #. translators: %1$s: Bundled product name, %2$s: Integer
-#: includes/class-wc-pb-cart.php:1610
+#: includes/class-wc-pb-cart.php:1792
 msgid "Cart update failed. The quantity of &quot;%1$s&quot; must be a multiple of %2$d."
 msgstr "فشل تحديث عربة التسوق. يجب أن تساوي كمية \"⁦%1$s⁩\" مضاعف ⁦%2$d⁩."
 
-#: includes/class-wc-pb-cart.php:1003 includes/class-wc-pb-display.php:276
+#: includes/class-wc-pb-cart.php:1150 includes/class-wc-pb-display.php:278
 msgid "Please choose at least 1 item."
 msgstr "يرجى اختيار عنصر واحد على الأقل."
 
 #. translators: %1$s: Bundled product name
-#: includes/class-wc-pb-cart.php:951
+#: includes/class-wc-pb-cart.php:1098
 msgid "Please choose &quot;%s&quot; options&hellip;"
 msgstr "يرجى اختيار \"%s\" من الخيارات..."
 
 #. translators: %1$s: Field name, Product title
-#: includes/class-wc-pb-cart.php:948
+#: includes/class-wc-pb-cart.php:1095
 msgid "%1$s is a required &quot;%2$s&quot; field."
 msgid_plural "%1$s are required &quot;%2$s&quot; fields."
 msgstr[0] "⁦%1$s⁩ هو حقل \"⁦%2$s⁩\" مطلوب."
@@ -1016,70 +1162,70 @@ msgstr[4] "يكون ⁦%1$s⁩ مطلوبًا لحقول \"⁦%2$s⁩\"."
 msgstr[5] "يكون ⁦%1$s⁩ مطلوبًا لحقول \"⁦%2$s⁩\"."
 
 #. translators: Product title
-#: includes/class-wc-pb-cart.php:884
+#: includes/class-wc-pb-cart.php:1031
 msgid "The chosen &quot;%s&quot; variation is unavailable."
 msgstr "يكون تباين \"%s\" المختار غير متوافر."
 
 #. translators: Product title
-#: includes/class-wc-pb-cart.php:881
+#: includes/class-wc-pb-cart.php:1028
 msgid "The chosen &quot;%s&quot; variation cannot be purchased."
 msgstr "يتعذر شراء تباين \"%s\" المختار."
 
 #. translators: Product title
-#: includes/class-wc-pb-cart.php:854
+#: includes/class-wc-pb-cart.php:1001
 msgid "&quot;%s&quot; cannot be purchased."
 msgstr "يتعذر شراء \"%s\"."
 
 #. translators: %1$s: Bundled product title, %2$s: Bundled item max quantity
-#: includes/class-wc-pb-cart.php:828
+#: includes/class-wc-pb-cart.php:975
 msgid "The quantity of &quot;%1$s&quot; cannot be higher than %2$d."
 msgstr "يتعذر أن تكون كمية \"⁦%1$s⁩\" أكبر من ⁦%2$d⁩."
 
 #. translators: %1$s: Product name, %2$s: Reason
-#: includes/class-wc-pb-cart.php:818 includes/class-wc-pb-cart.php:835
-#: includes/class-wc-pb-cart.php:892 includes/class-wc-pb-cart.php:962
-#: includes/class-wc-pb-cart.php:1010
-#: includes/class-wc-pb-stock-manager.php:266
-#: includes/class-wc-pb-stock-manager.php:283
-#: includes/class-wc-pb-stock-manager.php:306
-#: includes/class-wc-pb-stock-manager.php:332
+#: includes/class-wc-pb-cart.php:965 includes/class-wc-pb-cart.php:982
+#: includes/class-wc-pb-cart.php:1039 includes/class-wc-pb-cart.php:1109
+#: includes/class-wc-pb-cart.php:1157
+#: includes/class-wc-pb-stock-manager.php:268
+#: includes/class-wc-pb-stock-manager.php:285
+#: includes/class-wc-pb-stock-manager.php:308
+#: includes/class-wc-pb-stock-manager.php:334
 msgid "&quot;%1$s&quot; cannot be purchased. %2$s"
 msgstr "يتعذر شراء \"⁦%1$s⁩\". %2$s"
 
 #. translators: %1$s: Product name, %2$s: Reason
-#: includes/class-wc-pb-cart.php:815 includes/class-wc-pb-cart.php:832
-#: includes/class-wc-pb-cart.php:858 includes/class-wc-pb-cart.php:889
-#: includes/class-wc-pb-cart.php:959 includes/class-wc-pb-cart.php:1007
-#: includes/class-wc-pb-stock-manager.php:243
-#: includes/class-wc-pb-stock-manager.php:263
-#: includes/class-wc-pb-stock-manager.php:280
-#: includes/class-wc-pb-stock-manager.php:303
-#: includes/class-wc-pb-stock-manager.php:329
+#: includes/class-wc-pb-cart.php:962 includes/class-wc-pb-cart.php:979
+#: includes/class-wc-pb-cart.php:1005 includes/class-wc-pb-cart.php:1036
+#: includes/class-wc-pb-cart.php:1106 includes/class-wc-pb-cart.php:1154
+#: includes/class-wc-pb-stock-manager.php:245
+#: includes/class-wc-pb-stock-manager.php:265
+#: includes/class-wc-pb-stock-manager.php:282
+#: includes/class-wc-pb-stock-manager.php:305
+#: includes/class-wc-pb-stock-manager.php:331
 msgid "&quot;%1$s&quot; cannot be added to your cart. %2$s"
 msgstr "تتعذر إضافة \"⁦%1$s⁩\" إلى عربة التسوق الخاصة بك. %2$s"
 
 #. translators: %1$s: Bundled product title, %2$s: Bundled item min quantity
-#: includes/class-wc-pb-cart.php:811
+#: includes/class-wc-pb-cart.php:958
 msgid "The quantity of &quot;%1$s&quot; cannot be lower than %2$d."
 msgstr "يتعذر أن تكون كمية \"⁦%1$s⁩\" أقل من ⁦%2$d⁩."
 
-#: includes/class-wc-pb-cart.php:247
+#: includes/class-wc-pb-cart.php:248
 msgid "The submitted bundle configuration could not be added to the cart."
 msgstr "تتعذر إضافة تكوين الحزمة المرسَل إلى عربة التسوق."
 
 #. translators: Item count
-#: includes/class-wc-bundled-item.php:2600
-#: includes/class-wc-bundled-item.php:2616
+#: includes/class-wc-bundled-item.php:2688
+#: includes/class-wc-bundled-item.php:2704
 msgid "(only %s left in stock)"
 msgstr "(%s متبقٍ فقط في المخزون)"
 
-#: includes/class-wc-bundled-item.php:2256 includes/class-wc-pb-display.php:265
+#: includes/class-wc-bundled-item.php:2303 includes/class-wc-pb-display.php:267
 msgid "optional"
 msgstr "اختياري"
 
 #: includes/blocks/class-wc-pb-checkout-blocks-integration.php:123
-#: includes/class-wc-pb-display.php:266 includes/class-wc-pb-display.php:1547
-#: includes/class-wc-pb-display.php:1558
+#: includes/class-wc-pb-display.php:268 includes/class-wc-pb-display.php:1663
+#: includes/class-wc-pb-display.php:1674
 msgid "Includes"
 msgstr "يتضمن"
 
@@ -1094,254 +1240,250 @@ msgstr "يتضمن"
 #: includes/compatibility/class-wc-pb-compatibility.php:105
 #: includes/modules/class-wc-pb-modules.php:52
 #: includes/modules/class-wc-pb-modules.php:59
-#: woocommerce-product-bundles.php:96 woocommerce-product-bundles.php:105
+#: woocommerce-product-bundles.php:99 woocommerce-product-bundles.php:108
 msgid "Foul!"
 msgstr "تالف"
 
-#: includes/api/class-wc-pb-store-api.php:875
-#: includes/class-wc-pb-cart.php:2248
+#: includes/api/class-wc-pb-store-api.php:1011
+#: includes/class-wc-pb-cart.php:2431
 msgid "This product is a mandatory part of a bundle and cannot be removed."
 msgstr "يكون هذا المنتج جزءًا إلزاميًا من إحدى الحِزم وتتعذر إزالته."
 
-#: includes/api/class-wc-pb-store-api.php:518
+#: includes/api/class-wc-pb-store-api.php:544
 msgid "Edit item"
 msgstr "تحرير العنصر"
 
-#: includes/api/class-wc-pb-store-api.php:370
+#: includes/api/class-wc-pb-store-api.php:408
 msgid "ID of this bundled item."
 msgstr "معرّف هذا العنصر المجمع."
 
-#: includes/api/class-wc-pb-store-api.php:364
+#: includes/api/class-wc-pb-store-api.php:402
 msgid "Bundle data."
 msgstr "بيانات الحزمة."
 
-#: includes/api/class-wc-pb-store-api.php:358
+#: includes/api/class-wc-pb-store-api.php:396
 msgid "List of cart item keys grouped by this bundle."
 msgstr "قائمة مفاتيح عناصر عربة التسوق المجتمعة بواسطة هذه الحزمة."
 
-#: includes/api/class-wc-pb-store-api.php:352
+#: includes/api/class-wc-pb-store-api.php:390
 msgid "Cart item key of bundle that contains this item."
 msgstr "مفتاح عنصر عربة التسوق للحزمة التي تحتوي على هذا العنصر."
 
-#: includes/api/class-wc-pb-rest-api.php:1239 includes/class-wc-pb-cart.php:252
-#: includes/class-wc-pb-order.php:432
+#: includes/api/class-wc-pb-rest-api.php:1354 includes/class-wc-pb-cart.php:253
+#: includes/class-wc-pb-order.php:442
 msgid "A bundle with this ID does not exist."
 msgstr "لا توجد حزمة تتضمن هذا المعرّف."
 
 #. translators: %1$s: Error message
-#: includes/api/class-wc-pb-rest-api.php:1235
-#: includes/class-wc-pb-order.php:428
-#: includes/compatibility/modules/class-wc-pb-addons-compatibility.php:723
-#: includes/compatibility/modules/class-wc-pb-addons-compatibility.php:762
+#: includes/api/class-wc-pb-rest-api.php:1350
+#: includes/class-wc-pb-order.php:438
+#: includes/compatibility/modules/class-wc-pb-addons-compatibility.php:861
+#: includes/compatibility/modules/class-wc-pb-addons-compatibility.php:900
 msgid "The submitted bundle configuration could not be added to this order: %s"
 msgstr "تتعذر إضافة تكوين الحزمة المرسَل إلى هذا الطلب: %s"
 
-#: includes/api/class-wc-pb-rest-api.php:1021
+#: includes/api/class-wc-pb-rest-api.php:1135
 msgid "Additional arguments to pass into 'WC_Order::add_product', if applicable."
 msgstr "وسيطات إضافية مطلوب تمريرها إلى \"WC_Order::add_product\"، إذا كان قابلاً للتطبيق."
 
-#: includes/api/class-wc-pb-rest-api.php:1016
+#: includes/api/class-wc-pb-rest-api.php:1130
 msgid "Chosen variation data to pass into 'WC_Order::add_product', if applicable."
 msgstr "بيانات التباين المختارة المطلوب تمريرها إلى \"WC_Order::add_product\"، إذا كان قابلاً للتطبيق."
 
-#: includes/api/class-wc-pb-rest-api.php:1011
+#: includes/api/class-wc-pb-rest-api.php:1125
 msgid "Chosen variation ID, if applicable."
 msgstr "مُعرّف النوع، إذا كان ذلك ممكنًا."
 
-#: includes/api/class-wc-pb-rest-api.php:1006
+#: includes/api/class-wc-pb-rest-api.php:1120
 msgid "Indicates whether the bundled product is selected. Applicable to optional bundled items."
 msgstr "يشير إلى ما إذا تم تحديد المنتج المجمع أم لا. قابل للتطبيق على العناصر المجمعة الاختيارية."
 
-#: includes/api/class-wc-pb-rest-api.php:996
+#: includes/api/class-wc-pb-rest-api.php:1110
 msgid "Chosen bundled item quantity."
 msgstr "كمية العناصر المجمعة المختارة."
 
-#: includes/api/class-wc-pb-rest-api.php:979
+#: includes/api/class-wc-pb-rest-api.php:1093
 msgid "Bundle configuration array. Must be defined when adding a bundle-type line item to an order, to ensure bundled line items are added to the order as well."
 msgstr "مصفوفة تكوين الحزمة. يجب تحديدها عند إضافة عنصر سطر من نوع الحزمة إلى طلب ما، وذلك لضمان إضافة عناصر السطر المجمع إلى الطلب كذلك."
 
-#: includes/api/class-wc-pb-rest-api.php:973
+#: includes/api/class-wc-pb-rest-api.php:1087
 msgid "Title of the bundled product to display instead of the original product title."
 msgstr "عنوان المنتج المجمع المطلوب عرضه بدلاً من عنوان المنتج الأصلي."
 
-#: includes/api/class-wc-pb-rest-api.php:964
+#: includes/api/class-wc-pb-rest-api.php:1078
 msgid "Item IDs of bundled line items, applicable if the item is a Bundle container."
 msgstr "معرّفات العناصر لعناصر الأسطر المجمعة، تكون قابلة للتطبيق إذا كان العنصر حاوية الحزمة."
 
-#: includes/api/class-wc-pb-rest-api.php:958
+#: includes/api/class-wc-pb-rest-api.php:1072
 msgid "Item ID of parent line item, applicable if the item is part of a Bundle."
 msgstr "معرّف العنصر لعنصر السطر الأصل، قابل للتطبيق إذا كان العنصر جزءًا من الحزمة."
 
 #. translators: Product ID
-#: includes/api/class-wc-pb-rest-api.php:623
+#: includes/api/class-wc-pb-rest-api.php:714
 msgid "Product ID #%s is invalid."
 msgstr "رقم معرّف المنتج %s غير صالح."
 
-#: includes/api/class-wc-pb-rest-api.php:602
+#: includes/api/class-wc-pb-rest-api.php:693
 msgid "Bundled product ID undefined."
 msgstr "لم يتم تحديد معرّف المنتج المجمع."
 
 #. translators: Bundled item ID
-#: includes/api/class-wc-pb-rest-api.php:598
+#: includes/api/class-wc-pb-rest-api.php:689
 msgid "Bundled item ID #%s does not exist in bundle."
 msgstr "رقم معرّف العنصر المجمع %s غير موجود في الحزمة."
 
-#: includes/api/class-wc-pb-rest-api.php:455
+#: includes/api/class-wc-pb-rest-api.php:518
 msgid "Stock status of the bundled item, taking minimum quantity into account."
 msgstr "حالة المخزون للعنصر المجمع، مع وضع الحد الأدنى للكمية في الحسبان."
 
-#: includes/api/class-wc-pb-rest-api.php:449
+#: includes/api/class-wc-pb-rest-api.php:507
 msgid "Indicates whether the bundled product price is visible in order/e-mail templates, applicable when the Priced Individually option is enabled."
 msgstr "يشير إلى ما إذا كان سعر المنتج المجمع مرئيًا في قولب الطلبات/رسائل البريد الإلكتروني أم لا، يكون قابلاً للتطبيق عند تمكين خيار \"تم التسعير على حدة\". "
 
-#: includes/api/class-wc-pb-rest-api.php:443
+#: includes/api/class-wc-pb-rest-api.php:501
 msgid "Indicates whether the bundled product price is visible in cart templates, applicable when the Priced Individually option is enabled."
 msgstr "يشير إلى ما إذا كان سعر المنتج المجمع مرئيًا في قولب عربة التسوق أم لا، يكون قابلاً للتطبيق عند تمكين خيار \"تم التسعير على حدة\"."
 
-#: includes/api/class-wc-pb-rest-api.php:437
+#: includes/api/class-wc-pb-rest-api.php:495
 msgid "Indicates whether the bundled product price is visible in the single-product template, applicable when the Priced Individually option is enabled."
 msgstr "يشير إلى ما إذا كان سعر المنتج المجمع مرئيًا في قالب المنتج الفردي أم لا، يكون قابلاً للتطبيق عند تمكين خيار \"تم التسعير على حدة\". "
 
-#: includes/api/class-wc-pb-rest-api.php:431
+#: includes/api/class-wc-pb-rest-api.php:489
 msgid "Indicates whether the bundled product is visible in order/e-mail templates."
 msgstr "يشير إلى ما إذا كان المنتج المجمع مرئيًا في قوالب الطلبات/عناوين البريد الإلكتروني أم لا."
 
-#: includes/api/class-wc-pb-rest-api.php:425
+#: includes/api/class-wc-pb-rest-api.php:483
 msgid "Indicates whether the bundled product is visible in cart templates."
 msgstr "يشير إلى ما إذا كان المنتج المجمع مرئيًا في قوالب عربة التسوق أم لا."
 
-#: includes/api/class-wc-pb-rest-api.php:419
+#: includes/api/class-wc-pb-rest-api.php:477
 msgid "Indicates whether the bundled product is visible in the single-product template."
 msgstr "يشير إلى ما إذا كان المنتج المجمع مرئيًا في قالب المنتج الفردي أم لا."
 
-#: includes/api/class-wc-pb-rest-api.php:394
+#: includes/api/class-wc-pb-rest-api.php:451
 msgid "Overridden default variation attribute values, if applicable."
 msgstr "تم تجاوز قيم سمات التباين الافتراضي، إذا كان قابلاً للتطبيق."
 
-#: includes/api/class-wc-pb-rest-api.php:389
+#: includes/api/class-wc-pb-rest-api.php:446
 msgid "Indicates whether the default variation attribute values are overridden, applicable for variable bundled products only."
 msgstr "يشير إلى ما إذا تم تجاوز قيم سمة التباين الافتراضي أم لا، يكون قابلاً للتطبيق للمنتجات المجمعة المتغيرة فقط."
 
-#: includes/api/class-wc-pb-rest-api.php:381
+#: includes/api/class-wc-pb-rest-api.php:438
 msgid "List of enabled variation IDs, applicable when variations filtering is active."
 msgstr "قائمة معرّفات التباين التي تم تمكينها، تكون قابلة للتطبيق عندما تكون تصفية التباينات نشطة."
 
-#: includes/api/class-wc-pb-rest-api.php:376
+#: includes/api/class-wc-pb-rest-api.php:433
 msgid "Indicates whether variations filtering is active, applicable for variable bundled products only."
 msgstr "يشير إلى ما إذا كانت تصفية التباينات نشطة أم لا، يكون قابلاً للتطبيق في المنتجات المجمعة المتغيرة فقط."
 
-#: includes/api/class-wc-pb-rest-api.php:371
+#: includes/api/class-wc-pb-rest-api.php:423
 msgid "Discount applied to the bundled product, applicable when the Priced Individually option is enabled."
 msgstr "الخصم المطبَّق على المنتج المجمع، يكون قابلاً للتطبيق عند تمكين خيار \"تم التسعير على حدة\"."
 
-#: includes/api/class-wc-pb-rest-api.php:366
+#: includes/api/class-wc-pb-rest-api.php:418
 msgid "Indicates whether the bundled product thumbnail is hidden in the single-product template."
 msgstr "يشير إلى ما إذا كان المنتج المجمع مرئيًا في قالب المنتج الفردي أم لا."
 
-#: includes/api/class-wc-pb-rest-api.php:361
+#: includes/api/class-wc-pb-rest-api.php:413
 msgid "Indicates whether the bundled item is optional."
 msgstr "يشير إلى ما إذا كان العنصر المجمع اختياريًا أم لا."
 
-#: includes/api/class-wc-pb-rest-api.php:356
+#: includes/api/class-wc-pb-rest-api.php:408
 msgid "Short description of the bundled product to display instead of the original product short description, if overridden."
 msgstr "وصف مختصر للمنتج المجمع المطلوب عرضه بدلاً من الوصف المختصر للمنتج الأصلي، في حال تجاوزه."
 
-#: includes/api/class-wc-pb-rest-api.php:351
+#: includes/api/class-wc-pb-rest-api.php:403
 msgid "Indicates whether the short description of the bundled product is overridden in front-end templates."
 msgstr "يشير إلى ما إذا تم تجاوز الوصف المختصر للمنتج المجمع في قوالب الواجهة الأمامية أم لا."
 
-#: includes/api/class-wc-pb-rest-api.php:346
-#: includes/api/class-wc-pb-rest-api.php:1001
+#: includes/api/class-wc-pb-rest-api.php:398
+#: includes/api/class-wc-pb-rest-api.php:1115
 msgid "Title of the bundled product to display instead of the original product title, if overridden."
 msgstr "عنوان المنتج المجمع المطلوب عرضه بدلاً من عنوان المنتج الأصلي، في حال تجاوزه."
 
-#: includes/api/class-wc-pb-rest-api.php:341
+#: includes/api/class-wc-pb-rest-api.php:393
 msgid "Indicates whether the title of the bundled product is overridden in front-end and e-mail templates."
 msgstr "يشير إلى ما إذا تم تجاوز عنوان المنتج المجمع في قوالب الواجهة الأمامية وعناوين البريد الإلكتروني أم لا."
 
-#: includes/api/class-wc-pb-rest-api.php:336
+#: includes/api/class-wc-pb-rest-api.php:388
 msgid "Indicates whether the bundled product is shipped separately from the bundle."
 msgstr "يشير إلى ما إذا تم شحن المنتج المجمع على حدة من الحزمة أم لا."
 
-#: includes/api/class-wc-pb-rest-api.php:331
+#: includes/api/class-wc-pb-rest-api.php:383
 msgid "Indicates whether the price of this bundled item is added to the base price of the bundle."
 msgstr "يشير إلى ما إذ تمت إضافة سعر هذا العنصر المجمع إلى السعر الأساسي للحزمة."
 
-#: includes/api/class-wc-pb-rest-api.php:326
+#: includes/api/class-wc-pb-rest-api.php:378
 msgid "Default bundled item quantity."
 msgstr "كمية العناصر المجمعة الافتراضية."
 
-#: includes/api/class-wc-pb-rest-api.php:321
+#: includes/api/class-wc-pb-rest-api.php:373
 msgid "Maximum bundled item quantity."
 msgstr "الحد الأقصى لكمية العناصر المجمعة."
 
-#: includes/api/class-wc-pb-rest-api.php:316
+#: includes/api/class-wc-pb-rest-api.php:368
 msgid "Minimum bundled item quantity."
 msgstr "الحد الأدنى لكمية العناصر المجمعة."
 
-#: includes/api/class-wc-pb-rest-api.php:311
+#: includes/api/class-wc-pb-rest-api.php:363
 msgid "Bundled item menu order."
 msgstr "طلب قائمة العناصر المجمعة."
 
-#: includes/api/class-wc-pb-rest-api.php:306
-#: includes/api/class-wc-pb-rest-api.php:991
+#: includes/api/class-wc-pb-rest-api.php:358
+#: includes/api/class-wc-pb-rest-api.php:1105
 msgid "Bundled product ID."
 msgstr "معرّف المنتج المجمع."
 
-#: includes/api/class-wc-pb-rest-api.php:301
+#: includes/api/class-wc-pb-rest-api.php:353
 msgid "Set to true to delete the bundled item with the specified ID."
 msgstr "قم بالتعيين إلى القيمة الصحيحة لحذف العنصر المجمع مع المعرّف المحدد."
 
-#: includes/api/class-wc-pb-rest-api.php:295
-#: includes/api/class-wc-pb-rest-api.php:986
+#: includes/api/class-wc-pb-rest-api.php:342
+#: includes/api/class-wc-pb-rest-api.php:1100
 msgid "Bundled item ID."
 msgstr "معرّف العنصر المجمع."
 
-#: includes/api/class-wc-pb-rest-api.php:288
-msgid "List of bundled items contained in this product. Applicable for bundle-type products only."
-msgstr "قائمة العناصر المجمعة المضمّنة في هذا المنتج. قابل للتطبيق في المنتجات التي من نوع الحزمة فقط."
-
-#: includes/api/class-wc-pb-rest-api.php:216
+#: includes/api/class-wc-pb-rest-api.php:262
 msgid "Max bundle size. Applicable for bundle-type products only."
 msgstr "الحد الأقصى لحجم الحزمة. قابل للتطبيق في المنتجات التي من نوع الحزمة فقط."
 
-#: includes/api/class-wc-pb-rest-api.php:211
+#: includes/api/class-wc-pb-rest-api.php:257
 msgid "Min bundle size. Applicable for bundle-type products only."
 msgstr "الحد الأدنى لحجم الحزمة. قابل للتطبيق في المنتجات من نوع الحزمة فقط."
 
-#: includes/api/class-wc-pb-rest-api.php:205
+#: includes/api/class-wc-pb-rest-api.php:251
 msgid "Controls the display of bundle container/child items in cart/order templates. Applicable for bundle-type products only."
 msgstr "يتحكم في عرض حاوية الحزمة/العناصر التابعة في قوالب عربة التسوق/الطلب. قابل للتطبيق في المنتجات من نوع الحزمة فقط."
 
-#: includes/api/class-wc-pb-rest-api.php:199
+#: includes/api/class-wc-pb-rest-api.php:245
 msgid "Sold Individually option context. Applicable to bundle-type products."
 msgstr "سياق خيار البيع على حدة. قابل للتطبيق على المنتجات من نوع الحزمة."
 
-#: includes/api/class-wc-pb-rest-api.php:194
+#: includes/api/class-wc-pb-rest-api.php:240
 msgid "Controls whether the configuration of this product can be modified from the cart page. Applicable to bundle-type products."
 msgstr "يتحكم في ما إذا كان بالإمكان تعديل تكوين هذا المنتج من صفحة عربة التسوق أم لا. قابل للتطبيق على المنتجات من نوع الحزمة."
 
-#: includes/api/class-wc-pb-rest-api.php:188
+#: includes/api/class-wc-pb-rest-api.php:234
 msgid "Controls the form location of the product in the single-product page. Applicable to bundle-type products."
 msgstr "يتحكم في موقع نموذج المنتج في صفحة المنتج الفردي. قابل للتطبيق على المنتجات من نوع الحزمة."
 
-#: includes/api/class-wc-pb-rest-api.php:182
+#: includes/api/class-wc-pb-rest-api.php:228
 msgid "Single-product details page layout. Applicable for bundle-type products only."
 msgstr "تخطيط صفحة تفاصيل المنتج الفردي. قابل للتطبيق في المنتجات من نوع الحزمة فقط."
 
-#: includes/api/class-wc-pb-rest-api.php:177
+#: includes/api/class-wc-pb-rest-api.php:223
 msgid "Forces all contents of this bundle to be treated as virtual."
 msgstr "يفرض أن تتعامل كل محتويات هذه الحزمة على أنها افتراضية."
 
-#: includes/api/class-wc-pb-rest-api.php:171
+#: includes/api/class-wc-pb-rest-api.php:217
 msgid "Quantity of bundles left in stock, taking bundled product quantity requirements into account. Applicable for bundle-type products only. Read only."
 msgstr "كمية الحِزم المتبقية في المخزون، مع وضع متطلبات كمية المنتجات المجمعة في الحسبان. قابل للتطبيق في المنتجات من نوع الحزمة فقط. القراءة فقط."
 
-#: includes/api/class-wc-pb-rest-api.php:164
+#: includes/api/class-wc-pb-rest-api.php:210
 msgid "Stock status of this bundle, taking bundled product quantity requirements and limitations into account. Applicable for bundle-type products only. Read only."
 msgstr "حالة المخزون لهذه الحزمة، مع وضع متطلبات كمية المنتجات المجمعة والقيود المفروضة عليها في الحسبان. قابل للتطبيق في المنتجات من نوع الحزمة فقط. القراءة فقط."
 
-#: includes/api/class-wc-pb-rest-api.php:155
+#: includes/api/class-wc-pb-rest-api.php:201
 msgid "List of product bundle IDs that contain this product."
 msgstr "قائمة معرّفات حِزم المنتجات التي تحتوي على هذا المنتج."
 
@@ -1363,10 +1505,6 @@ msgstr "تم تجاوز القالب"
 msgid "Loopback test failed."
 msgstr "فشل اختبار الاسترجاع"
 
-#: includes/admin/views/html-admin-page-status-report.php:38
-msgid "Loopback requests are used by Product Bundles to process tasks in the background."
-msgstr "تستخدم حِزم المنتجات طلبات الاسترجاع لمعالجة المهام الموجودة في الخلفية."
-
 #: includes/admin/views/html-admin-page-status-report.php:37
 msgid "Loopback test"
 msgstr "اختبار الاسترجاع"
@@ -1387,19 +1525,19 @@ msgstr "إصدار قاعدة البيانات"
 msgid "Product Bundles"
 msgstr "حزم المنتجات"
 
-#: includes/admin/reports/class-wc-pb-report-insufficient-stock.php:205
+#: includes/admin/reports/class-wc-pb-report-insufficient-stock.php:213
 msgid "Units required"
 msgstr "الوحدات المطلوبة"
 
-#: includes/admin/reports/class-wc-pb-report-insufficient-stock.php:204
+#: includes/admin/reports/class-wc-pb-report-insufficient-stock.php:212
 msgid "Bundle"
 msgstr "حزمة"
 
-#: includes/admin/reports/class-wc-pb-report-insufficient-stock.php:203
+#: includes/admin/reports/class-wc-pb-report-insufficient-stock.php:211
 msgid "Bundled product"
 msgstr "المنتج المجمع"
 
-#: includes/admin/reports/class-wc-pb-report-insufficient-stock.php:38
+#: includes/admin/reports/class-wc-pb-report-insufficient-stock.php:40
 msgid "No products found with insufficient stock."
 msgstr "لم يتم العثور على منتجات ذات مخزون غير كافٍ. "
 
@@ -1418,301 +1556,296 @@ msgid "This product will be treated as virtual when purchased in this bundle."
 msgstr "سيُعامل هذا المنتج على أنه افتراضي عند شرائه في هذه الحِزمة."
 
 #: includes/admin/meta-boxes/views/html-bundle-edit-form.php:20
-#: includes/wc-pb-template-functions.php:802
+#: includes/wc-pb-template-functions.php:834
 msgid "Quantity"
 msgstr "الكمية"
 
 #: includes/admin/meta-boxes/views/html-bundle-edit-form.php:19
-#: includes/wc-pb-template-functions.php:801
+#: includes/wc-pb-template-functions.php:833
 msgid "Product"
 msgstr "المنتج"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1639
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1698
 msgid "Advanced Settings"
 msgstr "إعدادات متقدمة"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1635
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1694
 msgid "Basic Settings"
 msgstr "الإعدادات الأساسية"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1604
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1663
 msgid "Search for a product&hellip;"
 msgstr "البحث عن منتج..."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1603
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1662
 msgctxt "new bundled product button"
 msgid "Add Product"
 msgstr "إضافة منتج"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1596
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1655
 msgid "Add a bundled product&hellip;"
 msgstr "إضافة منتج مجمع..."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1574
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1633
 msgid "Add some now?"
 msgstr "هل تريد إضافة بعضها الآن؟"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1573
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1632
 msgid "You have not added any products to this bundle."
 msgstr "لم تُضِف أي منتجات إلى هذه الحِزمة."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1558
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1617
 msgid "Low stock"
 msgstr "مخزون منخفض"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1480
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1538
 msgid "Enable this option to allow changing the configuration of this bundle in the cart. Applicable to bundles with configurable attributes and/or quantities."
 msgstr "قم بتمكين هذا الخيار للسماح بتغيير تكوين هذه الحزمة في عربة التسوق. يكون قابلاً للتطبيق مع السمات و/أو الكميات القابلة للتخزين."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1478
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1536
 msgid "Edit in Cart"
 msgstr "التحرير في عربة التسوق"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1460
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1517
 msgid "Controls the grouping of parent/child line items in cart/order templates."
 msgstr "يتحكم في تجميع عناصر السطور الأصل/التابعة في قوالب عربة التسوق/الطلب."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1459
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1516
 msgid "Item Grouping"
 msgstr "تجميع العنصر"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1428
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1484
 msgid "Form Location"
 msgstr "موقع النموذج"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1387
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1442
 msgid "Select the <strong>Tabular</strong> option to have the thumbnails, descriptions and quantities of bundled products arranged in a table. Recommended for displaying multiple bundled products with configurable quantities."
 msgstr "حدد الخيار <strong>جدولي</strong> لترتيب الصور المصغّرة للمنتجات المجمعة وأوصافها وكمياتها في جدول. يوصى به لعرض العديد من المنتجات المجمعة ذات الكميات القابلة للتكوين."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1386
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1441
 msgid "Layout"
 msgstr "التخطيط"
 
 #. translators: Bundled item ID
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1367
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1421
 msgctxt "bundled product id"
 msgid "Item ID: %s"
 msgstr "معرّف العنصر: %s"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1341
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1395
 msgid "Check this option to hide the thumbnail image of this bundled product."
 msgstr "حدد هذا الخيار لإخفاء صورة الصورة المصغّرة لهذا المنتج المجمع."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1339
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1393
 msgid "Hide Thumbnail"
 msgstr "إخفاء الصورة المصغّرة"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1324
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1367
 msgid "Check this option to override the default short product description."
 msgstr "حدد هذا الخيار لتجاوز وصف المنتج المختصر الافتراضي."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1322
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1365
 msgid "Override Short Description"
 msgstr "تجاوز الوصف المختصر"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1307
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1350
 msgid "Check this option to override the default product title."
 msgstr "حدد هذا الخيار لتجاوز عنوان المنتج الافتراضي."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1305
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1348
 msgid "Override Title"
 msgstr "تجاوز العنوان"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1299
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1342
 msgid "Controls the visibility of the bundled-item price in order-details and e-mail templates."
 msgstr "يتحكم في إمكانية رؤية سعر العنصر المجمع في تفاصيل الطلبات وقوالب عناوين البريد الإلكتروني."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1294
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1337
 msgid "Controls the visibility of the bundled-item price in cart/checkout templates."
 msgstr "يتحكم في إمكانية رؤية سعر العنصر المجمع في قوالب عربة التسوق/السداد."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1289
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1332
 msgid "Controls the visibility of the bundled-item price in the single-product template of this bundle."
 msgstr "يتحكم في إمكانية رؤية سعر العنصر المجمع في قوالب المنتج الفردي لهذه الحزمة."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1285
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1328
 msgid "Price Visibility"
 msgstr "إمكانية رؤية السعر"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1279
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1322
 msgid "Controls the visibility of the bundled item in order-details and e-mail templates."
 msgstr "يتحكم في إمكانية رؤية العنصر المجمع في تفاصيل الطلبات وقوالب عناوين البريد الإلكتروني."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1278
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1298
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1321
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1341
 msgid "Order details"
 msgstr "تفاصيل الأمر"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1274
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1317
 msgid "Controls the visibility of the bundled item in cart/checkout templates."
 msgstr "يتحكم في إمكانية رؤية العنصر المجمع في قوالب عربة التسوق/السداد."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1273
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1293
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1316
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1336
 msgid "Cart/checkout"
 msgstr "عربة التسوق/السداد"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1269
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1312
 msgid "Controls the visibility of the bundled item in the single-product template of this bundle."
 msgstr "يتحكم في إمكانية رؤية العنصر المجمع في قالب المنتج الفردي لهذه الحزمة."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1268
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1288
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1311
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1331
 msgid "Product details"
 msgstr "تفاصيل المنتج"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1265
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1308
 msgid "Visibility"
 msgstr "الظهور"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1229
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1265
 msgid "Discount applied to the price of this bundled product when Priced Individually is checked. If the bundled product has a Sale Price, the discount is applied on top of the Sale Price."
 msgstr "الخصم المطبَّق على سعر هذا المنتج المجمع عند تحديد \"تم التسعير على حدة\". في حال وجود سعر مخفَّض على المنتج المجمع، يتم تطبيق الخصم فوق السعر المخفّض."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1227
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1263
 msgid "Discount %"
 msgstr "النسبة المئوية للخصم"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1221
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1257
 msgid "Check this option to have the price of this bundled item added to the base price of the bundle."
 msgstr "حدد هذا الخيار لإضافة سعر هذا العنصر المجمع إلى السعر الأساسي للحزمة."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1219
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1255
 msgid "Priced Individually"
 msgstr "تم التسعير على حدة"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1211
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1247
 msgid "Check this option if this bundled item is shipped separately from the bundle."
 msgstr "حدد هذا الخيار في حال شحن هذا العنصر المجمع على حدة من الحزمة."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1209
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1245
 msgid "Shipped Individually"
 msgstr "تم الشحن على حدة"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1201
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1237
 msgid "Check this option to mark the bundled product as optional."
 msgstr "حدد هذا الخيار لوضع علامة على المنتج المجمع بأنه اختياري."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1199
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1235
 msgid "Optional"
 msgstr "اختياري"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1193
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1229
 msgid "The default quantity of this bundled product."
 msgstr "الكمية الافتراضية لهذا المنتج المجمع."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1191
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1227
 msgid "Default Quantity"
 msgstr "الكمية الافتراضية"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1185
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1221
 msgid "The maximum quantity of this bundled product. Leave the field empty for an unlimited maximum quantity."
 msgstr "الحد الأقصى لكمية هذا المنتج المجمع. اترك الحقل فارغًا لأقصى كمية غير محدودة."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1183
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1219
 msgid "Max Quantity"
 msgstr "الحد الأقصى للكمية"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1177
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1213
 msgid "The minimum quantity of this bundled product."
 msgstr "الحد الأدنى لكمية هذا المنتج المجمع."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1175
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1211
 msgid "Min Quantity"
 msgstr "الحد الأدنى للكمية"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1084
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1119
 msgid "In effect for this bundle only. When <strong>Filter Variations</strong> is enabled, double-check your selections to make sure they correspond to an active variation."
 msgstr "ساري المفعول لهذه الحزمة فقط. عند تمكين <strong>تصفية التباينات</strong>، تحقق مجددًا من اختياراتك للتأكد من انسجامها مع تباين نشط."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1082
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1117
 msgid "Override Default Selections"
 msgstr "تجاوز الاختيارات الافتراضية"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1066
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1101
 msgid "Search for variations&hellip;"
 msgstr "البحث عن التباينات..."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1022
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1057
 msgid "Choose variations&hellip;"
 msgstr "اختيار التباينات"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1005
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1040
 msgid "Check to enable only a subset of the available variations."
 msgstr "تحقق لتمكين مجموعة فرعية من التباينات المتوفرة فقط."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1002
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1037
 msgid "Filter Variations"
 msgstr "تصفية التباينات"
 
-#. translators: Bundled product name
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:929
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:938
-msgid "To hide <strong>%s</strong> from the single-product template, please enable the <strong>Override Default Selections</strong> option and choose default variation attribute values."
-msgstr "لإخفاء <strong>%s</strong> من قالب المنتج الفردي، يرجى تمكين خيار <strong>تجاوز الاختيارات الافتراضية</strong> واختيار قيم سمات التباينات الافتراضية."
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:962
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:971
+msgid "To hide bundled item %d from the single-product template, please enable the <strong>Override Default Selections</strong> option and choose default variation attribute values."
+msgstr "لإخفاء العنصر %d المضمّن في الحزمة من نموذج المنتجات الفردية، يُرجى تمكين خيار <strong>تجاوز التحديدات الافتراضية</strong> واختيار القيم الافتراضية لسمات إصدارات المنتج."
 
-#. translators: Bundled product name
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:892
-msgid "The default variation attribute values of <strong>%s</strong> are inconsistent with the set of active variations and have been reset."
-msgstr "تكون قيم سمات التباينات الافتراضية لـ <strong>%s</strong> غير متوافقة مع مجموعة التباينات النشطة، وتتم إعادة تعيينها."
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:925
+msgid "The default variation attribute values of bundled item %d are inconsistent with the set of active variations and have been reset."
+msgstr "القيم الافتراضية لسمات إصدارات المنتج الخاصة بالعنصر %d المضمّن في الحزمة غير متوافقة مع مجموعة إصدارات المنتج المفعّلة، وقد أُعيد تعيينها."
 
-#. translators: Bundled product name
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:841
-msgid "Failed to save <strong>Filter Variations</strong> for <strong>%s</strong>. Please choose at least one variation."
-msgstr "فشل حفظ <strong>تصفية التباينات</strong> لـ <strong>%s</strong>. يرجى اختيار تباين واحد على الأقل."
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:874
+msgid "Failed to save <strong>Filter Variations</strong> for bundled item %d. Please choose at least one variation."
+msgstr "فشل حفظ <strong>تصفية إصدارات المنتج</strong> للعنصر %d المضمّن في الحزمة. يُرجى اختيار إصدار منتج واحد على الأقل."
 
-#. translators: Bundled product name
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:801
-msgid "The <strong>Discount</strong> of <strong>%s</strong> was not valid and has been reset. Please enter a positive number between 0-100."
-msgstr "كان <strong>خصم</strong> <strong>%s</strong> غير صالح، وتمت إعادة تعيينه. يرجى إدخال رقم موجب يتراوح بين 0 و100."
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:817
+msgid "The <strong>Discount</strong> of bundled item %d was not valid and has been reset. Please enter a positive number between 0-100."
+msgstr "لم يكن <strong>الخصم</strong> المطبّق على العنصر %d المضمّن في الحزمة صالحًا، لذا تمت إعادة تعيينه. يُرجى إدخال رقم موجب يتراوح بين 0 و100."
 
-#. translators: Bundled product name
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:783
-msgid "The default quantity of <strong>%s</strong> was not valid and has been reset. Please enter an integer between the <strong>Min Quantity</strong> and <strong>Max Quantity</strong>."
-msgstr "كانت الكمية الافتراضية لـ <strong>%s</strong> غير صالحة وتمت إعادة تعيينها. يرجى إدخال عدد صحيح بين <strong>الحد الأدنى للكمية</strong> و<strong>الحد الأقصى للكمية</strong>."
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:799
+msgid "The default quantity of bundled item %d was not valid and has been reset. Please enter an integer between the <strong>Min Quantity</strong> and <strong>Max Quantity</strong>."
+msgstr "لم تكن قيمة الكمية الافتراضية للعنصر %d المضمّن في الحزمة صالحة، لذا تمت إعادة تعيينها. يُرجى إدخال عدد صحيح يتراوح بين <strong>الحد الأدنى للكمية</strong> و<strong>الحد الأقصى للكمية</strong>."
 
-#. translators: Bundled product name
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:760
-msgid "The maximum quantity of <strong>%s</strong> was not valid and has been reset. Please enter a positive integer equal to or higher than <strong>Min Quantity</strong>, or leave the <strong>Max Quantity</strong> field empty for an unlimited maximum quantity."
-msgstr "كان الحد الأقصى لكمية <strong>%s</strong> غير صالح، وتمت إعادة تعيينه. يرجى إدخال عدد صحيح موجب يساوي <strong>الحد الأدنى للكمية</strong> أو أكبر منه، أو اترك حقل <strong>الحد الأقصى للكمية</strong> فارغًا للحصول على حد أقصى للكمية غير محدود."
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:776
+msgid "The maximum quantity of bundled item %d was not valid and has been reset. Please enter a positive integer equal to or higher than <strong>Min Quantity</strong>, or leave the <strong>Max Quantity</strong> field empty for an unlimited maximum quantity."
+msgstr "لم تكن قيمة الحد الأقصى لكمية العنصر %d المضمّن في الحزمة صالحة، لذا تمت إعادة تعيينها. يُرجى إدخال عدد صحيح موجب يساوي قيمة <strong>الحد الأدنى للكمية</strong> أو أكبر منها، أو ترك حقل <strong>الحد الأقصى للكمية</strong> فارغًا لجعل الحد الأقصى للكمية غير محدود."
 
-#. translators: Bundled product name
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:752
-msgid "<strong>%s</strong> is sold individually &ndash; <strong>Max Quantity</strong> cannot be higher than 1."
-msgstr "تم بيع <strong>%s</strong> على حدة - يتعذر أن يكون <strong>الحد الأقصى للكمية</strong> أكبر من 1."
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:768
+msgid "Bundled item %d is sold individually &ndash; <strong>Max Quantity</strong> cannot be higher than 1."
+msgstr "يُباع العنصر %d المضمّن في الحزمة بشكل منفرد – لذا لا يمكن أن تكون قيمة <strong>الحد الأقصى للكمية</strong> أكبر من 1."
 
-#. translators: Bundled product name
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:733
-msgid "The minimum quantity of <strong>%s</strong> was not valid and has been reset. Please enter a non-negative integer <strong>Min Quantity</strong> value."
-msgstr "كان الحد الأدنى لكمية <strong>%s</strong> غير صالح، وتمت إعادة تعيينه. يرجى إدخال قيمة <strong>الحد الأدنى للكمية</strong> بعدد صحيح غير سالب."
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:749
+msgid "The minimum quantity of bundled item %d was not valid and has been reset. Please enter a non-negative integer <strong>Min Quantity</strong> value."
+msgstr "لم تكن قيمة الحد الأدنى لكمية العنصر %d المضمّن في الحزمة صالحة، لذا تمت إعادة تعيينها. يُرجى إدخال قيمة <strong>الحد الأدنى للكمية</strong> في شكل عدد صحيح غير سالب."
 
-#. translators: Bundled product name
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:726
-msgid "<strong>%s</strong> is sold individually &ndash; its <strong>Min Quantity</strong> cannot be higher than 1."
-msgstr "تم بيع <strong>%s</strong> على حدة - يتعذر أن يكون <strong>الحد الأدنى للكمية</strong> أكبر من 1."
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:742
+msgid "Bundled item %d is sold individually &ndash; its <strong>Min Quantity</strong> cannot be higher than 1."
+msgstr "يُباع العنصر %d المضمّن في الحزمة بشكل منفرد – لذا لا يمكن أن تكون قيمة <strong>الحد الأدنى للكمية</strong> الخاصة به أكبر من 1."
 
-#. translators: Bundled product name
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:653
-msgid "<strong>%s</strong> is sold individually and cannot be bundled more than once."
-msgstr "تم بيع <strong>%s</strong> على حدة، ويتعذر تجميعه أكثر من مرة."
+#. translators: %d: Bundled item position.
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:659
+msgid "Bundled item %d was not saved. WooCommerce Subscriptions version 2.0 or higher is required in order to bundle Subscription products."
+msgstr "لم يتم حفظ العنصر %d المضمّن في الحزمة. يلزم استخدام الإصدار 2.0 أو إصدار أحدث من إضافة WooCommerce Subscriptions لتضمين منتجات \"الاشتراك\" في حِزَم."
 
-#. translators: Bundled product name
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:642
-msgid "<strong>%s</strong> was not saved. WooCommerce Subscriptions version 2.0 or higher is required in order to bundle Subscription products."
-msgstr "لم يتم حفظ <strong>%s</strong>. يلزم وجود الإصدار 2.0 من WooCommerce Subscriptions أو إصدار أعلى من أجل تجميع منتجات الاشتراكات."
-
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:567
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:584
 msgid "This bundle does not contain any mandatory items. To control the minimum and/or maximum number of items that customers must choose in this bundle, use the <strong>Min Bundle Size</strong> and <strong>Max Bundle Size</strong> fields under <strong>Product Data > Bundled Products</strong>."
 msgstr "لا تحتوي هذه الحزمة على أي عناصر إلزامية. للتحكم في الحد الأدنى و/أو الحد الأقصى من عدد العناصر التي يجب على العملاء اختيارها في هذه الحزمة، استخدم الحقلين <strong>الحد الأدنى لحجم الحزمة</strong> و<strong>الحد الأقصى لحجم الحزمة</strong> ضمن <strong>بيانات المنتج > المنتجات المجمعة</strong>. "
 
 #. translators: Reason
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:558
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:575
 msgid "The chosen <strong>Item Grouping</strong> option is invalid. %s"
 msgstr "خيار <strong>تجميع العناصر</strong> المختار غير صالح. %s"
 
 #. translators: %1$s: Item Grouping option name, %2$s: Unassembled bundle docs
 #. URL, %3$s: Pricing URL link
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:556
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:573
 msgid "%1$s is only supported by <a href=\"%2$s\" target=\"_blank\">unassembled</a> bundles with an empty <a href=\"%3$s\" target=\"_blank\">base price</a>."
 msgid_plural "%1$s are only supported by <a href=\"%2$s\" target=\"_blank\">unassembled</a> bundles with an empty <a href=\"%3$s\" target=\"_blank\">base price</a>."
 msgstr[0] "لا يكون ⁦%1$s⁩ مدعومًا إلا من حِزم <a href=\"%2$s\" target=\"_blank\">غير مجمعة</a> ذات <a href=\"%3$s\" target=\"_blank\">سعر أساسي فارغ</a>. "
@@ -1722,354 +1855,354 @@ msgstr[3] "لا تكون ⁦%1$s⁩ مدعومة إلا من حِزم <a href=\"
 msgstr[4] "لا تكون ⁦%1$s⁩ مدعومة إلا من حِزم <a href=\"%2$s\" target=\"_blank\">غير مجمعة</a> ذات <a href=\"%3$s\" target=\"_blank\">سعر أساسي فارغ</a>. "
 msgstr[5] "لا تكون ⁦%1$s⁩ مدعومة إلا من حِزم <a href=\"%2$s\" target=\"_blank\">غير مجمعة</a> ذات <a href=\"%3$s\" target=\"_blank\">سعر أساسي فارغ</a>. "
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:535
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:552
 msgid "Your changes have not been saved &ndash; please wait for the <strong>WooCommerce Product Bundles Data Update</strong> routine to complete before creating new bundles or making changes to existing ones."
 msgstr "لم يتم حفظ تغييراتك - يرجى انتظار اكتمال روتين <strong>تحديث بيانات حِزم المنتجات من WooCommerce</strong> قبل إنشاء حِزم جديدة أو إجراء تغييرات على الأخرى الموجودة."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:507
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:523
 msgid "Please add at least one product to the bundle before publishing. To add products, click on the <strong>Bundled Products</strong> tab."
 msgstr "ترجى إضافة منتج واحد على الأقل إلى الحزمة قبل النشر. لإضافة المنتجات، انقر على علامة تبويب <strong>المنتجات المجمعة</strong>."
 
 #. translators: %1$s: Increase max input vars link, %2$s: Max input vars value
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:412
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:410
 msgid " (currently %s)"
 msgstr " (%s حاليًا)"
 
 #. translators: %1$s: Increase max input vars link, %2$s: Max input vars value
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:412
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:410
 msgid "Product Bundles has detected that your server may have failed to process and save some of the data on this page. Please get in touch with your server's host or administrator and (kindly) ask them to <a href=\"%1$s\" target=\"_blank\">increase the number of variables</a> that PHP scripts can post and process%2$s."
 msgstr "اكتشفت حِزم المنتجات أن خادمك ربما فشل في معالجة بعض البيانات وحفظها على هذه الصفحة. يرجى التواصل مع مضيف الخادم أو مسؤوله واطلب منه (بلطف) <a href=\"%1$s\" target=\"_blank\">زيادة عدد المتغيرات</a> التي يمكن لبرامج PHP النصية نشرها ومعالجتها%2$s."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:352
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:348
 msgid "Preserve"
 msgstr "احتفاظ"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:351
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:347
 msgid "Ignore"
 msgstr "تجاهل"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:348
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:344
 msgid "Controls whether to ignore or preserve the weight of assembled bundled items.<br><br> <strong>Ignore</strong> &ndash; The specified Weight is the total weight of the entire bundle.<br><br> <strong>Preserve</strong> &ndash; The specified Weight is treated as a container weight. The total weight of the bundle is the sum of: i) the container weight, and ii) the weight of all assembled bundled items."
 msgstr "التحكم فيما إذا كان سيتم تجاهل وزن العناصر المجمعة في حِزَم أم الحفاظ عليه.<br><br> <strong>تجاهل</strong> - الوزن المحدد هو الوزن الإجمالي للحزمة الكاملة.<br><br> <strong>احتفاظ</strong> - يتم التعامل مع الوزن المحدد على أنه وزن الحاوية. الوزن الإجمالي للحزمة هو مجموع: 1) وزن الحاوية، و2) وزن جميع العناصر المجمعة في حِزَم."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:347
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:343
 msgid "Assembled weight"
 msgstr "الوزن المجمع"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:308
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:309
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:304
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:305
 msgid "Bundle type"
 msgstr "نوع الحزمة"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:298
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:294
 msgid "Bundled products are assembled and shipped in a new physical container with the specified dimensions, weight and shipping class. The entire bundle appears as a single physical item.<br><br>To ship a bundled product outside this container, navigate to the <strong>Bundled Products</strong> tab, expand its settings and enable <strong>Shipped Individually</strong>. Bundled products that are <strong>Shipped Individually</strong> preserve their own dimensions, weight and shipping classes."
 msgstr "يتم تجميع المنتجات المجمعة في حِزَم وشحنها داخل حاوية مادية جديدة بالأبعاد والوزن وفئة الشحن المحددة. تظهر الحزمة الكاملة كعنصر مادي واحد.<br><br>لشحن منتج مجمع خارج هذه الحاوية، انتقل إلى علامة تبويب <strong>المنتجات المجمعة</strong>، وقم بتوسيع إعداداته وتمكين <strong>تم الشحن على حدة</strong>. تحتفظ المنتجات المجمعة في حِزَم، والتي <strong>يتم شحنها بشكل فردي</strong>، بأبعادها وأوزانها وفئات الشحن الخاصة بها."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:297
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:293
 msgid "Assembled"
 msgstr "مجمع"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:292
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:288
 msgid "Bundled products preserve their individual dimensions, weight and shipping classes. A virtual container item keeps them grouped together in the cart."
 msgstr "تحتفظ المنتجات المجمعة بأبعادها الفردية ووزنها وفئات الشحن الخاصة بها. يُبقيها عنصر الحاوية الافتراضي مجتمعة معًا في عربة التسوق."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:291
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:287
 msgid "Unassembled"
 msgstr "غير مجمعة"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:267
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:263
 msgid "Virtual bundles are intangible and are not shipped. When this option is enabled, any physical products added to this bundle will be treated as virtual."
 msgstr "تُعد الحِزم الافتراضية غير ملموسة ولا يتم شحنها. عند تمكين هذا الخيار، ستُعامل أي منتجات مادية مضافة إلى هذه الحزمة على أنها افتراضية."
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:155
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:147
 msgid "Bundled Products"
 msgstr "المنتجات المجمعة"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:138
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:130
 msgid "Matching configurations"
 msgstr "مطابقة التكوينات"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:137
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:129
 msgid "Yes"
 msgstr "نعم"
 
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:136
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:128
 msgid "No"
 msgstr "لا"
 
 #. translators: %1$s: Product title, %2$s: Pricing options docs
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:102
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:94
 msgid "&quot;%1$s&quot; is not purchasable just yet. But, fear not &ndash; setting up <a href=\"%2$s\" target=\"_blank\">pricing options</a> only takes a minute! <ul class=\"pb_notice_list\"><li>To give &quot;%1$s&quot; a static base price, navigate to <strong>Product Data > General</strong> and fill in the <strong>Regular Price</strong> field.</li><li>To preserve the prices and taxes of individual bundled products, go to <strong>Product Data > Bundled Products</strong> and enable <strong>Priced Individually</strong> for each bundled product whose price must be preserved.</li></ul> Then, save your changes."
 msgstr "يتعذر شراء \"⁦%1$s⁩\" حتى الآن. لكن، لا تقلق - لا يستغرق إعداد <a href=\"%2$s\" target=\"_blank\">خيارات الأسعار</a> سوى دقيقة! <ul class=\"pb_notice_list\"><li>لمنح \"⁦%1$s⁩\" سعرًا أساسيًا ثابتًا، انتقل إلى <strong>بيانات المنتج > عام</strong> واملأ حقل <strong>السعر العادي</strong>.</li><li>للحفاظ على أسعار المنتجات المجمعة الفردية والضرائب المفروضة عليها، انتقل إلى <strong>بيانات المنتج > المنتجات المجمعة</strong> وقم بتمكين <strong>يتم التسعير على حدة</strong> لكل منتج من المنتجات المجمعة التي يجب الحفاظ على سعرها.</li></ul> بعد ذلك، احفظ تغييراتك."
+
+#: includes/admin/export/class-wc-pb-product-export.php:69
+#: includes/admin/import/class-wc-pb-product-import.php:64
+#: includes/admin/import/class-wc-pb-product-import.php:89
+msgid "Bundle Sells Discount"
+msgstr "خصم على عمليات بيع الحِزم"
+
+#: includes/admin/export/class-wc-pb-product-export.php:68
+#: includes/admin/import/class-wc-pb-product-import.php:63
+#: includes/admin/import/class-wc-pb-product-import.php:88
+msgid "Bundle Sells Title"
+msgstr "عنوان عمليات بيع الحِزم"
 
 #: includes/admin/export/class-wc-pb-product-export.php:67
 #: includes/admin/import/class-wc-pb-product-import.php:62
 #: includes/admin/import/class-wc-pb-product-import.php:87
-msgid "Bundle Sells Discount"
-msgstr "خصم على عمليات بيع الحِزم"
+msgid "Bundle Sells"
+msgstr "عمليات بيع الحِزم"
 
 #: includes/admin/export/class-wc-pb-product-export.php:66
 #: includes/admin/import/class-wc-pb-product-import.php:61
 #: includes/admin/import/class-wc-pb-product-import.php:86
-msgid "Bundle Sells Title"
-msgstr "عنوان عمليات بيع الحِزم"
+msgid "Bundle Form Location"
+msgstr "موقع نموذج الحزمة"
 
 #: includes/admin/export/class-wc-pb-product-export.php:65
 #: includes/admin/import/class-wc-pb-product-import.php:60
 #: includes/admin/import/class-wc-pb-product-import.php:85
-msgid "Bundle Sells"
-msgstr "عمليات بيع الحِزم"
+msgid "Bundle Sold Individually"
+msgstr "تباع الحزمة على حدة"
 
 #: includes/admin/export/class-wc-pb-product-export.php:64
 #: includes/admin/import/class-wc-pb-product-import.php:59
 #: includes/admin/import/class-wc-pb-product-import.php:84
-msgid "Bundle Form Location"
-msgstr "موقع نموذج الحزمة"
+msgid "Bundle Cart Editing"
+msgstr "تحرير عربة تسوق الحِزم"
 
 #: includes/admin/export/class-wc-pb-product-export.php:63
 #: includes/admin/import/class-wc-pb-product-import.php:58
 #: includes/admin/import/class-wc-pb-product-import.php:83
-msgid "Bundle Sold Individually"
-msgstr "تباع الحزمة على حدة"
+msgid "Bundle Group Mode"
+msgstr "وضع مجموعة الحِزم"
 
 #: includes/admin/export/class-wc-pb-product-export.php:62
 #: includes/admin/import/class-wc-pb-product-import.php:57
 #: includes/admin/import/class-wc-pb-product-import.php:82
-msgid "Bundle Cart Editing"
-msgstr "تحرير عربة تسوق الحِزم"
+msgid "Bundle Layout"
+msgstr "تخطيط الحِزم"
 
 #: includes/admin/export/class-wc-pb-product-export.php:61
 #: includes/admin/import/class-wc-pb-product-import.php:56
 #: includes/admin/import/class-wc-pb-product-import.php:81
-msgid "Bundle Group Mode"
-msgstr "وضع مجموعة الحِزم"
+msgid "Bundle Aggregate Weight"
+msgstr "الوزن الكلي للحِزم"
 
 #: includes/admin/export/class-wc-pb-product-export.php:60
 #: includes/admin/import/class-wc-pb-product-import.php:55
 #: includes/admin/import/class-wc-pb-product-import.php:80
-msgid "Bundle Layout"
-msgstr "تخطيط الحِزم"
+msgid "Bundle Contents Virtual"
+msgstr "محتويات الحِزم الافتراضية"
 
 #: includes/admin/export/class-wc-pb-product-export.php:59
 #: includes/admin/import/class-wc-pb-product-import.php:54
 #: includes/admin/import/class-wc-pb-product-import.php:79
-msgid "Bundle Aggregate Weight"
-msgstr "الوزن الكلي للحِزم"
+#: includes/modules/min-max-items/includes/admin/class-wc-pb-mmi-admin.php:69
+msgid "Max Bundle Size"
+msgstr "الحد الأقصى لحجم الحزمة"
 
 #: includes/admin/export/class-wc-pb-product-export.php:58
 #: includes/admin/import/class-wc-pb-product-import.php:53
 #: includes/admin/import/class-wc-pb-product-import.php:78
-msgid "Bundle Contents Virtual"
-msgstr "محتويات الحِزم الافتراضية"
+#: includes/modules/min-max-items/includes/admin/class-wc-pb-mmi-admin.php:57
+msgid "Min Bundle Size"
+msgstr "الحد الأدنى لحجم الحزمة"
 
 #: includes/admin/export/class-wc-pb-product-export.php:57
 #: includes/admin/import/class-wc-pb-product-import.php:52
 #: includes/admin/import/class-wc-pb-product-import.php:77
-#: includes/modules/min-max-items/includes/admin/class-wc-pb-mmi-admin.php:65
-msgid "Max Bundle Size"
-msgstr "الحد الأقصى لحجم الحزمة"
-
-#: includes/admin/export/class-wc-pb-product-export.php:56
-#: includes/admin/import/class-wc-pb-product-import.php:51
-#: includes/admin/import/class-wc-pb-product-import.php:76
-#: includes/modules/min-max-items/includes/admin/class-wc-pb-mmi-admin.php:53
-msgid "Min Bundle Size"
-msgstr "الحد الأدنى لحجم الحزمة"
-
-#: includes/admin/export/class-wc-pb-product-export.php:55
-#: includes/admin/import/class-wc-pb-product-import.php:50
-#: includes/admin/import/class-wc-pb-product-import.php:75
 msgid "Bundled Items (JSON-encoded)"
 msgstr "العناصر المجمعة (ذات ترميز JSON)"
 
 #. translators: %1$s: Product title, %2$s: Product "clear filter" link
-#: includes/admin/class-wc-pb-admin.php:531
+#: includes/admin/class-wc-pb-admin.php:576
 msgid "You are currently viewing a filtered version of this report for <strong>%1$s</strong>. <a href=\"%2$s\" class=\"wc_pb_forward\">Clear Filter</a>"
 msgstr "أنت تشاهد حاليًا إصدارًا تمت تصفيته لهذا التقرير الخاص بـ <strong>%1$s</strong>. <a href=\"%2$s\" class=\"wc_pb_forward\">مسح التصفية</a>"
 
-#: includes/admin/class-wc-pb-admin.php:312
+#: includes/admin/class-wc-pb-admin.php:337
 msgid "Failed to validate configuration. If this issue persists, please reload the page and try again."
 msgstr "فشل التحقق من التكوين. إذا استمرت هذه المشكلة، فترجى إعادة تحميل الصفحة والمحاولة مجددًا."
 
-#: includes/admin/class-wc-pb-admin.php:311
+#: includes/admin/class-wc-pb-admin.php:336
 msgid "Failed to initialize form. If this issue persists, please reload the page and try again."
 msgstr "فشلت تهيئة النموذج. إذا استمرت هذه المشكلة، فترجى إعادة تحميل الصفحة والمحاولة مجددًا."
 
 #. translators: %s: Required step qty value.
-#: includes/admin/class-wc-pb-admin.php:268
+#: includes/admin/class-wc-pb-admin.php:290
 msgid "Please enter an integer that is a multiple of %s."
 msgstr "يرجى إدخال عدد صحيح يساوي مضاعف %s."
 
 #. translators: %s: Highest allowed qty value.
-#: includes/admin/class-wc-pb-admin.php:266
+#: includes/admin/class-wc-pb-admin.php:288
 msgid "Please enter an integer lower than or equal to %s."
 msgstr "يرجى إدخال عدد صحيح أقل من %s أو يساويه."
 
 #. translators: %s: Lowest required qty value.
-#: includes/admin/class-wc-pb-admin.php:264
+#: includes/admin/class-wc-pb-admin.php:286
 msgid "Please enter an integer higher than or equal to %s."
 msgstr "يرجى إدخال عدد صحيح أعلى من %s أو يساويه."
 
-#: includes/admin/class-wc-pb-admin.php:190
+#: includes/admin/class-wc-pb-admin.php:199
 msgid "Product Bundles does not collect, store or share any personal data."
 msgstr "لا تجمع حِزم المنتجات أي بيانات شخصية أو تُخزّنها أو تشاركها."
 
-#: includes/admin/class-wc-pb-admin.php:153
+#: includes/admin/class-wc-pb-admin.php:162
 msgid "The installed version of <strong>Product Bundles</strong> is not compatible with the <code>selectSW</code> library found on your system. Please update Product Bundles to the latest version."
 msgstr "الإصدار المثبَّت من <strong>حِزم المنتجات</strong> غير متوافق مع مكتبة <code>selectSW</code> الموجودة على نظامك. يرجى تحديث حِزم المنتجات إلى أحدث إصدار."
 
-#: includes/admin/class-wc-pb-admin-post-types.php:65
+#: includes/admin/class-wc-pb-admin-post-types.php:67
 msgid "View Report"
 msgstr "عرض التقرير"
 
-#: includes/admin/class-wc-pb-admin-post-types.php:54
-#: includes/admin/class-wc-pb-admin.php:485
-#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1552
-#: includes/class-wc-bundled-item.php:2593 includes/class-wc-pb-display.php:222
-#: includes/class-wc-product-bundle.php:1534
+#: includes/admin/class-wc-pb-admin-post-types.php:56
+#: includes/admin/class-wc-pb-admin.php:525
+#: includes/admin/meta-boxes/class-wc-pb-meta-box-product-data.php:1611
+#: includes/class-wc-bundled-item.php:2681 includes/class-wc-pb-display.php:224
+#: includes/class-wc-product-bundle.php:1557
 msgid "Insufficient stock"
 msgstr "مخزون غير كافٍ"
 
-#: includes/admin/class-wc-pb-admin-order.php:291
+#: includes/admin/class-wc-pb-admin-order.php:365
 msgid "Done"
 msgstr "تم"
 
-#: includes/admin/class-wc-pb-admin-order.php:256
-#: includes/admin/class-wc-pb-admin.php:309
+#: includes/admin/class-wc-pb-admin-order.php:328
+#: includes/admin/class-wc-pb-admin.php:334
 msgid "Configure"
 msgstr "ضبط"
 
-#: includes/admin/class-wc-pb-admin-order.php:254
-#: includes/admin/class-wc-pb-admin.php:310
+#: includes/admin/class-wc-pb-admin-order.php:326
+#: includes/admin/class-wc-pb-admin.php:335
 msgid "Edit"
 msgstr "تعديل"
 
 #. translators: %1$s: Product title, %2$s: Product identifier
-#: includes/admin/class-wc-pb-admin-order.php:187
+#: includes/admin/class-wc-pb-admin-order.php:258
 msgctxt "bundled items stock change note format"
 msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
 
-#: includes/admin/class-wc-pb-admin-notices.php:743
+#: includes/admin/class-wc-pb-admin-notices.php:816
 msgid "Learn more"
 msgstr "أعرف أكثر"
 
-#: includes/admin/class-wc-pb-admin-notices.php:734
+#: includes/admin/class-wc-pb-admin-notices.php:807
 msgid "Ready to start offering bulk discounts?"
 msgstr "هل أنت مستعد لبدء عرض الخصومات المجمعة؟"
 
-#: includes/admin/class-wc-pb-admin-notices.php:727
+#: includes/admin/class-wc-pb-admin-notices.php:800
 msgid "Grab the free <strong>Bulk Discounts</strong> add-on, and offer lower prices to those who purchase more!"
 msgstr "احصل على الوظيفة الإضافية المجانية <strong>للخصومات المجمعة</strong>، واعرض أسعارًا أقل لأولئك الذين يشترون المزيد!"
 
-#: includes/admin/class-wc-pb-admin-notices.php:726
+#: includes/admin/class-wc-pb-admin-notices.php:799
 msgid "Did you know that you can use <strong>Product Bundles</strong> to offer bulk quantity discounts? "
 msgstr "هل كنت على دراية بأنه يمكنك استخدام <strong>حِزم المنتجات</strong> لعرض خصومات على الكميات المجمعة؟ "
 
 #. translators: Get in touch link
-#: includes/admin/class-wc-pb-admin-notices.php:581
+#: includes/admin/class-wc-pb-admin-notices.php:661
 msgid " If this message persists, please restore your database from a backup, or %s."
 msgstr " إذا استمرت هذا الرسالة، فترجى استعادة قاعدة بيانتك من النسخة الاحتياطية، أو %s."
 
-#: includes/admin/class-wc-pb-admin-notices.php:579
+#: includes/admin/class-wc-pb-admin-notices.php:659
 msgid "get in touch with us"
 msgstr "تواصل معنا"
 
 #. translators: Run manually link
-#: includes/admin/class-wc-pb-admin-notices.php:564
+#: includes/admin/class-wc-pb-admin-notices.php:644
 msgid " The process seems to be taking a little longer than usual, so let's try to %s."
 msgstr " يبدو أن العملية ستستغرق وقتًا أطول بقليل عن المعتاد، لذا لنجرب %s."
 
-#: includes/admin/class-wc-pb-admin-notices.php:562
+#: includes/admin/class-wc-pb-admin-notices.php:642
 msgid "run it manually"
 msgstr "تشغيله يدويًا"
 
-#: includes/admin/class-wc-pb-admin-notices.php:542
+#: includes/admin/class-wc-pb-admin-notices.php:622
 msgid "Update database"
 msgstr "تحديث قاعدة البيانات"
 
-#: includes/admin/class-wc-pb-admin-notices.php:523
+#: includes/admin/class-wc-pb-admin-notices.php:603
 msgid "<strong>WooCommerce Product Bundles</strong> has finished updating your revenue Analytics data!"
 msgstr "انتهت <strong>حِزم المنتجات من WooCommerce</strong> من تحديث بيانات تحليلات الإيرادات!"
 
-#: includes/admin/class-wc-pb-admin-notices.php:518
+#: includes/admin/class-wc-pb-admin-notices.php:598
 msgid "<strong>WooCommerce Product Bundles</strong> is updating your historical revenue Analytics data. This may take a while, so please be patient!"
 msgstr "تقوم <strong>حِزم المنتجات من WooCommerce</strong> بتحديث بيانات تحليلات الإيرادات المحفوظة لديك. قد يستغرق ذلك بعض اللحظات، لذا يرجى التحلي بالصبر!"
 
 #. translators: onboarding url
-#: includes/admin/class-wc-pb-admin-notices.php:420
+#: includes/admin/class-wc-pb-admin-notices.php:498
 msgid "Thank you for installing <strong>WooCommerce Product Bundles</strong>. Ready to get started? <a href=\"%s\">Click here to create your first bundle</a>."
 msgstr "شكرًا لك لتثبيت <strong>حِزم المنتجات من WooCommerce</strong>. هل أنت مستعد للبدء؟ <a href=\"%s\">انقر هنا لإنشاء أول حزمة لك</a>."
 
-#: includes/admin/class-wc-pb-admin-notices.php:384
+#: includes/admin/class-wc-pb-admin-notices.php:461
 msgid "<strong>WooCommerce Product Bundles</strong> database update complete. Thank you for updating to the latest version!"
 msgstr "اكتمل تحديث قاعدة بيانات <strong>حِزم المنتجات من WooCommerce</strong>. شكرًا لك على التحديث إلى الإصدار الأحدث!"
 
 #. translators: Failed update prompt
-#: includes/admin/class-wc-pb-admin-notices.php:375
+#: includes/admin/class-wc-pb-admin-notices.php:452
 msgid "<strong>WooCommerce Product Bundles</strong> has not finished updating your database.%s"
 msgstr "لم تنتهِ <strong>حِزم المنتجات من WooCommerce</strong> من تحديث قاعدة بياناتك.%s"
 
 #. translators: Learn more link
-#: includes/admin/class-wc-pb-admin-notices.php:369
+#: includes/admin/class-wc-pb-admin-notices.php:446
 msgid "Before you proceed, please take a few minutes to <a href=\"%s\" target=\"_blank\">learn more</a> about best practices when updating."
 msgstr "قبل المتابعة، يرجى تخصيص بعض الدقائق <a href=\"%s\" target=\"_blank\">لمعرفة المزيد</a> حول أفضل الممارسات عند التحديث."
 
-#: includes/admin/class-wc-pb-admin-notices.php:367
+#: includes/admin/class-wc-pb-admin-notices.php:444
 msgid "<strong>WooCommerce Product Bundles</strong> has been updated! To keep things running smoothly, your database needs to be updated, as well."
 msgstr "تم تحديث <strong>حِزم المنتجات من WooCommerce</strong>! للحفاظ على سير الأمور بسلاسة، يتعين عليك كذلك تحديث قاعدة بياناتك."
 
 #. translators: Force update prompt
-#: includes/admin/class-wc-pb-admin-notices.php:362
+#: includes/admin/class-wc-pb-admin-notices.php:439
 msgid "<strong>WooCommerce Product Bundles</strong> is updating your database.%s"
 msgstr "تقوم <strong>حِزم المنتجات من WooCommerce</strong> بتحديث قاعدة بياناتك.%s"
 
 #. translators: List of items
-#: includes/admin/class-wc-pb-admin-ajax.php:627
+#: includes/admin/class-wc-pb-admin-ajax.php:669
 msgid "Adjusted bundled line items: %s"
 msgstr "عناصر الأسطر المجمعة التي تم ضبطها: %s"
 
 #. translators: List of items
 #. translators: %s: List of added items
-#: includes/admin/class-wc-pb-admin-ajax.php:622
-#: includes/admin/class-wc-pb-admin-order.php:192
+#: includes/admin/class-wc-pb-admin-ajax.php:664
+#: includes/admin/class-wc-pb-admin-order.php:263
 msgid "Added bundled line items: %s"
 msgstr "عناصر الأسطر المجمعة المضافة: %s"
 
 #. translators: List of items
-#: includes/admin/class-wc-pb-admin-ajax.php:617
+#: includes/admin/class-wc-pb-admin-ajax.php:659
 msgid "Deleted bundled line items: %s"
 msgstr "عناصر الأسطر المجمعة المحذوفة: %s"
 
 #. translators: %1$s: Product title, %2$s: SKU
-#: includes/admin/class-wc-pb-admin-ajax.php:610
+#: includes/admin/class-wc-pb-admin-ajax.php:652
 msgctxt "bundled items change note format"
 msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
 
 #. translators: %1$s: SKU, %2$s: Bundled item ID
 #. translators: %1$s: Product SKU, %2$s: Product identifier
-#: includes/admin/class-wc-pb-admin-ajax.php:604
-#: includes/admin/class-wc-pb-admin-order.php:181
+#: includes/admin/class-wc-pb-admin-ajax.php:646
+#: includes/admin/class-wc-pb-admin-order.php:252
 msgctxt "bundled items stock change note sku with id format"
 msgid "%1$s:%2$s"
 msgstr "%1$s:%2$s"
 
 #. translators: %1$s: error, %2$s: reason
-#: includes/admin/class-wc-pb-admin-ajax.php:480
+#: includes/admin/class-wc-pb-admin-ajax.php:522
 msgctxt "edit bundle in order: formatted validation message"
 msgid "%1$s %2$s"
-msgstr ""
+msgstr "%1$s %2$s"
 
-#: includes/admin/class-wc-pb-admin-ajax.php:475
+#: includes/admin/class-wc-pb-admin-ajax.php:517
 msgid "The submitted configuration is invalid."
 msgstr "التكوين المرسَل غير صالح."
 
-#: includes/admin/class-wc-pb-admin-ajax.php:266
+#: includes/admin/class-wc-pb-admin-ajax.php:248
 msgid "The selected product is invalid."
 msgstr "المنتج المحدد غير صالح."
 
-#: includes/admin/class-wc-pb-admin-ajax.php:263
+#: includes/admin/class-wc-pb-admin-ajax.php:284
 msgid "The selected product cannot be bundled. Please select a simple product, a variable product, or a simple/variable subscription."
 msgstr "يتعذر تجميع المنتج المحدد. يرجى تحديد منتج بسيط أو منتج متغير أو اشتراك بسيط/متغير."
 
@@ -2129,20 +2262,20 @@ msgstr "معرّف المنتج المجمع."
 msgid "Bundle ID."
 msgstr "معرّف الحزمة."
 
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-data-store.php:168
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-data-store.php:184
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-data-store.php:182
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-data-store.php:198
 msgid "Sorry, fetching revenue data failed."
 msgstr "عذرًا، فشل إحضار بيانات العائدات."
 
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:403
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:404
 msgid "Limit stats fields to the specified items."
 msgstr "حدِّد حقول الإحصاءات على عناصر محدَّدة."
 
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:393
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:394
 msgid "Segment the response by additional constraint."
 msgstr "يمكنك تقسيم الرد حسب القيد الإضافي."
 
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:370
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:371
 msgid "Time interval to use for buckets in the returned data."
 msgstr "الفاصل الزمني المطلوب استخدامه للفترات في البيانات التي تم إرجاعها."
 
@@ -2160,6 +2293,7 @@ msgid "N. Revenue"
 msgstr "N. الإيراد"
 
 #: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-rest-controller.php:350
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:166
 msgid "Bundled Items Sold"
 msgstr "العناصر المجمعة المبيعة"
 
@@ -2181,7 +2315,7 @@ msgid "Add additional piece of info about each product to the report."
 msgstr "أضف المزيد من المعلومات إلى التقرير حول كل منتج."
 
 #: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-rest-controller.php:308
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:384
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:385
 #: includes/admin/analytics/reports/stock/class-wc-pb-analytics-stock-rest-controller.php:281
 msgid "Limit result to items with specified product ids."
 msgstr "يمكنك حصر النتيجة على العناصر ذات مُعرِّفات المنتجات المُحدَّدة."
@@ -2191,35 +2325,35 @@ msgid "Indicates whether all the conditions should be true for the resulting set
 msgstr "يشير إلى ما إذا كانت جميع الشروط ينبغي أن تكون صحيحة لمجموعة النتائج أم لا، أو إذا كان أي شرط منها كافيًا. يؤثر التطابق في المعلمات الآتية: status_is, status_is_not, product_includes, product_excludes, coupon_includes, coupon_excludes, customer, categories"
 
 #: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-rest-controller.php:283
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:357
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:358
 #: includes/admin/analytics/reports/stock/class-wc-pb-analytics-stock-rest-controller.php:270
 msgid "Sort collection by object attribute."
 msgstr "ترتيب المجموعة باستخدام خاصية الكائن."
 
 #: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-rest-controller.php:276
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:350
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:351
 #: includes/admin/analytics/reports/stock/class-wc-pb-analytics-stock-rest-controller.php:263
 msgid "Order sort attribute ascending or descending."
 msgstr "خاصية الترتيب إما تصاعدي أو تنازلي."
 
 #: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-rest-controller.php:270
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:344
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:345
 msgid "Limit response to resources published before a given ISO8601 compliant date."
 msgstr "حصر الرد على المصادر المنشورة قبل تاريخ مُعطى ومتوافق مع معيار ISO8601."
 
 #: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-rest-controller.php:264
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:338
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:339
 msgid "Limit response to resources published after a given ISO8601 compliant date."
 msgstr "حصر الرد على المصادر المنشورة بعد تاريخ مُعطى ومتوافق مع معيار ISO8601."
 
 #: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-rest-controller.php:255
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:329
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:330
 #: includes/admin/analytics/reports/stock/class-wc-pb-analytics-stock-rest-controller.php:254
 msgid "Maximum number of items to be returned in result set."
 msgstr "العدد الأقصى للعناصر ليتم إرجاعه في النتائج."
 
 #: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-rest-controller.php:247
-#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:321
+#: includes/admin/analytics/reports/revenue/stats/class-wc-pb-analytics-revenue-stats-rest-controller.php:322
 #: includes/admin/analytics/reports/stock/class-wc-pb-analytics-stock-rest-controller.php:246
 msgid "Current page of the collection."
 msgstr "الصفحة الحالية للمجموعة."
@@ -2269,36 +2403,36 @@ msgid "Product ID."
 msgstr "مُعرف المنتج."
 
 #. translators: %s is product name
-#: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-data-store.php:219
+#: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-data-store.php:237
 msgid "(Deleted)"
 msgstr "(محذوف)"
 
 #. translators: %s is product name
-#: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-data-store.php:219
+#: includes/admin/analytics/reports/revenue/class-wc-pb-analytics-revenue-data-store.php:237
 msgid "%s (Deleted)"
 msgstr "%s (محذوف)"
 
-#: includes/admin/analytics/class-wc-pb-admin-analytics.php:95
+#: includes/admin/analytics/class-wc-pb-admin-analytics.php:99
 msgid "Bundles"
 msgstr "الحزم"
 
-#: includes/admin/analytics/class-wc-pb-admin-analytics-sync.php:523
+#: includes/admin/analytics/class-wc-pb-admin-analytics-sync.php:645
 msgid "Regenerates historical Revenue data under <strong>Analytics > Bundles</strong>."
 msgstr "يعيد إنشاء بيانات الإيرادات المحفوظة أسفل <strong>التحليلات > الحِزم</strong>."
 
-#: includes/admin/analytics/class-wc-pb-admin-analytics-sync.php:522
+#: includes/admin/analytics/class-wc-pb-admin-analytics-sync.php:644
 msgid "Regenerate data"
 msgstr "إعادة إنشاء البيانات"
 
-#: includes/admin/analytics/class-wc-pb-admin-analytics-sync.php:521
+#: includes/admin/analytics/class-wc-pb-admin-analytics-sync.php:643
 msgid "Regenerate Product Bundles revenue analytics data"
 msgstr "إعادة إنشاء بيانات تحليلات إيرادات حِزم المنتجات"
 
-#: includes/admin/analytics/class-wc-pb-admin-analytics-sync.php:146
+#: includes/admin/analytics/class-wc-pb-admin-analytics-sync.php:147
 msgid "Tool ran."
 msgstr "تم تشغيل الأداة."
 
-#: includes/admin/analytics/class-wc-pb-admin-analytics-sync.php:129
+#: includes/admin/analytics/class-wc-pb-admin-analytics-sync.php:130
 msgid "Tool ran. No orders found to process."
 msgstr "تم تشغيل الأداة. لم يتم العثور على طلبات لمعالجتها."
 

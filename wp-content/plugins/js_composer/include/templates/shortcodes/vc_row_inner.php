@@ -5,30 +5,33 @@
  * This template can be overridden by copying it to yourtheme/vc_templates/vc_row_inner.php.
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
+ *
+ * @version 9.1
+ *
+ * @var WPBakeryShortCode_Vc_Row_Inner $this
+ * @var array $atts
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
+$el_class = $equal_height = $content_placement = $css = $el_id = '';
+$disable_element = '';
+$output = $after_output = '';
+$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
+extract( $atts );
 /**
- * Shortcode attributes
+ * Shortcode attributes.
  *
- * @var array $atts
+ * @var string $disable_element
  * @var string $el_class
  * @var string $css
  * @var string $el_id
  * @var string $equal_height
  * @var string $content_placement
  * @var string $content - shortcode content
- * Shortcode class
- * @var WPBakeryShortCode_Vc_Row_Inner $this
  */
-$el_class = $equal_height = $content_placement = $css = $el_id = '';
-$disable_element = '';
-$output = $after_output = '';
-$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
-extract( $atts );
 
 $el_class = $this->getExtraClass( $el_class );
 $css_classes = [
@@ -55,9 +58,8 @@ if ( vc_shortcode_custom_css_has_property( $css, [
 	$css_classes[] = 'vc_row-has-fill';
 }
 
-if ( ! empty( $atts['gap'] ) ) {
-	$css_classes[] = 'vc_column-gap-' . $atts['gap'];
-}
+$gap = ! empty( $atts['gap'] ) ? (float) $atts['gap'] : 0;
+$css_classes = $this->get_column_gap_css_classes( $gap, $css_classes );
 
 if ( ! empty( $equal_height ) ) {
 	$flex_row = true;
@@ -81,6 +83,13 @@ $wrapper_attributes = [];
 // build attributes for wrapper.
 if ( ! empty( $el_id ) ) {
 	$wrapper_attributes[] = 'id="' . esc_attr( $el_id ) . '"';
+}
+
+$inline_styles = [];
+$inline_styles = $this->get_column_gap_inline_styles( $gap, $atts['gap'] ?? '', $inline_styles );
+$style_wrapper_attribute = $this->get_inline_style_wrapper_attributes( $inline_styles );
+if ( '' !== $style_wrapper_attribute ) {
+	$wrapper_attributes[] = $style_wrapper_attribute;
 }
 
 $css_class = preg_replace( '/\s+/', ' ', apply_filters( VC_SHORTCODE_CUSTOM_CSS_FILTER_TAG, implode( ' ', array_filter( array_unique( $css_classes ) ) ), $this->getSettings()['base'], $atts ) );

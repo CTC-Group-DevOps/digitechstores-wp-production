@@ -2,6 +2,7 @@
 
 namespace WCML\Orders;
 
+use WPML\Collect\Support\Collection;
 use WPML\FP\Fns;
 use WPML\FP\Logic;
 use WPML\FP\Maybe;
@@ -63,6 +64,21 @@ class Helper {
 			->getOrElse( null );
 	}
 
+	public static function isSavedShopOrder( $orderId ) {
+		global $wpdb;
+
+		if ( COTHelper::isUsageEnabled() ) {
+			$order  = $wpdb->get_row( $wpdb->prepare( "SELECT type, status FROM {$wpdb->prefix}wc_orders WHERE id = %d", $orderId ) );
+			$type   = $order ? $order->type : null;
+			$status = $order ? $order->status : null;
+		} else {
+			$type   = get_post_type( $orderId );
+			$status = get_post_status( $orderId );
+		}
+
+		return 'shop_order' === $type && 'auto-draft' !== $status;
+	}
+
 	public static function setCurrency( $orderId, $currency ) {
 		Maybe::fromNullable( wc_get_order( $orderId ) )
 			->map( Fns::tap( invoke( 'set_currency' )->with( $currency ) ) )
@@ -79,6 +95,17 @@ class Helper {
 
 	public static function isOrderEditAdminScreen(): bool {
 		return COTHelper::isOrderEditAdminScreen() || LegacyHelper::isOrderEditAdminScreen();
+	}
+
+	public static function isOrderScreenSubmit( Collection $postData ): bool {
+		return 'shop_order' === $postData->get( 'post_type' )
+			|| 'edit_order' === $postData->get( 'action' );
+	}
+
+	public static function isSendingOrderDetails( Collection $postData ): bool {
+		return $postData->get( 'post_ID' )
+			&& self::isOrderScreenSubmit( $postData )
+			&& 'send_order_details' === $postData->get( 'wc_order_action' );
 	}
 
 	public static function isEditingNewOrderItems() {

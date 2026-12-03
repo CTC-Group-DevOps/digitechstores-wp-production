@@ -192,7 +192,7 @@ class WCML_Currency_Switcher_Options_Dialog extends WCML_Templates_Factory {
 	}
 
 	public function render() {
-		echo $this->get_view();
+		$this->show();
 	}
 
 	protected function init_template_base_dir() {
@@ -202,6 +202,6 @@ class WCML_Currency_Switcher_Options_Dialog extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'currency-switcher-options-dialog.twig';
+		return 'currency-switcher-options-dialog.php';
 	}
 }

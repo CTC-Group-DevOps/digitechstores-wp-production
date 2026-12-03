@@ -11,7 +11,7 @@ if ( ! defined( 'WOODMART_THEME_DIR' ) ) {
 	exit( 'No direct script access allowed' );
 }
 
-if ( ! function_exists( 'woodmart_shortcode_off_canvas_btn' ) ) {
+if ( ! function_exists( 'woodmart_off_canvas_btn' ) ) {
 	/**
 	 * Render off canvas button shortcode.
 	 *
@@ -98,6 +98,6 @@ if ( ! function_exists( 'woodmart_shortcode_off_canvas_btn' ) ) {
 		</div>
 
 		<?php
-		return apply_filters( 'vc_shortcode_output', ob_get_clean(), new WD_WPBakeryShortCodeFix(), $attr, 'woodmart_shortcode_off_canvas_btn' );
+		return apply_filters( 'vc_shortcode_output', ob_get_clean(), new WD_WPBakeryShortCodeFix( 'woodmart_off_canvas_btn' ), $attr, 'woodmart_off_canvas_btn' );
 	}
 }

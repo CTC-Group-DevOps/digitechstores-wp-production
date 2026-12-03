@@ -4,6 +4,7 @@ namespace WCML\Multicurrency\Shipping;
 
 use WCML\StandAlone\IStandAloneAction;
 use WCML\Utilities\AdminUrl;
+use WCML\Utilities\RequestValue;
 
 class ShippingHooksFactory implements \IWPML_Deferred_Action_Loader, \IWPML_Backend_Action_Loader, \IWPML_Frontend_Action_Loader, IStandAloneAction {
 
@@ -42,9 +43,9 @@ class ShippingHooksFactory implements \IWPML_Deferred_Action_Loader, \IWPML_Back
 	}
 
 	private function isAjaxOnShippingPageRequest() {
-		$getData = wpml_collect( $_GET );
 		$shippingActions = [ 'woocommerce_shipping_zone_add_method', 'woocommerce_shipping_zone_methods_save_changes' ];
 
-		return wp_doing_ajax() && wpml_collect( $shippingActions )->containsStrict( $getData->get( 'action' ) );
+		return wp_doing_ajax()
+			&& RequestValue::isOneOf( sanitize_text_field( wp_unslash( $_GET['action'] ?? '' ) ), $shippingActions );
 	}
 }

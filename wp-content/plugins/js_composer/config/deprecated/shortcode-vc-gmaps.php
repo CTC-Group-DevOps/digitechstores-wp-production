@@ -3,6 +3,7 @@
  * Configuration file for [vc_gmaps] shortcode of 'Google Maps' element.
  *
  * @see https://kb.wpbakery.com/docs/inner-api/vc_map/ for more detailed information about element attributes.
+ * @deprecated 8.3
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -18,6 +19,13 @@ return [
 	'element_default_class' => 'wpb_content_element',
 	'category' => esc_html__( 'Content', 'js_composer' ),
 	'description' => esc_html__( 'Map block', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_google_maps.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+	],
 	'params' => [
 		[
 			'type' => 'textfield',

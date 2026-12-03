@@ -2,6 +2,9 @@
 
 namespace WCML\Synchronization\Component;
 
+use WCML\Synchronization\StockStatusAction;
+use WCML\Utilities\SyncHash;
+
 class Stock extends SynchronizerForMeta {
 
 	const STOCK_META_KEY        = '_stock';
@@ -13,6 +16,20 @@ class Stock extends SynchronizerForMeta {
 
 	private static bool $pendingCountTransientsDelete = false;
 
+	private $stockStatusAction;
+
+	public function __construct(
+		\woocommerce_wpml         $woocommerceWpml,
+		\SitePress                $sitepress,
+		\WPML_Element_Translation $elementTranslations,
+		\wpdb                     $wpdb,
+		SyncHash                  $syncHashManager,
+		StockStatusAction         $stockStatusAction
+	) {
+		parent::__construct( $woocommerceWpml, $sitepress, $elementTranslations, $wpdb, $syncHashManager );
+		$this->stockStatusAction = $stockStatusAction;
+	}
+
 	public function run( $product, $translationsIds, $translationsLanguages ) {
 		$productId              = (int) $product->ID;
 		$productObject          = wc_get_product( $productId );
@@ -23,10 +40,11 @@ class Stock extends SynchronizerForMeta {
 			$translationsManagingStock = $this->elementTranslations->get_element_translations( $productIdManagingStock, false, false );
 		}
 
-		$writtenIds = array_merge(
-			$this->synchronizeMeta( $productIdManagingStock, $translationsManagingStock, self::STOCK_META_KEY ),
-			$this->synchronizeMeta( $productId, $translationsIds, self::STOCK_STATUS_META_KEY )
-		);
+		$statusesBefore = $this->getMeta( self::STOCK_STATUS_META_KEY, array_merge( [ $productId ], $translationsIds ) );
+
+		$stockWrittenIds  = $this->synchronizeMeta( $productIdManagingStock, $translationsManagingStock, self::STOCK_META_KEY );
+		$statusWrittenIds = $this->synchronizeStoredMeta( $productId, $translationsIds, self::STOCK_STATUS_META_KEY, $statusesBefore );
+		$writtenIds       = array_merge( $stockWrittenIds, $statusWrittenIds );
 		foreach ( array_intersect( $writtenIds, $translationsIds ) as $writtenId ) {
 			$this->syncHashManager->markChanged( $writtenId );
 		}
@@ -42,6 +60,20 @@ class Stock extends SynchronizerForMeta {
 			self::$pendingCountTransientsDelete = true;
 		} else {
 			self::deleteCountTransients();
+		}
+
+		$this->fireStockStatusActions( $statusWrittenIds, $statusesBefore, $productId );
+	}
+
+	private function fireStockStatusActions( $statusWrittenIds, $statusesBefore, $productId ) {
+		$changedIds = array_intersect( $statusWrittenIds, array_keys( $statusesBefore ) );
+		if ( ! $changedIds ) {
+			return;
+		}
+
+		$status = (string) $statusesBefore[ $productId ];
+		foreach ( $changedIds as $translationId ) {
+			$this->stockStatusAction->fire( (int) $translationId, $status );
 		}
 	}
 

@@ -20,6 +20,13 @@ return [
 	'content_element' => false,
 	'category' => esc_html__( 'Content', 'js_composer' ),
 	'description' => esc_html__( 'Collapsible content panels', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_accordion.min.js' ),
+			'deps' => [ 'jquery-core', 'jquery-ui-accordion' ],
+			'is_optimized' => true,
+		],
+	],
 	'params' => [
 		[
 			'type' => 'textfield',

@@ -8,6 +8,7 @@
  * @var bool $has_search
  * @var array $options
  * @var string|null $data_attr_string
+ * @var array $data
  *
  * @since 9.0
  */
@@ -25,6 +26,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 		}
 		if ( '' !== $name ) {
 			echo ' name="' . esc_attr( $name ) . '"';
+		}
+		if ( isset( $data['default_font_style'] ) && '' !== $data['default_font_style'] ) {
+			echo ' default[font_style]="' . esc_attr( $data['default_font_style'] ) . '"';
 		}
 		?>
 		<?php

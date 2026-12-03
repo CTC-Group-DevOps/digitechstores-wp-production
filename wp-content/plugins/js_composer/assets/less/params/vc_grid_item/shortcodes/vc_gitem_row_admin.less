@@ -1,6 +1,14 @@
 .wpb_vc_gitem_row {
-  margin: 0 auto; // TODO: add to list
+  margin: 0 auto 10px;
+  padding: 10px;
+  background: @white;
+  border-radius: @vc_border_radius;
+
   .vc_controls-row {
+    justify-content: center;
+    background-color: @vc_backend_controls_inactive_color;
+    border-radius: @vc_border_radius;
+
     .vc_column-delete {
       float: right;
       display: block;
@@ -10,52 +18,17 @@
         display: none;
       }
       &:hover {
-        background-color: #ffe0e0;
+        background-color: @vc_backend_controls_active_color;
       }
     }
-    .vc_row_layouts.vc_control {
-      // Push subsequent controls to the right so the drag handle stays on the left
-      // and any future controls between get whatever space they need.
-      margin-right: auto;
-    }
-    .vc_row_layouts {
-      background: #ffffff;
-    }
-    .vc_row_layouts {
-      margin-left: 0;
+
+    .vc_control {
+      background-color: transparent;
+      border-radius: 0 !important;
+
       &:hover {
-        left: 0;
-        height: 16px;
-        position: relative;
+        background-color: @vc_backend_controls_active_color;
       }
     }
   }
 }
-
-.wpb_row_container {
-  > .wpb_vc_gitem_col.wpb_vc_column {
-    > .vc_controls, > .wpb_element_wrapper {
-      background-color: #ffffff;
-    }
-
-  }
-}
-//
-//.wpb_vc_gitem_col {
-//  &.vc_col-sm-4 {
-//    .wpb_content_element {
-//      > .vc_controls {
-//        .vc_controls-cc {
-//          .vc_clearfix();
-//        }
-//        .vc_element-name {
-//          float: none;
-//          display: block;
-//          .vc_btn-content {
-//            overflow: hidden;
-//          }
-//        }
-//      }
-//    }
-//  }
-//}

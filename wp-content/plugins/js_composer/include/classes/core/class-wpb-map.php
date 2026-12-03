@@ -29,7 +29,7 @@ class WPBMap {
 	 *
 	 * @var array
 	 */
-	protected static $sc = [];
+	protected static array $sc = [];
 
 	/**
 	 * Scopes for shortcodes mapping.
@@ -50,7 +50,7 @@ class WPBMap {
 	/**
 	 * Indicates whether shortcodes are sorted.
 	 *
-	 * @var bool
+	 * @var array|false
 	 */
 	protected static $sorted_sc = false;
 
@@ -64,21 +64,21 @@ class WPBMap {
 	/**
 	 * User-specific shortcode data.
 	 *
-	 * @var bool
+	 * @var array|false
 	 */
 	protected static $user_sc = false;
 
 	/**
 	 * User-specific sorted shortcodes.
 	 *
-	 * @var array
+	 * @var array|false
 	 */
 	protected static $user_sorted_sc = false;
 
 	/**
 	 * User-specific categories.
 	 *
-	 * @var bool
+	 * @var array|false
 	 */
 	protected static $user_categories = false;
 
@@ -136,7 +136,7 @@ class WPBMap {
 	 * @see Vc_Mapper::iniy.
 	 * @static
 	 */
-	public static function setInit( $value = true ) {
+	public static function setInit( $value = true ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		self::$is_init = $value;
 	}
 
@@ -146,18 +146,13 @@ class WPBMap {
 	 * @static
 	 * @return mixed
 	 */
-	protected static function getSettings() {
+	protected static function getSettings() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		global $current_user;
 
-		// @todo fix_roles? what is this and why it is inside class-wpb-map?
 		if ( null !== self::$settings ) {
 			if ( function_exists( 'wp_get_current_user' ) ) {
 				wp_get_current_user();
-				/**
-				 * Get use group access rules.
-				 *
-				 * @var Vc_Settings $settings
-				 */
+
 				if ( ! empty( $current_user->roles ) ) {
 					self::$user_role = $current_user->roles[0];
 				} else {
@@ -206,7 +201,7 @@ class WPBMap {
 	}
 
 	/**
-	 * Get list deprecated params for specific param types.
+	 * Get list deprecated params for specific param types, '*' matches any type.
 	 *
 	 * @return array
 	 * @since 9.0
@@ -225,6 +220,12 @@ class WPBMap {
 				'param_type' => 'textarea_ace',
 				'alternative' => 'settings["mode"]',
 			],
+			'std' => [
+				'param_type' => '*',
+				'alternative' => 'settings["default"]',
+				// kept for b.c. next to settings['default'] is not reported.
+				'settings_key' => 'default',
+			],
 		];
 	}
 
@@ -236,7 +237,7 @@ class WPBMap {
 	 *
 	 * @return void
 	 */
-	protected static function checkDeprecatedParams( $tag, $attributes ) {
+	protected static function checkDeprecatedParams( $tag, $attributes ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		if ( ! isset( $attributes['params'] ) || ! is_array( $attributes['params'] ) ) {
 			return;
 		}
@@ -306,11 +307,16 @@ class WPBMap {
 				continue;
 			}
 
-			if ( ! array_key_exists( $attr_key, $deprecated_params_keys ) ) {
+			if ( ! self::is_deprecated_key( $attr_key, $deprecated_params_keys ) ) {
 				continue;
 			}
 
-			if ( $param['type'] !== $deprecated_params_keys[ $attr_key ]['param_type'] ) {
+			if ( ! self::is_deprecated_param_type( $param, $deprecated_params_keys[ $attr_key ] ) ) {
+				continue;
+			}
+
+			// Deprecated key kept next to its settings replacement is for b.c., not deprecated usage.
+			if ( self::has_settings_replacement( $param, $deprecated_params_keys[ $attr_key ] ) ) {
 				continue;
 			}
 
@@ -329,6 +335,46 @@ class WPBMap {
 		}
 
 		return $deprecated_warnings;
+	}
+
+	/**
+	 * Check if param key is in the deprecated keys list.
+	 *
+	 * @param string $attr_key
+	 * @param array $deprecated_params_keys
+	 * @return bool
+	 * @since 9.1
+	 */
+	protected static function is_deprecated_key( $attr_key, $deprecated_params_keys ) {
+		return array_key_exists( $attr_key, $deprecated_params_keys );
+	}
+
+	/**
+	 * Check if deprecated key data applies to the param type, '*' matches any type.
+	 *
+	 * @param array $param
+	 * @param array $deprecated_param_data Deprecated key data.
+	 * @return bool
+	 * @since 9.1
+	 */
+	protected static function is_deprecated_param_type( $param, $deprecated_param_data ) {
+		return '*' === $deprecated_param_data['param_type'] || $param['type'] === $deprecated_param_data['param_type'];
+	}
+
+	/**
+	 * Check if param already has the settings key that replaces the deprecated one.
+	 *
+	 * @param array $param
+	 * @param array $deprecated_param_data Deprecated key data.
+	 * @return bool
+	 * @since 9.1
+	 */
+	protected static function has_settings_replacement( $param, $deprecated_param_data ) {
+		if ( ! isset( $deprecated_param_data['settings_key'], $param['settings'] ) || ! is_array( $param['settings'] ) ) {
+			return false;
+		}
+
+		return array_key_exists( $deprecated_param_data['settings_key'], $param['settings'] );
 	}
 
 	/**
@@ -368,8 +414,6 @@ class WPBMap {
 
 				return true;
 			}
-
-			return false;
 		}
 		if ( empty( $attributes['name'] ) ) {
 			throw new Exception( sprintf( esc_html__( 'Wrong name for shortcode:%s. Name required', 'js_composer' ), esc_html( $tag ) ) );
@@ -377,6 +421,7 @@ class WPBMap {
 			throw new Exception( sprintf( esc_html__( 'Wrong base for shortcode:%s. Base required', 'js_composer' ), esc_html( $tag ) ) );
 		} else {
 			self::checkDeprecatedParams( $tag, $attributes );
+			$attributes = self::normalize_params_default( $attributes );
 
 			if ( self::getScope() !== 'default' ) {
 				if ( ! isset( self::$scopes[ self::getScope() ] ) ) {
@@ -393,8 +438,6 @@ class WPBMap {
 
 			return true;
 		}
-
-		return false;
 	}
 
 	/**
@@ -414,7 +457,7 @@ class WPBMap {
 	 * @return bool
 	 * @since 4.9
 	 */
-	public static function leanMap( $tag, $settings_function = null, $settings_file = null, $attributes = [] ) {
+	public static function leanMap( $tag, $settings_function = null, $settings_file = null, $attributes = [] ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		if ( in_array( $tag, self::$removedElements, true ) ) {
 			return false;
 		}
@@ -455,7 +498,7 @@ class WPBMap {
 	 * @param bool $force - force data generation even data already generated.
 	 * @throws \Exception
 	 */
-	protected static function generateUserData( $force = false ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
+	protected static function generateUserData( $force = false ) { // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		if ( ! $force && false !== self::$user_sc && false !== self::$user_categories ) {
 			return;
 		}
@@ -465,7 +508,7 @@ class WPBMap {
 		self::$user_sorted_sc = [];
 		$deprecated = 'deprecated';
 		$add_deprecated = false;
-		if ( is_array( self::$sc ) && ! empty( self::$sc ) ) {
+		if ( ! empty( self::$sc ) ) {
 			foreach ( array_keys( self::$sc ) as $name ) {
 				self::setElementSettings( $name );
 				if ( ! isset( self::$sc[ $name ] ) ) {
@@ -474,7 +517,7 @@ class WPBMap {
 				$values = self::$sc[ $name ];
 				if ( vc_user_access_check_shortcode_all( $name ) ) {
 					if ( ! isset( $values['content_element'] ) || true === $values['content_element'] ) {
-						$categories = isset( $values['category'] ) ? $values['category'] : '_other_category_';
+						$categories = $values['category'] ?? '_other_category_';
 						$values['_category_ids'] = [];
 						if ( isset( $values['deprecated'] ) && false !== $values['deprecated'] ) {
 							$add_deprecated = true;
@@ -529,7 +572,7 @@ class WPBMap {
 	 * @param bool $force - force data generation even data already generated.
 	 * @throws \Exception
 	 */
-	protected static function generateData( $force = false ) {
+	protected static function generateData( $force = false ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		if ( ! $force && false !== self::$categories ) {
 			return;
 		}
@@ -547,7 +590,7 @@ class WPBMap {
 	 * @static
 	 * @return array
 	 */
-	public static function getShortCodes() {
+	public static function getShortCodes() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return self::$sc;
 	}
 
@@ -558,7 +601,7 @@ class WPBMap {
 	 * @return array
 	 * @throws \Exception
 	 */
-	public static function getAllShortCodes() {
+	public static function getAllShortCodes() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		self::generateData();
 
 		return self::$sc;
@@ -571,7 +614,7 @@ class WPBMap {
 	 * @return bool
 	 * @throws \Exception
 	 */
-	public static function getSortedAllShortCodes() {
+	public static function getSortedAllShortCodes() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		self::generateData();
 
 		return self::$sorted_sc;
@@ -586,7 +629,7 @@ class WPBMap {
 	 * @return array
 	 * @throws \Exception
 	 */
-	public static function getSortedUserShortCodes() {
+	public static function getSortedUserShortCodes() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		self::generateUserData();
 
 		return self::$user_sorted_sc;
@@ -596,10 +639,10 @@ class WPBMap {
 	 * Get list of mapped shortcode settings for current user.
 	 *
 	 * @static
-	 * @return bool - associated array of shortcodes settings with tag as the key.
+	 * @return array|bool - associated array of shortcodes settings with tag as the key, or false if not generated yet.
 	 * @throws \Exception
 	 */
-	public static function getUserShortCodes() {
+	public static function getUserShortCodes() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		self::generateUserData();
 
 		return self::$user_sc;
@@ -615,7 +658,7 @@ class WPBMap {
 	 * @return array|null null @since 4.4.3
 	 * @throws \Exception
 	 */
-	public static function getShortCode( $tag ) {
+	public static function getShortCode( $tag ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return self::setElementSettings( $tag );
 	}
 
@@ -629,7 +672,7 @@ class WPBMap {
 	 * @since 4.5.2
 	 * @static
 	 */
-	public static function getUserShortCode( $tag ) {
+	public static function getUserShortCode( $tag ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		self::generateUserData();
 		if ( isset( self::$user_sc[ $tag ] ) && is_array( self::$user_sc[ $tag ] ) ) {
 			$shortcode = self::$user_sc[ $tag ];
@@ -658,7 +701,7 @@ class WPBMap {
 	 * @return array
 	 * @throws \Exception
 	 */
-	public static function getCategories() {
+	public static function getCategories() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		self::generateData();
 
 		return self::$categories;
@@ -674,7 +717,7 @@ class WPBMap {
 	 * @return bool
 	 * @throws \Exception
 	 */
-	public static function getUserCategories() {
+	public static function getUserCategories() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		self::generateUserData();
 
 		return self::$user_categories;
@@ -690,7 +733,7 @@ class WPBMap {
 	 *
 	 * @return bool
 	 */
-	public static function dropParam( $name, $attribute_name ) {
+	public static function dropParam( $name, $attribute_name ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$currentScope = self::getScope();
 		if ( 'default' !== $currentScope ) {
 			self::setScope( 'default' );
@@ -733,7 +776,7 @@ class WPBMap {
 	 * @return bool| array
 	 * @throws \Exception
 	 */
-	public static function getParam( $tag, $param_name ) {
+	public static function getParam( $tag, $param_name ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$currentScope = self::getScope();
 		$element = false;
 		if ( 'default' !== $currentScope ) {
@@ -816,7 +859,7 @@ class WPBMap {
 	 *
 	 * @return bool - true if added, false if scheduled/rejected
 	 */
-	public static function addParam( $name, $attribute = [] ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
+	public static function addParam( $name, $attribute = [] ) { // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$currentScope = self::getScope();
 		if ( 'default' !== $currentScope ) {
 			self::setScope( 'default' );
@@ -839,7 +882,8 @@ class WPBMap {
 		} elseif ( ! isset( $attribute['param_name'] ) ) {
 			throw new Exception( sprintf( esc_html__( "Wrong attribute for '%s' shortcode. Attribute 'param_name' required", 'js_composer' ), esc_html( $name ) ) );
 		} else {
-
+			self::checkDeprecatedParams( $name, [ 'params' => [ $attribute ] ] );
+			$attribute = self::normalize_param_default( $attribute );
 			$replaced = false;
 
 			if ( is_array( self::$sc[ $name ]['params'] ) ) {
@@ -862,8 +906,6 @@ class WPBMap {
 
 			return true;
 		}
-
-		return false;
 	}
 
 	/**
@@ -876,7 +918,7 @@ class WPBMap {
 	 *
 	 * @return bool
 	 */
-	public static function mutateParam( $name, $attribute = [] ) {
+	public static function mutateParam( $name, $attribute = [] ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$currentScope = self::getScope();
 		if ( 'default' !== $currentScope ) {
 			self::setScope( 'default' );
@@ -899,13 +941,13 @@ class WPBMap {
 		} elseif ( ! isset( $attribute['param_name'] ) ) {
 			throw new Exception( sprintf( esc_html__( "Wrong attribute for '%s' shortcode. Attribute 'param_name' required", 'js_composer' ), esc_html( $name ) ) );
 		} else {
-
+			$attribute = self::normalize_param_default( $attribute );
 			$replaced = false;
 
 			foreach ( self::$sc[ $name ]['params'] as $index => $param ) {
 				if ( $param['param_name'] === $attribute['param_name'] ) {
 					$replaced = true;
-					self::$sc[ $name ]['params'][ $index ] = array_merge( $param, $attribute );
+					self::$sc[ $name ]['params'][ $index ] = self::merge_param( $param, $attribute );
 					break;
 				}
 			}
@@ -921,6 +963,62 @@ class WPBMap {
 	}
 
 	/**
+	 * Merge param attributes, keeping existing settings keys.
+	 *
+	 * @param array $param
+	 * @param array $attribute
+	 * @return array
+	 * @since 9.1
+	 */
+	protected static function merge_param( $param, $attribute ) {
+		$merged = array_merge( $param, $attribute );
+		if ( isset( $param['settings'], $attribute['settings'] ) && is_array( $param['settings'] ) && is_array( $attribute['settings'] ) ) {
+			$merged['settings'] = array_merge( $param['settings'], $attribute['settings'] );
+		}
+
+		return $merged;
+	}
+
+	/**
+	 * Keep element params default in both settings['default'] and deprecated 'std'.
+	 *
+	 * @param array $settings Element settings.
+	 * @return array
+	 * @since 9.1
+	 */
+	protected static function normalize_params_default( $settings ) {
+		if ( isset( $settings['params'] ) && is_array( $settings['params'] ) ) {
+			$settings['params'] = array_map( [ self::class, 'normalize_param_default' ], $settings['params'] );
+		}
+
+		return $settings;
+	}
+
+	/**
+	 * Keep param default in both settings['default'] and deprecated 'std', including param_group params.
+	 *
+	 * @param mixed $param
+	 * @return mixed
+	 * @since 9.1
+	 */
+	protected static function normalize_param_default( $param ) {
+		if ( ! is_array( $param ) ) {
+			return $param;
+		}
+		// settings['default'] wins, deprecated 'std' is used only when it's missing and still stored for third-party code reading it.
+		if ( isset( $param['settings']['default'] ) ) {
+			$param['std'] = $param['settings']['default'];
+		} elseif ( array_key_exists( 'std', $param ) ) {
+			$param['settings']['default'] = $param['std'];
+		}
+		if ( isset( $param['type'], $param['params'] ) && 'param_group' === $param['type'] && is_array( $param['params'] ) ) {
+			$param['params'] = array_map( [ self::class, 'normalize_param_default' ], $param['params'] );
+		}
+
+		return $param;
+	}
+
+	/**
 	 * Removes shortcode from mapping list.
 	 *
 	 * @static
@@ -929,7 +1027,7 @@ class WPBMap {
 	 *
 	 * @return bool
 	 */
-	public static function dropShortcode( $name ) {
+	public static function dropShortcode( $name ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$currentScope = self::getScope();
 		if ( 'default' !== $currentScope ) {
 			self::setScope( 'default' );
@@ -955,7 +1053,7 @@ class WPBMap {
 	 *
 	 * @return bool
 	 */
-	public static function dropAllShortcodes() {
+	public static function dropAllShortcodes() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$currentScope = self::getScope();
 		if ( 'default' !== $currentScope ) {
 			self::setScope( 'default' );
@@ -988,8 +1086,8 @@ class WPBMap {
 	 * @static
 	 *
 	 * @param string $name - shortcode' name.
-	 * @param string $setting_name - option key name or the array of options.
-	 * @param string $value - value of settings if $setting_name is option key.
+	 * @param string|array $setting_name - option key name or the array of options.
+	 * @param string|array $value - value of settings if $setting_name is option key.
 	 *
 	 * @return array|bool
 	 * @throws \Exception
@@ -1028,7 +1126,9 @@ class WPBMap {
 				$value = array_merge( $value );
 			}
 			self::$sc[ $name ][ $setting_name ] = $value;
-			wpbakery()->updateShortcodeSetting( $name, $setting_name, $value );
+			self::checkDeprecatedParams( $name, [ $setting_name => $value ] );
+			self::$sc[ $name ] = self::normalize_params_default( self::$sc[ $name ] );
+			wpbakery()->updateShortcodeSetting( $name, $setting_name, self::$sc[ $name ][ $setting_name ] );
 		}
 
 		return self::$sc;
@@ -1040,7 +1140,7 @@ class WPBMap {
 	 * @static
 	 * @return string
 	 */
-	public static function getTagsRegexp() {
+	public static function getTagsRegexp() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		if ( empty( self::$tags_regexp ) ) {
 			self::$tags_regexp = implode( '|', array_keys( self::$sc ) );
 		}
@@ -1062,9 +1162,7 @@ class WPBMap {
 		$a_weight = isset( $a['weight'] ) ? (int) $a['weight'] : 0;
 		$b_weight = isset( $b['weight'] ) ? (int) $b['weight'] : 0;
 		if ( $a_weight === $b_weight ) {
-			// @codingStandardsIgnoreLine
 			$cmpa = array_search( $a, (array) self::$user_sorted_sc, true );
-			// @codingStandardsIgnoreLine
 			$cmpb = array_search( $b, (array) self::$user_sorted_sc, true );
 
 			return ( $cmpa > $cmpb ) ? 1 : - 1;
@@ -1079,36 +1177,35 @@ class WPBMap {
 	 * @param array $shortcodes
 	 * @return array
 	 */
-	public static function collectCategories( &$shortcodes ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
+	public static function collectCategories( &$shortcodes ) { // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$categories_list = [];
 		$deprecated = 'deprecated';
 		$add_deprecated = false;
-		if ( is_array( $shortcodes ) && ! empty( $shortcodes ) ) {
-			foreach ( $shortcodes as $name => $values ) {
-				$values['_category_ids'] = [];
-				if ( isset( $values['deprecated'] ) && false !== $values['deprecated'] ) {
-					$add_deprecated = true;
-					$values['_category_ids'][] = 'deprecated';
-				} elseif ( isset( $values['category'] ) ) {
-					$categories = $values['category'];
-					if ( is_array( $categories ) && ! empty( $categories ) ) {
-						foreach ( $categories as $c ) {
-							if ( false === array_search( $c, $categories_list, true ) ) {
-								$categories[] = $c;
-							}
-							$values['_category_ids'][] = md5( $c );
+		foreach ( $shortcodes as $name => $values ) {
+			$values['_category_ids'] = [];
+			if ( isset( $values['deprecated'] ) && false !== $values['deprecated'] ) {
+				$add_deprecated = true;
+				$values['_category_ids'][] = 'deprecated';
+			} elseif ( isset( $values['category'] ) ) {
+				$categories = $values['category'];
+				if ( is_array( $categories ) && ! empty( $categories ) ) {
+					foreach ( $categories as $c ) {
+						if ( false === array_search( $c, $categories_list, true ) ) {
+							$categories[] = $c;
 						}
-					} else {
-						if ( false === array_search( $categories, $categories_list, true ) ) {
-							$categories_list[] = $categories;
-						}
-						// string $categories - unique id's for category.
-						$values['_category_ids'][] = md5( $categories );
+						$values['_category_ids'][] = md5( $c );
 					}
+				} else {
+					if ( false === array_search( $categories, $categories_list, true ) ) {
+						$categories_list[] = $categories;
+					}
+					// string $categories - unique id's for category.
+					$values['_category_ids'][] = md5( $categories );
 				}
-				$shortcodes[ $name ] = $values;
 			}
+			$shortcodes[ $name ] = $values;
 		}
+
 		if ( $add_deprecated ) {
 			$categories_list[] = $deprecated;
 		}
@@ -1125,7 +1222,7 @@ class WPBMap {
 	 * @throws \Exception
 	 * @since 4.9
 	 */
-	public static function setElementSettings( $tag ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
+	public static function setElementSettings( $tag ) { // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$currentScope = self::getScope();
 		if ( 'default' !== $currentScope ) {
 			if ( isset( self::$scopes[ $currentScope ], self::$scopes[ $currentScope ][ $tag ] ) && ! in_array( $tag, self::$removedElements, true ) ) {
@@ -1142,6 +1239,7 @@ class WPBMap {
 				self::$scopes[ $currentScope ][ $tag ]['base'] = $tag;
 				self::$init_elements_scoped[ $currentScope ][ $tag ] = true;
 				self::checkDeprecatedParams( $tag, self::$scopes[ $currentScope ][ $tag ] );
+				self::$scopes[ $currentScope ][ $tag ] = self::normalize_params_default( self::$scopes[ $currentScope ][ $tag ] );
 
 				vc_mapper()->callElementActivities( $tag );
 
@@ -1164,6 +1262,7 @@ class WPBMap {
 		self::$sc[ $tag ]['base'] = $tag;
 		self::$init_elements[ $tag ] = true;
 		self::checkDeprecatedParams( $tag, self::$sc[ $tag ] );
+		self::$sc[ $tag ] = self::normalize_params_default( self::$sc[ $tag ] );
 
 		vc_mapper()->callElementActivities( $tag );
 
@@ -1175,7 +1274,7 @@ class WPBMap {
 	 *
 	 * @since 4.9
 	 */
-	public static function addAllMappedShortcodes() {
+	public static function addAllMappedShortcodes() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		foreach ( self::$sc as $tag => $settings ) {
 			if ( ! in_array( $tag, self::$removedElements, true ) && ! shortcode_exists( $tag ) ) {
 				add_shortcode( $tag, 'vc_do_shortcode' );
@@ -1197,7 +1296,7 @@ class WPBMap {
 	 *
 	 * @param string $scope
 	 */
-	public static function setScope( $scope = 'default' ) {
+	public static function setScope( $scope = 'default' ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		if ( ! isset( self::$scopes[ $scope ] ) ) {
 			self::$scopes[ $scope ] = [];
 			self::$init_elements_scoped[ $scope ] = [];
@@ -1208,7 +1307,7 @@ class WPBMap {
 	/**
 	 * Reset scope to default.
 	 */
-	public static function resetScope() {
+	public static function resetScope() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		self::$scope = 'default';
 	}
 
@@ -1217,7 +1316,7 @@ class WPBMap {
 	 *
 	 * @return string
 	 */
-	public static function getScope() {
+	public static function getScope() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return self::$scope;
 	}
 }

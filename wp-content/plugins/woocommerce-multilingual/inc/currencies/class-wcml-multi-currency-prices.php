@@ -1,8 +1,13 @@
 <?php
 
 use WCML\COT\Helper as COTHelper;
+use Automattic\WooCommerce\Utilities\FeaturesUtil;
+use WCML\MultiCurrency\SessionChoiceGuard;
 use WCML\Orders\Helper as OrdersHelper;
 use WCML\Orders\Legacy\Helper as LegacyHelper;
+use WCML\ProductCache\Hooks as ProductCacheHooks;
+use WCML\Request\MainQuery;
+use WCML\Utilities\WcAdminPages;
 use WPML\FP\Fns;
 use WPML\FP\Just;
 use WPML\FP\Logic;
@@ -20,11 +25,32 @@ class WCML_Multi_Currency_Prices {
 
 	private const RECALCULATION_SIGNATURE_SESSION_KEY = 'wcml_recalculate_totals_signature';
 
+	private const SHIPPING_CHOICE_SESSION_KEYS = [ 'chosen_shipping_methods', 'previous_shipping_methods', 'shipping_method_counts' ];
+
+	private const PRIORITY_AFTER_WC_STORES_TOTALS = PHP_INT_MAX;
+
+	private const PRIORITY_BEFORE_WC_APPLIES_SALE = 9;
+	private const PRIORITY_AFTER_WC_APPLIES_SALE  = 11;
+
 	private $currency_options;
 
 	private $multi_currency;
 
 	private $isSavingPost = false;
+
+	private $edited_order_currency = false;
+
+	private $priceFilterUnlocked = true;
+
+	private const SALE_SCHEDULE_KEYS = [ '_sale_price_dates_from', '_sale_price_dates_to' ];
+
+	private const PRICE_META_KEYS_KEPT       = 'kept';
+	private const PRICE_META_KEYS_PER_OBJECT = 'per_object';
+	private const PRICE_META_KEYS_UNKNOWN    = 'unknown';
+
+	private $priceMetaKeys;
+
+	private $priceMetaKeysCallbacks;
 
 	public function __construct( WCML_Multi_Currency $multi_currency, array $currency_options ) {
 		$this->multi_currency   = $multi_currency;
@@ -88,6 +114,13 @@ class WCML_Multi_Currency_Prices {
 		add_filter( 'wc_price_args', [ $this, 'filter_wc_price_args_on_order_admin_screen' ] );
 
 		add_action( 'woocommerce_cart_loaded_from_session', [ $this, 'recalculate_totals_if_unchanged' ], PHP_INT_MAX );
+		add_action( 'wcml_switch_currency', [ $this, 'reloadCartAfterCurrencySwitch' ] );
+
+		if ( MainQuery::isActionSchedulerRunner() ) {
+			add_action( 'shutdown', [ $this, 'doNotSaveShopperSession' ], SessionChoiceGuard::PRIORITY_BEFORE_WC_SAVES_SESSION );
+		}
+
+		add_action( 'woocommerce_after_calculate_totals', [ $this, 'storeRecalculationSignature' ], self::PRIORITY_AFTER_WC_STORES_TOTALS );
 
 		add_filter( 'option_woocommerce_price_thousand_sep', [ $this, 'filter_currency_thousand_sep_option' ] );
 		add_filter( 'option_woocommerce_price_decimal_sep', [ $this, 'filter_currency_decimal_sep_option' ] );
@@ -96,6 +129,15 @@ class WCML_Multi_Currency_Prices {
 
 		add_filter( 'wpml_pre_save_pro_translation', Fns::tap( [ $this, 'enableSavingPost' ] ) );
 		add_action( 'wpml_pro_translation_completed', [ $this, 'disableSavingPost' ] );
+
+		add_action( 'wc_before_products_starting_sales', [ $this, 'beforeWooCommerceAppliesSales' ] );
+		add_action( 'wc_after_products_starting_sales', [ $this, 'afterWooCommerceAppliesSales' ] );
+		add_action( 'wc_before_products_ending_sales', [ $this, 'beforeWooCommerceAppliesSales' ] );
+		add_action( 'wc_after_products_ending_sales', [ $this, 'afterWooCommerceAppliesSales' ] );
+		add_action( 'wc_product_start_scheduled_sale', [ $this, 'beforeWooCommerceAppliesSales' ], self::PRIORITY_BEFORE_WC_APPLIES_SALE );
+		add_action( 'wc_product_start_scheduled_sale', [ $this, 'afterWooCommerceAppliesSales' ], self::PRIORITY_AFTER_WC_APPLIES_SALE );
+		add_action( 'wc_product_end_scheduled_sale', [ $this, 'beforeWooCommerceAppliesSales' ], self::PRIORITY_BEFORE_WC_APPLIES_SALE );
+		add_action( 'wc_product_end_scheduled_sale', [ $this, 'afterWooCommerceAppliesSales' ], self::PRIORITY_AFTER_WC_APPLIES_SALE );
 	}
 
 	public function enableSavingPost() {
@@ -104,6 +146,30 @@ class WCML_Multi_Currency_Prices {
 
 	public function disableSavingPost() {
 		$this->isSavingPost = false;
+	}
+
+	public function beforeWooCommerceAppliesSales( $productIds ) {
+		$this->enableSavingPost();
+		$this->cleanProductsCache( $productIds );
+	}
+
+	public function afterWooCommerceAppliesSales( $productIds ) {
+		$this->disableSavingPost();
+		$this->cleanProductsCache( $productIds );
+	}
+
+	private function cleanProductsCache( $productIds ) {
+		if ( ! class_exists( FeaturesUtil::class ) || ! FeaturesUtil::feature_is_enabled( ProductCacheHooks::FEATURE ) ) {
+			return;
+		}
+
+		foreach ( (array) $productIds as $productId ) {
+			clean_post_cache( (int) $productId );
+		}
+	}
+
+	public function arePriceReadsStable() {
+		return $this->priceFilterUnlocked && ! $this->isSavingPost && ! wcml_is_importing();
 	}
 
 	public function currency_filter( $currency ) {
@@ -197,28 +263,47 @@ class WCML_Multi_Currency_Prices {
 	}
 
 	public function product_price_filter( $null, $object_id, $meta_key, $single ) {
-		static $unlocked = true;
+
+		if ( $this->isSavingPost ) {
+			return $null;
+		}
+
+		$keys      = null;
+		$isProduct = null;
+		$state     = $this->getPriceMetaKeysState();
+		if ( self::PRICE_META_KEYS_KEPT === $state ) {
+			$keys = $this->priceMetaKeys;
+		} elseif ( self::PRICE_META_KEYS_UNKNOWN === $state ) {
+			$isProduct = $this->isProduct( $object_id );
+			if ( ! $isProduct ) {
+				return $null;
+			}
+			$keys = $this->getPriceMetaKeys( $object_id );
+		}
+		if ( null !== $keys && ! isset( $keys[ $meta_key ] ) ) {
+			return $null;
+		}
 
 		if (
-			$this->isSavingPost
-			|| ! $this->is_multi_currency_filters_loaded()
-			|| ! in_array( get_post_type( $object_id ), [ 'product', 'product_variation' ], true )
+			! $this->is_multi_currency_filters_loaded()
+			|| ! ( $isProduct ?? $this->isProduct( $object_id ) )
 		) {
 			return $null;
 		}
 
-		$schedule_keys = [ '_sale_price_dates_from', '_sale_price_dates_to' ];
+		if ( null === $keys && ! isset( $this->getPriceMetaKeys( $object_id )[ $meta_key ] ) ) {
+			return $null;
+		}
 
-		if ( in_array( $meta_key, $schedule_keys, true ) ) {
+		if ( in_array( $meta_key, self::SALE_SCHEDULE_KEYS, true ) ) {
 			return $this->get_sale_schedule_meta( $object_id, $meta_key, $single ) ?? $null;
 		}
 
 		if (
-			$unlocked
-			&& in_array( $meta_key, wcml_price_custom_fields( $object_id ), true )
+			$this->priceFilterUnlocked
 			&& ! wcml_is_importing()
 		) {
-			$unlocked = false;
+			$this->priceFilterUnlocked = false;
 			$currency = $this->multi_currency->get_client_currency();
 
 			$get_price_by_legacy_ccr = function() use ( $object_id, $meta_key, $single, $currency ) {
@@ -258,10 +343,62 @@ class WCML_Multi_Currency_Prices {
 
 			$price = $get_price( null );
 
-			$unlocked = true;
+			$this->priceFilterUnlocked = true;
 		}
 
 		return $price ?? $null;
+	}
+
+	private function getPriceMetaKeys( $object_id ) {
+		if ( self::PRICE_META_KEYS_KEPT === $this->getPriceMetaKeysState() ) {
+			return $this->priceMetaKeys;
+		}
+
+		$keys = array_fill_keys(
+			array_merge( array_filter( wcml_price_custom_fields( $object_id ), 'is_string' ), self::SALE_SCHEDULE_KEYS ),
+			true
+		);
+
+		$callbacks                    = $this->getPriceFieldsCallbacks();
+		$this->priceMetaKeys          = $this->canAnswerPerObject( $callbacks ) ? null : $keys;
+		$this->priceMetaKeysCallbacks = $callbacks;
+
+		return $keys;
+	}
+
+	private function getPriceMetaKeysState() {
+		if ( null === $this->priceMetaKeysCallbacks || $this->getPriceFieldsCallbacks() !== $this->priceMetaKeysCallbacks ) {
+			return self::PRICE_META_KEYS_UNKNOWN;
+		}
+
+		return null === $this->priceMetaKeys ? self::PRICE_META_KEYS_PER_OBJECT : self::PRICE_META_KEYS_KEPT;
+	}
+
+	private function isProduct( $object_id ) {
+		return in_array( get_post_type( $object_id ), [ 'product', 'product_variation' ], true );
+	}
+
+	private function getPriceFieldsCallbacks() {
+		global $wp_filter;
+
+		return [
+			isset( $wp_filter['wcml_price_custom_fields_filtered'] ) ? $wp_filter['wcml_price_custom_fields_filtered']->callbacks : [],
+			isset( $wp_filter['wcml_price_custom_fields'] ) ? $wp_filter['wcml_price_custom_fields']->callbacks : [],
+		];
+	}
+
+	private function canAnswerPerObject( array $callbacksByHook ) {
+		foreach ( $callbacksByHook as $callbacksByPriority ) {
+			foreach ( (array) $callbacksByPriority as $callbacks ) {
+				foreach ( (array) $callbacks as $callback ) {
+					if ( isset( $callback['accepted_args'] ) && (int) $callback['accepted_args'] > 1 ) {
+						return true;
+					}
+				}
+			}
+		}
+
+		return false;
 	}
 
 	private function get_sale_schedule_meta( $object_id, $meta_key, $single ) {
@@ -373,6 +510,10 @@ class WCML_Multi_Currency_Prices {
 			$currency = $this->multi_currency->get_client_currency();
 		}
 
+		if ( empty( $price ) ) {
+			return apply_filters( 'wcml_rounded_price', $price, $currency );
+		}
+
 		$currency_options = $this->currency_options[ $currency ];
 
 		if ( 'disabled' !== $currency_options['rounding'] ) {
@@ -402,7 +543,7 @@ class WCML_Multi_Currency_Prices {
 				$price = $price * $currency_options['rounding_increment'];
 			}
 
-			if ( $currency_options['auto_subtract'] && $currency_options['auto_subtract'] < $price ) {
+			if ( $price > 0 && $currency_options['auto_subtract'] && $currency_options['auto_subtract'] < $price ) {
 				$price = $price - $currency_options['auto_subtract'];
 			}
 		} else {
@@ -491,10 +632,44 @@ class WCML_Multi_Currency_Prices {
 		WC()->cart->calculate_totals();
 	}
 
+	public function reloadCartAfterCurrencySwitch(): void {
+		$cart = WC()->cart;
+		if ( ! $cart instanceof WC_Cart ) {
+			return;
+		}
+
+		if ( $cart->is_empty() ) {
+			return;
+		}
+
+		foreach ( $cart->get_cart() as $item ) {
+			clean_post_cache( (int) $item['product_id'] );
+			if ( ! empty( $item['variation_id'] ) ) {
+				clean_post_cache( (int) $item['variation_id'] );
+			}
+		}
+
+		( new WC_Cart_Session( $cart ) )->get_cart_from_session();
+	}
+
 	public function recalculate_totals_if_unchanged() {
+		if ( MainQuery::isActionSchedulerRunner() ) {
+			return;
+		}
+
 		if ( ! WC()->session instanceof WC_Session ) {
 			$this->recalculate_totals();
 
+			return;
+		}
+
+		if ( MainQuery::isPending() ) {
+			add_action( 'wp', [ $this, 'recalculate_totals_if_unchanged' ], MainQuery::PRIORITY_AS_SOON_AS_404_IS_KNOWN );
+
+			return;
+		}
+
+		if ( MainQuery::isNotFound() ) {
 			return;
 		}
 
@@ -502,8 +677,38 @@ class WCML_Multi_Currency_Prices {
 			return;
 		}
 
+		$this->recalculateTotalsKeepingShippingChoice( WC()->session );
+		$this->storeRecalculationSignature();
+	}
+
+	private function recalculateTotalsKeepingShippingChoice( WC_Session $session ): void {
+		$choice = [];
+		foreach ( self::SHIPPING_CHOICE_SESSION_KEYS as $key ) {
+			$value = $session->get( $key );
+			if ( null !== $value ) {
+				$choice[ $key ] = $value;
+			}
+		}
+
 		$this->recalculate_totals();
-		WC()->session->set( self::RECALCULATION_SIGNATURE_SESSION_KEY, $this->get_cart_recalculation_signature() );
+
+		foreach ( $choice as $key => $value ) {
+			if ( $session->get( $key ) !== $value ) {
+				$session->set( $key, $value );
+			}
+		}
+	}
+
+	public function doNotSaveShopperSession(): void {
+		if ( WC()->session instanceof WC_Session_Handler ) {
+			remove_action( 'shutdown', [ WC()->session, 'save_data' ], SessionChoiceGuard::PRIORITY_WC_SAVES_SESSION );
+		}
+	}
+
+	public function storeRecalculationSignature(): void {
+		if ( WC()->session instanceof WC_Session && ! MainQuery::isNotFound() ) {
+			WC()->session->set( self::RECALCULATION_SIGNATURE_SESSION_KEY, $this->get_cart_recalculation_signature() );
+		}
 	}
 
 	private function get_cart_recalculation_signature(): string {
@@ -534,7 +739,13 @@ class WCML_Multi_Currency_Prices {
 
 	public function price_filter_post_clauses( $args, $wp_query ) {
 
-		if ( ! $wp_query->is_main_query() || ( ! isset( $_GET['max_price'] ) && ! isset( $_GET['min_price'] ) ) ) {
+		if ( ! isset( $_GET['max_price'] ) && ! isset( $_GET['min_price'] ) ) {
+			return $args;
+		}
+
+		$is_filtered_by_woocommerce = (bool) apply_filters( 'woocommerce_enable_post_clause_filtering', $wp_query->is_main_query(), $wp_query );
+
+		if ( ! apply_filters( 'wcml_multicurrency_price_filter_post_clauses_apply', $is_filtered_by_woocommerce, $wp_query ) ) {
 			return $args;
 		}
 
@@ -585,7 +796,9 @@ class WCML_Multi_Currency_Prices {
 	private function get_context_currency_code() {
 		global $pagenow;
 
-		if ( ( OrdersHelper::isEditingNewOrderItems() || OrdersHelper::isOrderCreateAdminScreen() ) && isset( $_COOKIE['_wcml_order_currency'] ) ) {
+		if ( OrdersHelper::isEditingNewOrderItems() && $this->get_edited_order_currency() ) {
+			$currency_code = $this->get_edited_order_currency();
+		} elseif ( ( OrdersHelper::isEditingNewOrderItems() || OrdersHelper::isOrderCreateAdminScreen() ) && isset( $_COOKIE['_wcml_order_currency'] ) ) {
 			$currency_code = $_COOKIE['_wcml_order_currency'];
 		} elseif ( LegacyHelper::isOrderEditAdminScreen() ) {
 			$currency_code = OrdersHelper::getCurrency( $_GET['post'], true );
@@ -601,6 +814,22 @@ class WCML_Multi_Currency_Prices {
 
 		return apply_filters( 'wcml_filter_currency_position', $currency_code );
 
+	}
+
+	private function get_edited_order_currency() {
+		if ( false === $this->edited_order_currency ) {
+			$this->edited_order_currency = null;
+
+			if ( check_ajax_referer( 'calc-totals', 'security', false ) || check_ajax_referer( 'order-item', 'security', false ) ) {
+				$order_id = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
+
+				if ( $order_id && OrdersHelper::isSavedShopOrder( $order_id ) ) {
+					$this->edited_order_currency = OrdersHelper::getCurrency( $order_id, true );
+				}
+			}
+		}
+
+		return $this->edited_order_currency;
 	}
 
 	public function filter_currency_thousand_sep_option( $value ) {
@@ -620,6 +849,10 @@ class WCML_Multi_Currency_Prices {
 	}
 
 	private function filter_currency_option_in_global_secondary_currency( $option, $value ) {
+		if ( WcAdminPages::isGeneralSettings() ) {
+			return $value;
+		}
+
 		$default_currency = $this->multi_currency->get_default_currency();
 		$currency_code    = $this->get_context_currency_code();
 
@@ -657,8 +890,8 @@ class WCML_Multi_Currency_Prices {
 			] as $wcmlOption => $wcOptions ) {
 				$filteredOption = $this->get_currency_option( $currency, $wcmlOption )->getOrElse( null );
 
-				if ( $filteredOption ) {
-					$args[ $wcOptions ] = $filteredOption;
+				if ( null !== $filteredOption && '' !== $filteredOption ) {
+					$args[ $wcOptions ] = 'decimals' === $wcOptions ? (int) $filteredOption : $filteredOption;
 				}
 			}
 

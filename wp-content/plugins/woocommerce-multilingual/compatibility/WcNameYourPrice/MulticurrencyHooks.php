@@ -2,24 +2,19 @@
 
 namespace WCML\Compatibility\WcNameYourPrice;
 
-use WC_Name_Your_Price_Compatibility;
+use WCML\MultiCurrency\ConfiguredAmount;
 
-use function WPML\Container\make;
 use function WCML\functions\getClientCurrency;
 
 class MulticurrencyHooks implements \IWPML_Action {
 
+	const CONTEXT_ENTERED_PRICE = 'wc-name-your-price/entered-price';
+
 	public function add_hooks() {
 		if ( ! is_admin() ) {
-			if ( is_callable( [ 'WC_Name_Your_Price_Compatibility', 'is_nyp_gte' ] ) && WC_Name_Your_Price_Compatibility::is_nyp_gte( '3.0' ) ) {
-				add_filter( 'wc_nyp_raw_suggested_price', [ $this, 'product_price_filter' ] );
-				add_filter( 'wc_nyp_raw_minimum_price', [ $this, 'product_price_filter' ] );
-				add_filter( 'wc_nyp_raw_maximum_price', [ $this, 'product_price_filter' ] );
-			} else {
-				add_filter( 'woocommerce_raw_suggested_price', [ $this, 'product_price_filter' ] );
-				add_filter( 'woocommerce_raw_minimum_price', [ $this, 'product_price_filter' ] );
-				add_filter( 'woocommerce_raw_maximum_price', [ $this, 'product_price_filter' ] );
-			}
+			add_filter( 'wc_nyp_raw_suggested_price', [ $this, 'product_price_filter' ] );
+			add_filter( 'wc_nyp_raw_minimum_price', [ $this, 'product_price_filter' ] );
+			add_filter( 'wc_nyp_raw_maximum_price', [ $this, 'product_price_filter' ] );
 		}
 
 		add_filter( 'woocommerce_add_cart_item_data', [ $this, 'add_initial_currency' ] );
@@ -59,7 +54,7 @@ class MulticurrencyHooks implements \IWPML_Action {
 
 			$product = $session_data['data'];
 
-			$price_in_current_currency = $this->product_price_filter( $session_data['nyp'], $current_currency );
+			$price_in_current_currency = ConfiguredAmount::convert( $session_data['nyp'], self::CONTEXT_ENTERED_PRICE, $session_data['nyp_currency'] );
 
 			$product->set_price( $price_in_current_currency );
 			$product->set_regular_price( $price_in_current_currency );
@@ -86,8 +81,7 @@ class MulticurrencyHooks implements \IWPML_Action {
 			if ( $from_currency !== $current_currency ) {
 				$raw_price = wc_clean( $_REQUEST[ 'nyp_raw' . $suffix ] );
 
-				$multi_currency = make( \WCML_Multi_Currency::class );
-				$initial_price = $multi_currency->prices->convert_price_amount_by_currencies( $raw_price, $from_currency, $current_currency );
+				$initial_price = ConfiguredAmount::convert( $raw_price, self::CONTEXT_ENTERED_PRICE, $from_currency );
 			}
 		}
 		

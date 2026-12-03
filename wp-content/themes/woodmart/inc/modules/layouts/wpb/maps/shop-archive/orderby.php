@@ -34,7 +34,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_shop_archive_orderby' ) ) {
 						esc_html__( 'Default', 'woodmart' ) => 'default',
 						esc_html__( 'Underline', 'woodmart' )  => 'underline',
 					),
-					'std'              => 'default',
+					'settings'         => array( 'default' => 'default' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 

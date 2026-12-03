@@ -360,7 +360,7 @@ JS;
 		$currency = filter_input( INPUT_POST, 'currency', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
 
 		$cookie_name = '_wcml_order_currency';
-		setcookie( $cookie_name, $currency, time() + 86400, COOKIEPATH, COOKIE_DOMAIN );
+		setcookie( $cookie_name, $currency, [ 'expires' => time() + 86400, 'path' => COOKIEPATH, 'domain' => COOKIE_DOMAIN, 'secure' => is_ssl(), 'samesite' => 'Lax' ] );
 
 		$return['currency'] = $currency;
 

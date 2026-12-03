@@ -16,6 +16,23 @@ class WCML_Troubleshooting {
 	const META_GALLERY_SYNC                               = 'wcml_gallery_sync';
 	const META_GALLERY_SYNC_LEGACY                        = 'gallery_sync';
 	const META_CAT_META_SYNC                              = 'wcml_cat_meta_sync';
+	const OPTION_TRANSLATIONS_FOR_COPIED_FIELDS_REPAIR    = 'wcml_trbl_translations_for_copied_fields_repair';
+
+	const HOOK_ENABLE_COPIED_FIELDS_REPAIR = 'wcml_troubleshooting_enable_copied_fields_repair';
+
+	const COPIED_FIELDS_WITH_WOOCOMMERCE_DEFAULTS = [
+		'_tax_class',
+		'_tax_status',
+		'_manage_stock',
+		'_backorders',
+		'_stock_status',
+		'_sold_individually',
+		'_virtual',
+		'_downloadable',
+		'_download_limit',
+		'_download_expiry',
+		'total_sales',
+	];
 
 	private $woocommerce_wpml;
 	private $sitepress;
@@ -40,6 +57,13 @@ class WCML_Troubleshooting {
 		\WCML\Request\Ajax::register( 'trbl_duplicate_terms', [ 'authorize' => [ 'WCML_Capabilities', 'canManageWcml' ], 'description' => 'WCML manager (shop manager or administrator role, WCML_Capabilities::canManageWcml)', 'nonce' => [ 'trbl_duplicate_terms', 'wcml_nonce' ] ], [ $this, 'trbl_duplicate_terms' ] );
 		\WCML\Request\Ajax::register( 'register_reviews_in_st', [ 'authorize' => [ 'WCML_Capabilities', 'canManageWcml' ], 'description' => 'WCML manager (shop manager or administrator role, WCML_Capabilities::canManageWcml)', 'nonce' => [ 'register_reviews_in_st', 'wcml_nonce' ] ], [ $this, 'register_reviews_in_st' ] );
 		\WCML\Request\Ajax::register( 'sync_deleted_meta', [ 'capability' => 'manage_options', 'nonce' => [ 'sync_deleted_meta', 'wcml_nonce' ] ], [ $this, 'sync_deleted_meta' ] );
+		if ( self::isCopiedFieldsRepairEnabled() ) {
+			\WCML\Request\Ajax::register( 'trbl_copied_fields', [ 'authorize' => [ 'WCML_Capabilities', 'canManageWcml' ], 'description' => 'WCML manager (shop manager or administrator role, WCML_Capabilities::canManageWcml)', 'nonce' => [ 'trbl_copied_fields', 'wcml_nonce' ] ], [ $this, 'trbl_copied_fields' ] );
+		}
+	}
+
+	public static function isCopiedFieldsRepairEnabled() {
+		return (bool) apply_filters( self::HOOK_ENABLE_COPIED_FIELDS_REPAIR, false );
 	}
 
 	public function countProducts() {
@@ -129,6 +153,8 @@ class WCML_Troubleshooting {
 					$translationsLanguages,
 					\WCML\Synchronization\Store::COMPONENT_VARIATIONS
 				);
+
+				\WCML\Synchronization\TranslationPriceData::clearAndRefresh( array_keys( $translationsLanguages ) );
 			}
 		}
 
@@ -314,6 +340,63 @@ class WCML_Troubleshooting {
 		wp_send_json_success( $response );
 	}
 
+	public function getTranslationsForCopiedFieldsRepair() {
+		$wpdb = $this->wpdb;
+
+		return $wpdb->get_results(
+			"
+			SELECT DISTINCT d.ID, d.original
+				FROM (
+					SELECT pm.post_id AS ID, o.element_id AS original
+						FROM {$wpdb->postmeta} pm
+						JOIN {$wpdb->prefix}icl_translations t ON t.element_id = pm.post_id AND t.element_type = 'post_product' AND t.source_language_code IS NOT NULL
+						JOIN {$wpdb->prefix}icl_translations o ON o.trid = t.trid AND o.source_language_code IS NULL
+						WHERE pm.meta_key IN ( '_tax_class', '_tax_status', '_manage_stock', '_backorders', '_stock_status', '_sold_individually', '_virtual', '_downloadable', '_download_limit', '_download_expiry', 'total_sales' )
+						GROUP BY pm.post_id, pm.meta_key, o.element_id
+						HAVING COUNT(*) > 1
+				) d
+				ORDER BY d.ID
+			"
+		);
+	}
+
+	public function getRemainingTranslationsForCopiedFieldsRepair() {
+		$items = get_option( self::OPTION_TRANSLATIONS_FOR_COPIED_FIELDS_REPAIR );
+		if ( false === $items ) {
+			$items = $this->getTranslationsForCopiedFieldsRepair();
+		}
+		return $items;
+	}
+
+	public function setRemainingTranslationsForCopiedFieldsRepair( $items ) {
+		if ( empty( $items ) ) {
+			delete_option( self::OPTION_TRANSLATIONS_FOR_COPIED_FIELDS_REPAIR );
+		} else {
+			update_option( self::OPTION_TRANSLATIONS_FOR_COPIED_FIELDS_REPAIR, $items );
+		}
+	}
+
+	public function trbl_copied_fields() {
+		self::checkNonce( 'trbl_copied_fields' );
+
+		$items        = $this->getRemainingTranslationsForCopiedFieldsRepair();
+		$itemsInRound = array_slice( $items, 0, self::ITEMS_PER_AJAX_MIN, true );
+
+		foreach ( $itemsInRound as $key => $item ) {
+			$this->sitepress->copy_custom_fields( (int) $item->original, (int) $item->ID );
+			unset( $items[ $key ] );
+		}
+
+		$this->setRemainingTranslationsForCopiedFieldsRepair( $items );
+
+		wp_send_json_success(
+			[
+				'processed' => count( $itemsInRound ),
+				'complete'  => empty( $items ),
+			]
+		);
+	}
+
 	public function getVariationsForLanguageAssignment( $limit = false ) {
 		$queryLimit = '';
 		if ( $limit ) {
@@ -371,6 +454,7 @@ class WCML_Troubleshooting {
 
 		$translatedVariations        = $this->getRemainingVariationsForLanguageAssignment();
 		$translatedVariationsInRound = array_slice( $translatedVariations, 0, self::ITEMS_PER_AJAX, true );
+		$writtenTrids                = [];
 
 		foreach ( $translatedVariationsInRound as $key => $translated_variation ) {
 			$tr_info_for_original_variation = $this->get_translation_info_for_element( $translated_variation->meta_value, 'post_product_variation' );
@@ -390,12 +474,14 @@ class WCML_Troubleshooting {
 				$tr_info_for_current_variation = $this->get_translation_info_for_element( $translated_variation->post_id, 'post_product' );
 				if ( $tr_info_for_current_variation ) {
 					$this->wpdb->update( $this->wpdb->prefix . 'icl_translations', [ 'element_type' => 'post_product_variation' ], [ 'translation_id' => $tr_info_for_current_variation->translation_id ] );
+					$writtenTrids[] = $tr_info_for_current_variation->trid;
 				}
 			}
 
 			$check_duplicated_post_type = $this->get_translation_info_for_element( $translated_variation->post_id, 'post_product' );
 			if ( $check_duplicated_post_type ) {
 				$this->wpdb->delete( $this->wpdb->prefix . 'icl_translations', [ 'translation_id' => $check_duplicated_post_type->translation_id ] );
+				$writtenTrids[] = $check_duplicated_post_type->trid;
 			}
 
 			if ( ! $tr_info_for_original_variation ) {
@@ -403,15 +489,17 @@ class WCML_Troubleshooting {
 				$tr_info_for_original_variation = $this->get_translation_info_for_element( $translated_variation->meta_value, 'post_product' );
 				if ( $tr_info_for_original_variation ) {
 					$this->wpdb->update( $this->wpdb->prefix . 'icl_translations', [ 'element_type' => 'post_product_variation' ], [ 'translation_id' => $tr_info_for_original_variation->translation_id ] );
+					$writtenTrids[] = $tr_info_for_original_variation->trid;
 				} else {
 					$this->sitepress->set_element_language_details( $translated_variation->meta_value, 'post_product_variation', $tr_info_for_current_variation->trid, $language );
-					$tr_info_for_original_variation = $this->get_translation_info_for_element( $translated_variation->meta_value, 'post_product' );
+					$tr_info_for_original_variation = $this->get_translation_info_for_element( $translated_variation->meta_value, 'post_product_variation' );
 				}
 
 				$this->wpdb->update( $this->wpdb->prefix . 'icl_translations', [ 'source_language_code' => $language ], [ 'translation_id' => $tr_info_for_current_variation->translation_id ] );
+				$writtenTrids[] = $tr_info_for_current_variation->trid;
 			}
 
-			if ( $tr_info_for_original_variation->trid != $tr_info_for_current_variation->trid ) {
+			if ( $tr_info_for_original_variation && $tr_info_for_original_variation->trid != $tr_info_for_current_variation->trid ) {
 
 				$this->wpdb->update(
 					$this->wpdb->prefix . 'icl_translations',
@@ -422,10 +510,15 @@ class WCML_Troubleshooting {
 					],
 					[ 'translation_id' => $tr_info_for_current_variation->translation_id ]
 				);
-
+				$writtenTrids[] = $tr_info_for_current_variation->trid;
+				$writtenTrids[] = $tr_info_for_original_variation->trid;
 			}
 
 			unset( $translatedVariations[ $key ] );
+		}
+
+		foreach ( array_unique( array_filter( array_map( 'intval', $writtenTrids ) ) ) as $trid ) {
+			do_action( 'wpml_translation_update', [ 'trid' => $trid ] );
 		}
 
 		$this->setRemainingVariationsForLanguageAssignment( $translatedVariations );
@@ -477,16 +570,37 @@ class WCML_Troubleshooting {
 						}
 
 						$term_name         = $term->name;
-						$slug              = $term->name . '-' . $language['code'];
-						$slug              = WPML_Terms_Translations::term_unique_slug( $slug, $attr, $language['code'] );
+						$slug              = WPML_Terms_Translations::term_unique_slug( $term->slug, $attr, $language['code'] );
 						$term_args['slug'] = $slug;
 
-						$new_term = wp_insert_term( $term_name, $attr, $term_args );
+						$tt_id       = null;
+						$source_lang = null;
+						if ( class_exists( '\WPML\TaxonomyTermTranslation\TermTranslationInsert' ) ) {
+							$tt_id       = $this->sitepress->get_element_trid( $term->term_taxonomy_id, 'tax_' . $attr );
+							$source_lang = $tt_id ? $this->sitepress->get_source_language_by_trid( $tt_id ) : null;
+						}
+
+						$this->sitepress->switch_lang( $language['code'] );
+						$terms_filter     = [ 'WPML_Terms_Translations', 'get_terms_filter' ];
+						$add_terms_filter = ! has_filter( 'get_terms', $terms_filter );
+						if ( $add_terms_filter ) {
+							add_filter( 'get_terms', $terms_filter, 10, 2 );
+						}
+						$new_term = $source_lang && $source_lang !== $language['code']
+							? \WPML\TaxonomyTermTranslation\TermTranslationInsert::insert( $term_name, $attr, $term_args, $tt_id, $language['code'], $source_lang )
+							: wp_insert_term( $term_name, $attr, $term_args );
+						if ( $add_terms_filter ) {
+							remove_filter( 'get_terms', $terms_filter );
+						}
+						$this->sitepress->switch_lang();
 						if ( is_wp_error( $new_term ) ) {
 							++$skipped;
 						} else {
-							$tt_id = $this->sitepress->get_element_trid( $term->term_taxonomy_id, 'tax_' . $attr );
+							if ( null === $tt_id ) {
+								$tt_id = $this->sitepress->get_element_trid( $term->term_taxonomy_id, 'tax_' . $attr );
+							}
 							$this->sitepress->set_element_language_details( $new_term['term_taxonomy_id'], 'tax_' . $attr, $tt_id, $language['code'] );
+							do_action( 'wpml_mark_copied_term', (int) $new_term['term_taxonomy_id'], $attr );
 						}
 					}
 				}

@@ -50,7 +50,9 @@ $params = [
 		],
 		'heading' => esc_html__( 'Pagination style', 'js_composer' ),
 		'description' => esc_html__( 'Select pagination style.', 'js_composer' ),
-		'std' => 'outline-round',
+		'settings' => [
+			'default' => 'outline-round',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'pagination',
 	],
@@ -61,7 +63,9 @@ $params = [
 			esc_html__( 'Top', 'js_composer' ) => 'top',
 			esc_html__( 'Bottom', 'js_composer' ) => 'bottom',
 		],
-		'std' => 'bottom',
+		'settings' => [
+			'default' => 'bottom',
+		],
 		'heading' => esc_html__( 'Position', 'js_composer' ),
 		'description' => esc_html__( 'Select pageable navigation position.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
@@ -89,6 +93,7 @@ $params = [
 		'section' => 'title',
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Pageable container', 'js_composer' ),

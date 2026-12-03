@@ -6,6 +6,8 @@
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
  *
+ * @version 9.1
+ *
  * @var array $atts
  * @var string $output
  *  Shortcode class
@@ -32,7 +34,7 @@ $font_container_data['values']['text_align'] = $text_align;
 $styles = $this->getStyles( $atts['el_class'], $atts['css'], $atts['google_fonts_data'], $font_container_data, $atts );
 if ( ! empty( $atts['link'] ) ) {
 	$atts['link'] = 'post_author';
-	$link_html = vc_gitem_create_link( $atts );
+	$link_html = Vc_Grid_Item::create_link( $atts );
 }
 
 $settings = get_option( 'wpb_js_google_fonts_subsets' );

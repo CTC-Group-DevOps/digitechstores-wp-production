@@ -119,10 +119,6 @@ function vc_media_editor_add_image() { // phpcs:ignore:Generic.Metrics.Cyclomati
 	// override action to anything else to skip security checks.
 	$action = 'vc_handle_upload_imitation';
 
-	$file_key = 0;
-	$post_id = 0;
-	$post_data = [];
-	$overrides = [ 'action' => $action ];
 	$_POST = [ 'action' => $action ];
 
 	foreach ( $ids as $key => $attachment_id ) {
@@ -190,7 +186,7 @@ function vc_media_editor_add_image() { // phpcs:ignore:Generic.Metrics.Cyclomati
 			],
 		];
 
-		$new_attachment_id = media_handle_upload( $file_key, $post_id, $post_data, $overrides );
+		$new_attachment_id = media_handle_upload( '0', 0, [], [ 'action' => $action ] );
 
 		if ( ! $new_attachment_id || is_wp_error( $new_attachment_id ) ) {
 			continue;
@@ -283,8 +279,7 @@ function vc_media_editor_preview_image() { // phpcs:ignore:Generic.Metrics.Cyclo
 
 	$data = ob_get_clean();
 
-	// @codingStandardsIgnoreLine
-	$response['data']['src'] = 'data:image/' . $extension . ';base64,' . base64_encode( $data );
+	$response['data']['src'] = 'data:image/' . $extension . ';base64,' . base64_encode( $data ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 
 	wp_send_json( $response );
 }
@@ -343,10 +338,10 @@ function vc_save_gd_resource( $sd_resource, $file ) {
 /**
  * Add "Filter: ..." meta field to attachment details box
  *
- * @param array $media_meta , meta to include in attachment form.
+ * @param string $media_meta , meta to include in attachment form.
  * @param object $post , attachment record in database.
  *
- * @return array|string
+ * @return string
  */
 function vc_attachment_filter_media_meta( $media_meta, $post ) {
 	$filter_name = get_post_meta( $post->ID, 'vc-applied-image-filter', true );

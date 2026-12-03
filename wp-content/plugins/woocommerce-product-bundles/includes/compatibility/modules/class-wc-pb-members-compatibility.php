@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Memberships Integration: Discounts inheritance.
  *
- * @version  8.5.16
+ * @version  8.6.0
  */
 class WC_PB_Members_Compatibility {
 
@@ -68,6 +68,9 @@ class WC_PB_Members_Compatibility {
 				// Enable/disable discount filtering.
 				add_action( 'wc_memberships_discounts_enable_price_adjustments', array( __CLASS__, 'enable_member_discount_inheritance' ) );
 				add_action( 'wc_memberships_discounts_disable_price_adjustments', array( __CLASS__, 'disable_member_discount_inheritance' ) );
+
+				// Carts restored before Memberships enables its discounts must inherit them once it does.
+				add_action( 'woocommerce_cart_loaded_from_session', array( __CLASS__, 'maybe_schedule_cart_discounts_refresh' ) );
 			}
 		}
 
@@ -362,8 +365,8 @@ class WC_PB_Members_Compatibility {
 	/**
 	 * Prevent Memberships from applying member discounts to bundled products -- membership discounts are inherited.
 	 *
-	 * @param  boolean    $exclude Whether to exclude the product from member discounts.
-	 * @param  WC_Product $product The product.
+	 * @param  boolean                $exclude Whether to exclude the product from member discounts.
+	 * @param  int|WP_Post|WC_Product $product The product object, ID or post object.
 	 * @return boolean
 	 */
 	public static function exclude_bundled_product_from_member_discounts( $exclude, $product ) {
@@ -390,6 +393,57 @@ class WC_PB_Members_Compatibility {
 		}
 
 		return $exclude;
+	}
+
+	/**
+	 * Schedules a refresh of the inherited discounts in a cart restored before Memberships enabled its discounts.
+	 *
+	 * WooCommerce restores the cart on 'wp_loaded' at priority 10, and Memberships enables its discounts on the same
+	 * hook at priority 15. Restoring the cart recalculates bundled item discounts, so members would lose theirs.
+	 *
+	 * @since 8.6.0
+	 * @return void
+	 */
+	public static function maybe_schedule_cart_discounts_refresh() {
+
+		if ( self::$inherit_member_discount ) {
+			return;
+		}
+
+		add_action( 'wc_memberships_discounts_enable_price_adjustments', array( __CLASS__, 'refresh_cart_discounts' ), 20 );
+	}
+
+	/**
+	 * Restores the cart from the session again, now that Memberships has enabled its discounts.
+	 *
+	 * Restoring it again lets bundles rebuild their discounts and everything derived from them, such as the values
+	 * of assembled bundled items in shipping packages.
+	 *
+	 * @since 8.6.0
+	 * @return void
+	 */
+	public static function refresh_cart_discounts() {
+
+		remove_action( 'wc_memberships_discounts_enable_price_adjustments', array( __CLASS__, 'refresh_cart_discounts' ), 20 );
+
+		if ( ! self::$inherit_member_discount ) {
+			return;
+		}
+
+		foreach ( WC()->cart->get_cart_contents() as $cart_item ) {
+			if ( wc_pb_is_bundle_container_cart_item( $cart_item ) ) {
+				// Save the cart first, so that a change made to it since it was restored is restored too.
+				WC()->cart->set_session();
+				WC()->cart->get_cart_from_session();
+
+				// Restoring it replaced its products, losing any price changes made while calculating totals. Make them again.
+				if ( did_action( 'woocommerce_before_calculate_totals' ) ) {
+					WC()->cart->calculate_totals();
+				}
+
+				return;
+			}
+		}
 	}
 
 	/**

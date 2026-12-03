@@ -27,7 +27,7 @@ if ( ! class_exists( 'Vc_Automap_Model' ) ) {
 		 * Option data for storing modules option.
 		 *
 		 * @since 7.7
-		 * @var array
+		 * @var array|null
 		 */
 		protected static $option_data;
 		/**
@@ -68,19 +68,20 @@ if ( ! class_exists( 'Vc_Automap_Model' ) ) {
 		/**
 		 * Shortcode name.
 		 *
-		 * @var string
+		 * @var string|null
 		 */
 		public $name;
 
 		/**
 		 * Vc_Automap_Model constructor.
 		 *
-		 * @param array $data
+		 * @param mixed $data Ultimately sourced from raw request data (see vc_post_param()),
+		 *                    so its type is not guaranteed.
 		 * @since 7.7
 		 */
 		public function __construct( $data ) {
 			$this->loadOptionData();
-			$this->id = is_array( $data ) && isset( $data['id'] ) ? esc_attr( $data['id'] ) : $data;
+			$this->id = isset( $data['id'] ) ? esc_attr( $data['id'] ) : $data;
 			if ( is_array( $data ) ) {
 				$this->data = stripslashes_deep( $data );
 			}
@@ -100,10 +101,8 @@ if ( ! class_exists( 'Vc_Automap_Model' ) ) {
 			$records = [];
 			foreach ( self::$option_data as $id => $record ) {
 				$record['id'] = $id;
-				$model = new self( $record );
-				if ( $model ) {
-					$records[] = $model;
-				}
+				$records[] = new self( $record );
+
 			}
 
 			return $records;
@@ -136,10 +135,10 @@ if ( ! class_exists( 'Vc_Automap_Model' ) ) {
 		 */
 		public function get( $key ) {
 			if ( is_null( $this->data ) ) {
-				$this->data = isset( self::$option_data[ $this->id ] ) ? self::$option_data[ $this->id ] : [];
+				$this->data = self::$option_data[ $this->id ] ?? [];
 			}
 
-			return isset( $this->data[ $key ] ) ? $this->data[ $key ] : null;
+			return $this->data[ $key ] ?? null;
 		}
 
 		/**

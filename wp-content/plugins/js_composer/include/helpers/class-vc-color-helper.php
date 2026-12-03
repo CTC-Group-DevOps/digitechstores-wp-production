@@ -25,13 +25,13 @@ class Vc_Color_Helper {
 	/**
 	 * A color utility that helps manipulate HSL colors.
 	 *
-	 * @var string
+	 * @var array
 	 */
 	private $hsl;
 	/**
 	 * A color utility that helps manipulate RGB colors.
 	 *
-	 * @var string
+	 * @var array
 	 */
 	private $rgb;
 
@@ -255,7 +255,7 @@ class Vc_Color_Helper {
 	 * Accepts 3-8 hex digits to cover #abc, #aabbcc, #aabbccdd and similar.
 	 *
 	 * @since 9.0
-	 * @param string $color
+	 * @param mixed $color
 	 * @return bool
 	 */
 	public static function isHexColor( $color ) {
@@ -392,7 +392,7 @@ class Vc_Color_Helper {
 	 * @param int $amount
 	 *
 	 * @return string Lighter HEX value
-	 * @throws \Exception.
+	 * @throws \Exception
 	 */
 	public function lighten( $amount = self::DEFAULT_ADJUST ) {
 		// Lighten.
@@ -596,11 +596,11 @@ class Vc_Color_Helper {
 	/**
 	 * Given a Hue, returns corresponding RGB value
 	 *
-	 * @param int $v1
-	 * @param int $v2
-	 * @param int $v_h
+	 * @param float $v1
+	 * @param float $v2
+	 * @param float $v_h
 	 *
-	 * @return int
+	 * @return float
 	 */
 	private static function huetorgb_private( $v1, $v2, $v_h ) {
 		if ( $v_h < 0 ) {

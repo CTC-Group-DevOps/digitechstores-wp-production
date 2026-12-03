@@ -37,10 +37,8 @@ vc_include_template('editors/popups/vc_ui-header.tpl.php', [
 				<div class="wpb-param-heading">
 					<div class="wpb_element_label"><?php esc_html_e( 'Row layout', 'js_composer' ); ?></div>
 					<?php
-					if ( is_string( $row_info ) ) {
-                        // phpcs:ignore:WordPress.Security.EscapeOutput.OutputNotEscaped
-						echo $row_info;
-					}
+					// phpcs:ignore:WordPress.Security.EscapeOutput.OutputNotEscaped
+					echo $row_info;
 					?>
 				</div>
 				<?php

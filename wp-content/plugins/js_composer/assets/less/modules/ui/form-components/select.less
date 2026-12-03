@@ -9,7 +9,7 @@
 @wpb_dropdown-item-padding-x: 25px;
 @wpb_dropdown-input-border-radius: 3px;
 @wpb_dropdown-item-active-radius: 3px;
-@wpb_dropdown-group-color: #BECBD1;
+@wpb_dropdown-group-color: @grayBlueLight;
 @wpb_dropdown-outline: #1F1F1F;
 
 // ==========================================================================
@@ -206,6 +206,7 @@
 
     .select2-search__field {
       .wpb_param_label_text();
+      .wpb-field-font-ios();
       background-color: #fff;
       border: 1px solid @wpb_dropdown-border;
       border-radius: @wpb_dropdown-input-border-radius;
@@ -215,6 +216,7 @@
 
       &:focus {
         border-color: @wpb_dropdown-highlight;
+        box-shadow: none; // Override WP admin focus ring
       }
     }
   }
@@ -246,6 +248,7 @@
 
       .select2-search__field {
         .wpb_param_label_text();
+        .wpb-field-font-ios();
         height: 40px;
         padding: 8px 12px;
         margin: 0;

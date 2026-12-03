@@ -41,7 +41,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_menu_price' ) ) {
 					'type'             => 'textfield',
 					'heading'          => esc_html__( 'Title', 'woodmart' ),
 					'param_name'       => 'title',
-					'holder'           => 'div',
+					'admin_label'      => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(

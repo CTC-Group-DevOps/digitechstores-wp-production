@@ -210,6 +210,33 @@ abstract class Wpb_Attributes_Migration_Abstract {
 	}
 
 	/**
+	 * Converts removed outline-custom button style to outline style with custom_* attributes.
+	 *
+	 * Missing outline_custom_* values fall back to their legacy defaults.
+	 *
+	 * @param array  $out  Target attribute array.
+	 * @param array  $atts Source attribute array with legacy outline_custom_* values.
+	 * @param string $prefix
+	 * @return array
+	 * @since 9.1
+	 */
+	public function apply_btn_outline_custom_color( array $out, array $atts, string $prefix = '' ): array {
+		$color            = $atts[ $prefix . 'outline_custom_color' ] ?? '#666';
+		$hover_background = $atts[ $prefix . 'outline_custom_hover_background' ] ?? '#666';
+
+		$out[ $prefix . 'style' ]                   = 'outline';
+		$out[ $prefix . 'custom_text' ]             = $color;
+		$out[ $prefix . 'custom_border' ]           = empty( $atts[ $prefix . 'custom_border' ] ) ? $color : $atts[ $prefix . 'custom_border' ];
+		$out[ $prefix . 'custom_hover_background' ] = $hover_background;
+		$out[ $prefix . 'custom_hover_text' ]       = $atts[ $prefix . 'outline_custom_hover_text' ] ?? '#fff';
+		$out[ $prefix . 'custom_hover_border' ]     = empty( $atts[ $prefix . 'custom_hover_border' ] ) ? $hover_background : $atts[ $prefix . 'custom_hover_border' ];
+
+		unset( $out[ $prefix . 'outline_custom_color' ], $out[ $prefix . 'outline_custom_hover_background' ], $out[ $prefix . 'outline_custom_hover_text' ] );
+
+		return $out;
+	}
+
+	/**
 	 * Check whether a dropdown color attribute should be migrated to a custom colorpicker attribute.
 	 *
 	 * Returns true only when the target is still empty, the source is present, and the source
@@ -759,7 +786,7 @@ abstract class Wpb_Attributes_Migration_Abstract {
 	 * @since 9.0
 	 */
 	protected function migrate_renamed_attribute( array $out, array $raw, string $old_key, string $new_key, bool $unset_old = false ): array {
-		if ( empty( $out[ $new_key ] ) && ! empty( $raw[ $old_key ] ) ) {
+		if ( ! isset( $raw[ $new_key ] ) && ! empty( $raw[ $old_key ] ) ) {
 			$out[ $new_key ] = $raw[ $old_key ];
 		}
 

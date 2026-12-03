@@ -51,7 +51,9 @@ $params = [
 		'heading' => esc_html__( 'Shape', 'js_composer' ),
 		'param_name' => 'style',
 		// due to backward compatibility message_box_shape.
-		'std' => 'rounded',
+		'settings' => [
+			'default' => 'rounded',
+		],
 		'value' => [
 			esc_html__( 'Square', 'js_composer' ) => 'square',
 			esc_html__( 'Rounded', 'js_composer' ) => 'rounded',
@@ -215,6 +217,8 @@ $params = [
 		],
 	],
 ];
+
+$params = vc_config()->attach_deprecated_default( $params );
 
 $design_options_defaults = [
 	'padding-top' => '1em',

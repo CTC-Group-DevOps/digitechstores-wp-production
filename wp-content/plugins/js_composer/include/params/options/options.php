@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 4.2
  */
 function vc_options_form_field( $settings, $value ) {
-	$options = isset( $settings['options'] ) ? $settings['options'] : [];
+	$options = $settings['options'] ?? [];
 	return sprintf(
 		'<div class="vc_options">%s<a href="#" class="button vc_options-edit %s_button">%s</a></div><div class="vc_options-fields" data-settings="%s"><a href="#" class="button vc_close-button">%s</a></div>',
 		WPB_Form_Field_Hidden::get([
@@ -32,7 +32,7 @@ function vc_options_form_field( $settings, $value ) {
 		]),
 		esc_attr( $settings['param_name'] ),
 		esc_html__( 'Manage options', 'js_composer' ),
-		htmlspecialchars( wp_json_encode( $options ) ),
+		htmlspecialchars( wp_json_encode( $options ), ENT_COMPAT ),
 		esc_html__( 'Close', 'js_composer' )
 	);
 }

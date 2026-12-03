@@ -8,11 +8,13 @@ class WCML_Currencies_Payment_Gateways {
 
 	const NOTICE_CLASS = 'wcml-settlement-notice';
 
+	const PRIORITY_AFTER_DESCRIPTION_TRANSLATION = 20;
+
 	private $payment_gateways;
 
 	private $refund_gateways = [];
 
-	private $available_gateways;
+	private $enabled_gateways;
 
 	private array $supported_gateways = [];
 
@@ -25,7 +27,7 @@ class WCML_Currencies_Payment_Gateways {
 	public function add_hooks() {
 		add_action( 'wp_loaded', [ $this, 'init_gateways' ] );
 
-		add_filter( 'woocommerce_gateway_description', [ $this, 'filter_gateway_description' ], 10, 2 );
+		add_filter( 'woocommerce_gateway_description', [ $this, 'filter_gateway_description' ], self::PRIORITY_AFTER_DESCRIPTION_TRANSLATION, 2 );
 		add_filter( 'woocommerce_paypal_payments_gateway_description', [ $this, 'filter_paypal_payments_gateway_description' ], 10, 2 );
 		add_filter( 'option_woocommerce_stripe_settings', [ 'WCML_Payment_Gateway_Stripe', 'filter_stripe_settings' ] );
 		add_filter( 'option_woocommerce-ppcp-settings', [ 'WCML_Payment_Gateway_PayPal_V2', 'filter_ppcp_args' ] );
@@ -67,13 +69,13 @@ class WCML_Currencies_Payment_Gateways {
 		}
 
 		$this->payment_gateways   = [];
-		$this->available_gateways = [];
+		$this->enabled_gateways   = [];
 		$this->supported_gateways = [];
 		$this->refund_gateways    = [];
 
 		do_action( 'wcml_before_init_currency_payment_gateways' );
 
-		$this->available_gateways = $this->get_available_payment_gateways();
+		$this->enabled_gateways   = $this->get_enabled_payment_gateways();
 
 		$this->supported_gateways = [
 			'bacs'         => 'WCML_Payment_Gateway_Bacs',
@@ -131,7 +133,7 @@ class WCML_Currencies_Payment_Gateways {
 	}
 
 	private function has_cart() {
-		return function_exists( 'WC' ) && WC()->cart instanceof \WC_Cart;
+		return did_action( 'wp_loaded' ) && function_exists( 'WC' ) && WC()->cart instanceof \WC_Cart;
 	}
 
 	private function remove_settlement_notice( $description ) {
@@ -188,7 +190,7 @@ class WCML_Currencies_Payment_Gateways {
 	}
 
 	private function is_a_valid_gateway( $id, $supported_gateway ) {
-		return is_subclass_of( $supported_gateway, 'WCML_Payment_Gateway' ) && array_key_exists( $id, $this->available_gateways );
+		return is_subclass_of( $supported_gateway, 'WCML_Payment_Gateway' ) && array_key_exists( $id, $this->enabled_gateways );
 	}
 
 	private function store_supported_gateways() {
@@ -197,7 +199,7 @@ class WCML_Currencies_Payment_Gateways {
 			foreach ( $this->supported_gateways as $id => $supported_gateway ) {
 				if ( $this->is_a_valid_gateway( $id, $supported_gateway ) ) {
 					$this->payment_gateways[ $id ] = new $supported_gateway(
-						$this->available_gateways[ $id ],
+						$this->enabled_gateways[ $id ],
 						$this->woocommerce_wpml
 					);
 					if ( $this->is_enabled( $client_currency ) ) {
@@ -209,15 +211,20 @@ class WCML_Currencies_Payment_Gateways {
 	}
 
 	private function store_non_supported_gateways() {
-		$non_supported_gateways = array_diff( array_keys( $this->available_gateways ), array_keys( $this->payment_gateways ) );
+		$non_supported_gateways = array_diff( array_keys( $this->enabled_gateways ), array_keys( $this->payment_gateways ) );
 
 		foreach ( $non_supported_gateways as $non_supported_gateway ) {
-			$this->payment_gateways[ $non_supported_gateway ] = new WCML_Not_Supported_Payment_Gateway( $this->available_gateways[ $non_supported_gateway ], $this->woocommerce_wpml );
+			$this->payment_gateways[ $non_supported_gateway ] = new WCML_Not_Supported_Payment_Gateway( $this->enabled_gateways[ $non_supported_gateway ], $this->woocommerce_wpml );
 		}
 	}
 
-	private function get_available_payment_gateways() {
-		return WC()->payment_gateways()->get_available_payment_gateways();
+	private function get_enabled_payment_gateways() {
+		return array_filter(
+			$this->get_registered_payment_gateways(),
+			function ( $gateway ) {
+				return $gateway instanceof WC_Payment_Gateway && 'yes' === $gateway->enabled;
+			}
+		);
 	}
 
 	private function get_registered_payment_gateways() {

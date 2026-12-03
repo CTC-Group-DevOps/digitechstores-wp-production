@@ -1,7 +1,5 @@
 <?php
 
-use WPML\Core\Twig_SimpleFunction;
-
 class WCML_Status_Store_Pages_UI extends WCML_Templates_Factory {
 
 	private $woocommerce_wpml;
@@ -14,20 +12,12 @@ class WCML_Status_Store_Pages_UI extends WCML_Templates_Factory {
 		$this->sitepress        = $sitepress;
 	}
 
-	public function init_twig_functions() {
-		$function = new Twig_SimpleFunction( 'get_flag_url', [ $this, 'get_flag_url' ] );
-
-		$twig = $this->get_twig();
-		$twig->addFunction( $function );
-	}
-
 	public function get_model() {
-		$this->init_twig_functions();
-
 		$model = [
 			'miss_lang'    => $this->woocommerce_wpml->store->get_missing_store_pages(),
 			'install_link' => \WCML\Utilities\AdminUrl::getWooStatus( 'tools' ),
-			'request_uri'  => $_SERVER['REQUEST_URI'],
+			'request_uri'  => esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ),
+			'get_flag_url' => [ $this, 'get_flag_url' ],
 			'strings'      => [
 				/* translators: Heading of the block on the Status screen about the cart, checkout and other WooCommerce pages. */
 				'store_pages'     => __( 'WooCommerce Store Pages', 'woocommerce-multilingual' ),
@@ -46,9 +36,6 @@ class WCML_Status_Store_Pages_UI extends WCML_Templates_Factory {
 				/* translators: Line on the Status screen shown when every WooCommerce page has all its translations. */
 				'translated'      => __( "WooCommerce store pages are translated to all the site's languages.", 'woocommerce-multilingual' ),
 			],
-			'nonces'       => [
-				'create_pages' => wp_nonce_field( 'create_pages', 'wcml_nonce', true, false ),
-			],
 		];
 
 		return $model;
@@ -66,7 +53,7 @@ class WCML_Status_Store_Pages_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'store-pages.twig';
+		return 'store-pages.php';
 	}
 
 }

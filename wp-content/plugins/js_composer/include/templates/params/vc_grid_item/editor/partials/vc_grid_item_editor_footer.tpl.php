@@ -44,8 +44,7 @@ $custom_tag = 'script';
 <?php foreach ( WpbMap_Grid_Item::getShortCodes() as $sc_base => $el ) : ?>
 	<<?php echo esc_attr( $custom_tag ); ?> type="text/html" id="vc_shortcode-template-<?php echo esc_attr( $sc_base ); ?>">
 		<?php
-		// @codingStandardsIgnoreLine
-		print wpbakery()->getShortCode( $sc_base )->template();
+		print wpbakery()->getShortCode( $sc_base )->template(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		?>
 	</<?php echo esc_attr( $custom_tag ); ?>>
 <?php endforeach ?>

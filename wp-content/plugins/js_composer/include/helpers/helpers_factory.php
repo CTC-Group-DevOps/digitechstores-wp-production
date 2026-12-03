@@ -300,7 +300,7 @@ if ( ! function_exists( 'vc_action' ) ) :
 	/**
 	 * Get VC special action param.
 	 *
-	 * @return string|null
+	 * @return string
 	 * @since 4.2
 	 */
 	function vc_action() {
@@ -324,7 +324,7 @@ if ( ! function_exists( 'vc_role_access' ) ) :
 	 *
 	 * HowTo: vc_role_access()->who('administrator')->with('editor')->can('frontend_editor');
 	 *
-	 * @return Vc_Role_Access;
+	 * @return Vc_Role_Access
 	 * @since 4.8
 	 */
 	function vc_role_access() {
@@ -337,7 +337,7 @@ if ( ! function_exists( 'vc_user_access' ) ) :
 	 *
 	 * HowTo: vc_user_access()->->with('editor')->can('frontend_editor');
 	 *
-	 * @return Vc_Current_User_Access;
+	 * @return Vc_Current_User_Access
 	 * @since 4.8
 	 */
 	function vc_user_access() {

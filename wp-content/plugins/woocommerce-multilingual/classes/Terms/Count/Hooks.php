@@ -17,6 +17,10 @@ class Hooks implements \IWPML_Backend_Action, \IWPML_REST_Action {
 
 	private const PRIORITY_AFTER_RECOUNT = PHP_INT_MAX;
 
+	private const PRIORITY_ON_TRANSIENT_DELETE = 10;
+
+	private const PRIORITY_BEFORE_SHUTDOWN_TASKS = 1;
+
 	public function add_hooks() {
 		WpHooks::onFilter( 'woocommerce_product_recount_terms', PHP_INT_MAX )
 			->then( spreadArgs( [ self::class, 'disableTermFilters' ] ) );
@@ -39,15 +43,10 @@ class Hooks implements \IWPML_Backend_Action, \IWPML_REST_Action {
 
 	public static function disableTermFilters( $shouldRecountTerms ) {
 		if ( $shouldRecountTerms ) {
-			$filtersSuspend = SuspendWpmlFiltersFactory::create();
-
-			$restore = function() use ( &$restore, $filtersSuspend ) {
-				remove_action( 'delete_transient_wc_term_counts', $restore );
-				$filtersSuspend->resume();
-			};
-
-			add_action( 'delete_transient_wc_term_counts', $restore );
-
+			self::suspendTermFiltersUntil( [
+				'delete_transient_wc_term_counts' => self::PRIORITY_ON_TRANSIENT_DELETE,
+				'shutdown'                        => doing_action( 'shutdown' ) ? PHP_INT_MAX : self::PRIORITY_BEFORE_SHUTDOWN_TASKS,
+			] );
 		}
 
 		return $shouldRecountTerms;
@@ -87,7 +86,7 @@ class Hooks implements \IWPML_Backend_Action, \IWPML_REST_Action {
 			&& self::RECOUNT_TOOL === sanitize_key( wp_unslash( $_GET['action'] ) );
 
 		if ( $isRecountTool ) {
-			self::suspendTermFiltersUntil( 'woocommerce_system_status_tool_executed' );
+			self::suspendTermFiltersUntil( [ 'woocommerce_system_status_tool_executed' => self::PRIORITY_AFTER_RECOUNT ] );
 		}
 	}
 
@@ -97,24 +96,28 @@ class Hooks implements \IWPML_Backend_Action, \IWPML_REST_Action {
 			&& self::RECOUNT_TOOL === $request->get_param( 'id' );
 
 		if ( $isRecountTool ) {
-			self::suspendTermFiltersUntil( 'woocommerce_rest_insert_system_status_tool' );
+			self::suspendTermFiltersUntil( [ 'woocommerce_rest_insert_system_status_tool' => self::PRIORITY_AFTER_RECOUNT ] );
 		}
 
 		return $dispatchResult;
 	}
 
 	public static function suspendTermFiltersOnProductSettingsSave() {
-		self::suspendTermFiltersUntil( 'woocommerce_settings_save_products' );
+		self::suspendTermFiltersUntil( [ 'woocommerce_settings_save_products' => self::PRIORITY_AFTER_RECOUNT ] );
 	}
 
-	private static function suspendTermFiltersUntil( $resumeHook ) {
+	private static function suspendTermFiltersUntil( array $resumeHooks ) {
 		$filtersSuspend = SuspendWpmlFiltersFactory::create();
 
-		$restore = function() use ( &$restore, $filtersSuspend, $resumeHook ) {
-			remove_action( $resumeHook, $restore, self::PRIORITY_AFTER_RECOUNT );
+		$restore = function() use ( &$restore, $filtersSuspend, $resumeHooks ) {
+			foreach ( $resumeHooks as $resumeHook => $priority ) {
+				remove_action( $resumeHook, $restore, $priority );
+			}
 			$filtersSuspend->resume();
 		};
 
-		add_action( $resumeHook, $restore, self::PRIORITY_AFTER_RECOUNT );
+		foreach ( $resumeHooks as $resumeHook => $priority ) {
+			add_action( $resumeHook, $restore, $priority );
+		}
 	}
 }

@@ -114,9 +114,9 @@ class WPBakeryShortCode_Vc_Tta_Tour extends WPBakeryShortCode_Vc_Tta_Tabs {
 	 * Get CSS file names for vc_tta_tour shortcode.
 	 *
 	 * @since 9.0
-	 * @return array
+	 * @return string|array
 	 */
 	public function get_shortcode_css_files() {
-		return [ 'vc_tta', 'vc_tta_toggle' ];
+		return [ 'vc_tta', 'vc_tta_toggle', 'vc_pagination' ];
 	}
 }

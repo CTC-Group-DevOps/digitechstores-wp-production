@@ -17,7 +17,7 @@ class WCML_Setup_Notice_UI extends WCML_Templates_Factory {
 				/* translators: Button in the admin notice that opens the setup wizard. Verb phrase, imperative; "Setup Wizard" is the screen's name. */
 				'start'   => __( 'Start the Setup Wizard', 'woocommerce-multilingual' ),
 			],
-			'setup_url' => esc_url( \WCML\Utilities\AdminUrl::getSetup() ),
+			'setup_url' => \WCML\Utilities\AdminUrl::getSetup(),
 		];
 
 		return $model;
@@ -31,7 +31,7 @@ class WCML_Setup_Notice_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return '/setup/notice.twig';
+		return '/setup/notice.php';
 	}
 
 

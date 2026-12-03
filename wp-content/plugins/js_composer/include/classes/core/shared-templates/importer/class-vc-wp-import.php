@@ -181,7 +181,7 @@ if ( class_exists( 'WP_Importer' ) ) {
 		 * Performs post-import cleanup of files and the cache
 		 */
 		public function import_end() {
-			wp_import_cleanup( $this->id );
+			wp_import_cleanup( (string) $this->id );
 
 			wp_cache_flush();
 			foreach ( get_taxonomies() as $tax ) {
@@ -366,9 +366,7 @@ if ( class_exists( 'WP_Importer' ) ) {
 
 							if ( $key ) {
 								// export gets meta straight from the DB so could have a serialized string.
-								if ( ! $value ) {
-									$value = maybe_unserialize( $meta['value'] );
-								}
+								$value = maybe_unserialize( $meta['value'] );
 
 								add_post_meta( $post_id, $key, $value );
 								do_action( 'vc_import_post_meta', $post_id, $key, $value );
@@ -411,7 +409,7 @@ if ( class_exists( 'WP_Importer' ) ) {
 			}
 
 			$info = wp_check_filetype( $upload['file'] );
-			if ( $info ) {
+			if ( $info['type'] ) {
 				$post['post_mime_type'] = $info['type'];
 			} else {
 				return new WP_Error( 'attachment_processing_error', esc_html__( 'Invalid file type', 'js_composer' ) );
@@ -442,7 +440,7 @@ if ( class_exists( 'WP_Importer' ) ) {
 		 * Process url.
 		 *
 		 * @param string $url
-		 * @param bool $file_path
+		 * @param string|false $file_path
 		 * @return array|bool|\Requests_Utility_CaseInsensitiveDictionary
 		 */
 		private function wp_get_http( $url, $file_path = false ) {
@@ -466,17 +464,14 @@ if ( class_exists( 'WP_Importer' ) ) {
 				return $headers;
 			}
 
-			// GET request - write it to the supplied filename
-			// @codingStandardsIgnoreLine
-			$out_fp = fopen( $file_path, 'w' );
+			// GET request - write it to the supplied filename.
+			$out_fp = fopen( $file_path, 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 			if ( ! $out_fp ) {
 				return $headers;
 			}
 
-			// @codingStandardsIgnoreLine
-			fwrite( $out_fp, wp_remote_retrieve_body( $response ) );
-			// @codingStandardsIgnoreLine
-			fclose( $out_fp );
+			fwrite( $out_fp, wp_remote_retrieve_body( $response ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+			fclose( $out_fp ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 			clearstatcache();
 
 			return $headers;
@@ -504,16 +499,14 @@ if ( class_exists( 'WP_Importer' ) ) {
 
 			// request failed.
 			if ( ! $headers ) {
-				// @codingStandardsIgnoreLine
-				@unlink( $upload['file'] );
+				@unlink( $upload['file'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
 
 				return new WP_Error( 'import_file_error', esc_html__( 'Remote server did not respond', 'js_composer' ) );
 			}
 
 			// make sure the fetch was successful.
 			if ( intval( $headers['response'] ) !== 200 ) {
-				// @codingStandardsIgnoreLine
-				@unlink( $upload['file'] );
+				@unlink( $upload['file'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
 
 				return new WP_Error( 'import_file_error', sprintf( esc_html__( 'Remote server returned error response %1$d %2$s', 'js_composer' ), esc_html( $headers['response'] ), get_status_header_desc( $headers['response'] ) ) );
 			}
@@ -521,23 +514,20 @@ if ( class_exists( 'WP_Importer' ) ) {
 			$filesize = filesize( $upload['file'] );
 
 			if ( isset( $headers['content-length'] ) && intval( $headers['content-length'] ) !== $filesize ) {
-				// @codingStandardsIgnoreLine
-				@unlink( $upload['file'] );
+				@unlink( $upload['file'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
 
 				return new WP_Error( 'import_file_error', esc_html__( 'Remote file is incorrect size', 'js_composer' ) );
 			}
 
 			if ( ! $filesize ) {
-				// @codingStandardsIgnoreLine
-				@unlink( $upload['file'] );
+				@unlink( $upload['file'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
 
 				return new WP_Error( 'import_file_error', esc_html__( 'Zero size file downloaded', 'js_composer' ) );
 			}
 
 			$max_size = (int) $this->max_attachment_size();
 			if ( ! empty( $max_size ) && $filesize > $max_size ) {
-				// @codingStandardsIgnoreLine
-				@unlink( $upload['file'] );
+				@unlink( $upload['file'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
 
 				return new WP_Error( 'import_file_error', sprintf( esc_html__( 'Remote file is too large, limit is %s', 'js_composer' ), size_format( $max_size ) ) );
 			}
@@ -575,8 +565,7 @@ if ( class_exists( 'WP_Importer' ) ) {
 				}
 
 				if ( $local_child_id && $local_parent_id ) {
-					// @codingStandardsIgnoreLine
-					$wpdb->update( $wpdb->posts, array( 'post_parent' => $local_parent_id ), array( 'ID' => $local_child_id ), '%d', '%d' );
+					$wpdb->update( $wpdb->posts, [ 'post_parent' => $local_parent_id ], [ 'ID' => $local_child_id ], '%d', '%d' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 				}
 			}
 		}
@@ -594,11 +583,9 @@ if ( class_exists( 'WP_Importer' ) ) {
 
 			foreach ( $this->url_remap as $from_url => $to_url ) {
 				// remap urls in post_content.
-				// @codingStandardsIgnoreLine
-				$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content = REPLACE(post_content, %s, %s)", $from_url, $to_url ) );
+				$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content = REPLACE(post_content, %s, %s)", $from_url, $to_url ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 				// remap enclosure urls.
-				// @codingStandardsIgnoreLine
-				$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = REPLACE(meta_value, %s, %s) WHERE meta_key='enclosure'", $from_url, $to_url ) );
+				$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = REPLACE(meta_value, %s, %s) WHERE meta_key='enclosure'", $from_url, $to_url ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			}
 		}
 
@@ -622,7 +609,7 @@ if ( class_exists( 'WP_Importer' ) ) {
 		 * Parse a WXR file
 		 *
 		 * @param string $file Path to WXR file for parsing.
-		 * @return array Information gathered from the WXR file
+		 * @return array|\WP_Error Information gathered from the WXR file
 		 */
 		public function parse( $file ) {
 			$parser = new Vc_WXR_Parser();

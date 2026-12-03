@@ -2,6 +2,7 @@
 
 namespace WCML\Rest;
 
+use WCML\Synchronization\DeferredProductSync;
 use function WCML\functions\getId;
 
 class ProductSaveActions extends \WPML_Post_Translation {
@@ -32,10 +33,28 @@ class ProductSaveActions extends \WPML_Post_Translation {
 		}
 
 		$originalProductId = $translationOf ?: $productId;
-		do_action( \WCML\Synchronization\Hooks::HOOK_SYNCHRONIZE_PRODUCT_TRANSLATIONS, get_post( $originalProductId ), [], [] );
+		$parentId          = $translationOf ? 0 : $this->getParentOfVariationOfAnOriginal( $productId );
+		if ( $parentId ) {
+			DeferredProductSync::enqueue( $parentId );
+		} else {
+			do_action( \WCML\Synchronization\Hooks::HOOK_SYNCHRONIZE_PRODUCT_TRANSLATIONS, get_post( $originalProductId ), [], [] );
+		}
 		if ( WCML_MULTI_CURRENCIES_INDEPENDENT === $this->woocommerceWpml->settings['enable_multi_currency'] ) {
 			$this->woocommerceWpml->multi_currency->custom_prices->save_custom_prices_on_rest( $originalProductId, $wpRestRequest );
 		}
+	}
+
+	private function getParentOfVariationOfAnOriginal( $productId ) {
+		if ( 'product_variation' !== get_post_type( $productId ) ) {
+			return 0;
+		}
+
+		$parentId = (int) wp_get_post_parent_id( $productId );
+		if ( $parentId <= 0 || null !== $this->get_source_lang_code( $parentId ) ) {
+			return 0;
+		}
+
+		return $parentId;
 	}
 
 	private function synchronize_product_stock_only( $wpRestRequest ) {

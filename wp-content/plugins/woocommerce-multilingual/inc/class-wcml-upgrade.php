@@ -50,6 +50,8 @@ class WCML_Upgrade {
 		'5.4.4',
 		'5.5.2',
 		'5.6.0',
+		'5.6.5',
+		'5.9.0',
 	];
 
 	public function __construct() {
@@ -82,7 +84,9 @@ class WCML_Upgrade {
 			}
 		}
 
-		if ( $migration_ran || $retired_stamp || empty( $version_in_db ) ) {
+		$rollback = $version_in_db && version_compare( $version_in_db, WCML_VERSION, '>' );
+
+		if ( $migration_ran || $retired_stamp || $rollback || empty( $version_in_db ) ) {
 			update_option( '_wcml_version', WCML_VERSION );
 		}
 
@@ -581,22 +585,7 @@ class WCML_Upgrade {
 	}
 
 	private function upgrade_4_2_10() {
-		global $wpdb;
-		if ( defined( 'WC_BOOKINGS_VERSION' ) && version_compare( WC_BOOKINGS_VERSION, '1.10.9', '>=' ) ) {
-			$results = $wpdb->get_results(
-				"
-                        SELECT *
-                        FROM {$wpdb->postmeta}
-                        WHERE meta_key LIKE '\\_wc_booking_base_cost\\_%' )
-                    "
-			);
-
-			foreach ( $results as $price ) {
-				$base_cost_price      = $price->meta_value;
-				$block_cost_field_key = str_replace( 'base', 'block', $price->meta_key );
-				update_post_meta( $price->post_id, $block_cost_field_key, $base_cost_price );
-			}
-		}
+		$this->fixture_5_6_5_move_booking_base_costs_to_block_costs();
 	}
 
 	private function upgrade_4_2_11() {
@@ -776,7 +765,7 @@ class WCML_Upgrade {
 			wc_get_container()->get( DataRegenerator::class )->initiate_regeneration();
 		}
 
-		AdminNotices::get()->remove_notice( 'wcml-admin-notices', 'hpos-sync-disabled' );
+		AdminNotices::removeStored( [ [ 'wcml-admin-notices', 'hpos-sync-disabled' ] ] );
 	}
 
 	private function upgrade_5_4_1() {
@@ -824,11 +813,118 @@ class WCML_Upgrade {
 	}
 
 	private function upgrade_5_6_0() {
-		AdminNotices::get()->remove_notice( 'wcml-admin-notices', 'wcml-translation-control-moved' );
+		AdminNotices::removeStored( [ [ 'wcml-admin-notices', 'wcml-translation-control-moved' ] ] );
 
 		$this->fixture_5_6_0_delete_language_pack_options();
 		$this->fixture_5_6_0_clear_editor_on_store_page_jobs();
 		$this->fixture_5_6_0_repair_attribute_general_name_source_language();
+	}
+
+	private function upgrade_5_9_0() {
+		delete_option( 'wcml_currency_switcher_template_objects' );
+		AdminNotices::removeStored(
+			[
+				[ 'default', 'wcml-multi-currency-currency-switcher-php-template-missing4' ],
+				[ 'wcml-admin-notices', 'hpos-sync-disabled' ],
+				[ 'wcml-admin-notices', 'wcml-translation-control-moved' ],
+			]
+		);
+	}
+
+	private function upgrade_5_6_5() {
+		$this->fixture_5_6_5_repair_event_linked_post_ids();
+		$this->fixture_5_6_5_repair_event_ticket_languages();
+		$this->fixture_5_6_5_user_locale_from_language_code();
+		$this->fixture_5_6_5_move_booking_base_costs_to_block_costs();
+		$this->fixture_5_6_5_repair_accommodation_rate_costs();
+		$this->fixture_5_6_5_stop_counting_booking_copies();
+		$this->fixture_5_6_5_resync_term_order();
+	}
+
+	private function fixture_5_6_5_resync_term_order(): void {
+		global $woocommerce_wpml;
+
+		if (
+			isStandAlone()
+			|| ! isset( $woocommerce_wpml->terms )
+			|| 1 !== (int) ( $woocommerce_wpml->settings['products_sync_order'] ?? 1 )
+		) {
+			return;
+		}
+
+		$woocommerce_wpml->terms->sync_term_order_globally();
+	}
+
+	private function fixture_5_6_5_repair_event_linked_post_ids() {
+		global $wpdb;
+
+		if ( isStandAlone() ) {
+			return;
+		}
+
+		( new \WCML\Compatibility\TheEventsCalendar\LinkedPostIdsRepair( $wpdb ) )->run();
+	}
+
+	private function fixture_5_6_5_repair_event_ticket_languages() {
+		global $wpdb, $sitepress;
+
+		if ( isStandAlone() ) {
+			return;
+		}
+
+		( new \WCML\Compatibility\TheEventsCalendar\TicketLanguageRepair( $wpdb, $sitepress ) )->run();
+	}
+
+	private function fixture_5_6_5_user_locale_from_language_code(): void {
+		if ( isStandAlone() ) {
+			return;
+		}
+
+		global $wpdb;
+
+		$sitepress = getSitePress();
+
+		foreach ( $sitepress->get_active_languages() as $language ) {
+			$code   = $language['code'];
+			$locale = (string) $sitepress->get_locale( $code );
+
+			if ( '' === $locale || $locale === $code ) {
+				continue;
+			}
+
+			$userIds = $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = 'locale' AND meta_value = %s",
+					$code
+				)
+			);
+
+			foreach ( (array) $userIds as $userId ) {
+				update_user_meta( (int) $userId, 'locale', $locale, $code );
+			}
+		}
+	}
+
+	private function fixture_5_6_5_move_booking_base_costs_to_block_costs(): void {
+		global $wpdb;
+
+		( new \WCML\Compatibility\WcBookings\BlockCostMigration( $wpdb ) )->run();
+	}
+
+	private function fixture_5_6_5_repair_accommodation_rate_costs(): void {
+		global $wpdb;
+
+		\WCML\Compatibility\WcBookings\AccommodationRateCosts::repairStoredRates( $wpdb );
+	}
+
+	private function fixture_5_6_5_stop_counting_booking_copies(): void {
+		global $wpdb;
+
+		if ( isStandAlone() ) {
+			return;
+		}
+
+		( new \WCML\Compatibility\WcBookings\CopyProductRepair( $wpdb ) )->run();
 	}
 
 	private function fixture_5_6_0_delete_language_pack_options(): void {

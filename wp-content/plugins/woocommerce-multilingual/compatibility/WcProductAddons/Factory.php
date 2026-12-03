@@ -21,7 +21,10 @@ class Factory extends ComponentFactory implements IStandAloneAction {
 		}
 
 		if ( ! isStandAlone() ) {
-			$hooks[] = new \WCML_Product_Addons( getSitePress(), new PointerFactory() );
+			$productAddons = new \WCML_Product_Addons( getSitePress(), new PointerFactory() );
+
+			$hooks[] = $productAddons;
+			$hooks[] = new ExistingGlobalAddonsHooks( $productAddons );
 			$hooks[] = new JobHooks();
 		}
 

@@ -4,6 +4,8 @@
  *
  * Used to create checkbox field with true/false logic to check specific condition.
  *
+ * @deprecated 9.0
+ *
  * @see https://kb.wpbakery.com/docs/inner-api/vc_map/#vc_map()-ParametersofparamsArray
  */
 
@@ -15,7 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Generates a loop form field.
  *
  * @param array $settings
- * @param array $value
+ * @param string $value
+ *
+ * @deprecated 9.0
  *
  * @return string
  * @since 4.2
@@ -25,13 +29,11 @@ function vc_loop_form_field( $settings, $value ) {
 	$params = $query_builder->getContent();
 	$loop_info = '';
 	$parsed_value = [];
-	if ( is_array( $params ) ) {
-		foreach ( $params as $key => $param ) {
-			$param_value_render = vc_loop_get_value( $param );
-			if ( ! empty( $param_value_render ) ) {
-				$parsed_value[] = $key . ':' . ( is_array( $param['value'] ) ? implode( ',', $param['value'] ) : $param['value'] );
-				$loop_info .= ' <b>' . $query_builder->getLabel( $key ) . '</b>: ' . $param_value_render . ';';
-			}
+	foreach ( $params as $key => $param ) {
+		$param_value_render = vc_loop_get_value( $param );
+		if ( ! empty( $param_value_render ) ) {
+			$parsed_value[] = $key . ':' . ( is_array( $param['value'] ) ? implode( ',', $param['value'] ) : $param['value'] );
+			$loop_info .= ' <b>' . $query_builder->getLabel( $key ) . '</b>: ' . $param_value_render . ';';
 		}
 	}
 	if ( ! isset( $settings['settings'] ) ) {
@@ -45,6 +47,8 @@ function vc_loop_form_field( $settings, $value ) {
  * Get loop query value.
  *
  * @param array $param
+ *
+ * @deprecated 9.0
  *
  * @return string
  * @since 4.2
@@ -76,6 +80,7 @@ function vc_loop_get_value( $param ) { // phpcs:ignore:Generic.Metrics.Cyclomati
 /**
  * Parses loop settings and creates WP_Query according to manual
  *
+ * @deprecated 9.0
  * @since 4.2
  * @link http://codex.wordpress.org/Class_Reference/WP_Query
  */
@@ -170,7 +175,7 @@ class VcLoopQueryBuilder {
 			if ( (int) $cat > 0 ) {
 				$cat_in[] = $cat;
 			} else {
-				$cat_not_in[] = abs( $cat );
+				$cat_not_in[] = abs( (int) $cat );
 			}
 		}
 		if ( ! empty( $cat_in ) ) {
@@ -203,8 +208,10 @@ class VcLoopQueryBuilder {
 		$not_in = [];
 		$in = [];
 
-		// phpcs:ignore
-		$terms = get_terms( VcLoopSettings::getTaxonomies(), array( 'include' => array_map( 'abs', $terms ) ) );
+		$terms = get_terms( [
+			'taxonomy' => VcLoopSettings::getTaxonomies(),
+			'include' => array_map( 'abs', $terms ),
+		] );
 		foreach ( $terms as $t ) {
 			if ( in_array( (int) $t->term_id, $negative_term_list, true ) ) {
 				$not_in[ $t->taxonomy ][] = $t->term_id;
@@ -405,7 +412,7 @@ class VcLoopSettings {
 		// Parse loop string.
 		$data = $this->parseData( $value );
 		foreach ( $this->query_parts as $part ) {
-			$value = isset( $data[ $part ] ) ? $data[ $part ] : '';
+			$value = $data[ $part ] ?? '';
 			$locked = 'true' === $this->getSettings( $part, 'locked' );
 			// Predefined value check.
 			if ( ! is_null( $this->getSettings( $part, 'value' ) ) && $this->replaceLockedValue( $part ) && ( true === $locked || 0 === strlen( (string) $value ) ) ) {
@@ -455,7 +462,7 @@ class VcLoopSettings {
 	 * @since 4.2
 	 */
 	public function getLabel( $key ) {
-		return isset( $this->parts[ $key ] ) ? $this->parts[ $key ] : $key;
+		return $this->parts[ $key ] ?? $key;
 	}
 
 	/**
@@ -464,7 +471,7 @@ class VcLoopSettings {
 	 * @param string $part
 	 * @param string $name
 	 *
-	 * @return null
+	 * @return mixed
 	 * @since 4.2
 	 */
 	public function getSettings( $part, $name ) {
@@ -638,10 +645,10 @@ class VcLoopSettings {
 		$list = explode( ',', $value );
 		foreach ( $list as $id ) {
 			if ( (int) $id < 0 ) {
-				$not_in[] = abs( $id );
+				$not_in[] = abs( (int) $id );
 			}
 		}
-		$users = get_users( [ 'include' => array_map( 'abs', $list ) ] );
+		$users = get_users( [ 'include' => array_map( 'abs', array_map( 'intval', $list ) ) ] );
 		foreach ( $users as $user ) {
 			$options[] = [
 				'value' => (string) $user->ID,
@@ -669,15 +676,15 @@ class VcLoopSettings {
 		$list = explode( ',', $value );
 		foreach ( $list as $id ) {
 			if ( (int) $id < 0 ) {
-				$not_in[] = abs( $id );
+				$not_in[] = abs( (int) $id );
 			}
 		}
-		$list = get_categories( [ 'include' => array_map( 'abs', $list ) ] );
+		$list = get_categories( [ 'include' => array_map( 'abs', array_map( 'intval', $list ) ) ] );
 		foreach ( $list as $obj ) {
 			$options[] = [
-				'value' => (string) $obj->cat_ID,
-				'name' => $obj->cat_name,
-				'action' => in_array( (int) $obj->cat_ID, $not_in, true ) ? '-' : '+',
+				'value' => (string) $obj->term_id,
+				'name' => $obj->name,
+				'action' => in_array( (int) $obj->term_id, $not_in, true ) ? '-' : '+',
 			];
 		}
 		if ( empty( $list ) ) {
@@ -703,10 +710,10 @@ class VcLoopSettings {
 		$list = explode( ',', $value );
 		foreach ( $list as $id ) {
 			if ( (int) $id < 0 ) {
-				$not_in[] = abs( $id );
+				$not_in[] = abs( (int) $id );
 			}
 		}
-		$list = get_tags( [ 'include' => array_map( 'abs', $list ) ] );
+		$list = get_tags( [ 'include' => array_map( 'abs', array_map( 'intval', $list ) ) ] );
 		foreach ( $list as $obj ) {
 			$options[] = [
 				'value' => (string) $obj->term_id,
@@ -734,11 +741,13 @@ class VcLoopSettings {
 		$list = explode( ',', $value );
 		foreach ( $list as $id ) {
 			if ( (int) $id < 0 ) {
-				$not_in[] = abs( $id );
+				$not_in[] = abs( (int) $id );
 			}
 		}
-		// phpcs:ignore
-		$list = get_terms( self::getTaxonomies(), array( 'include' => array_map( 'abs', $list ) ) );
+		$list = get_terms( [
+			'taxonomy' => self::getTaxonomies(),
+			'include' => array_map( 'abs', array_map( 'intval', $list ) ),
+		] );
 		foreach ( $list as $obj ) {
 			$options[] = [
 				'value' => (string) $obj->term_id,
@@ -766,12 +775,12 @@ class VcLoopSettings {
 		$list = explode( ',', $value );
 		foreach ( $list as $id ) {
 			if ( (int) $id < 0 ) {
-				$not_in[] = abs( $id );
+				$not_in[] = abs( (int) $id );
 			}
 		}
 		$list = get_posts( [
 			'post_type' => 'any',
-			'include' => array_map( 'abs', $list ),
+			'include' => array_map( 'abs', array_map( 'intval', $list ) ),
 		] );
 
 		foreach ( $list as $obj ) {
@@ -973,8 +982,8 @@ class VcLoopSuggestions {
 
 		foreach ( $categories as $cat ) {
 			$this->content[] = [
-				'value' => (string) $cat->cat_ID,
-				'name' => $cat->cat_name,
+				'value' => (string) $cat->term_id,
+				'name' => $cat->name,
 			];
 		}
 	}
@@ -1012,8 +1021,7 @@ class VcLoopSuggestions {
 		if ( ! empty( $this->exclude ) ) {
 			$args['exclude'] = $this->exclude;
 		}
-		// phpcs:ignore
-		$tags = get_terms( VcLoopSettings::getTaxonomies(), $args );
+		$tags = get_terms( array_merge( [ 'taxonomy' => VcLoopSettings::getTaxonomies() ], $args ) );
 		foreach ( $tags as $tag ) {
 			$this->content[] = [
 				'value' => $tag->term_id,
@@ -1070,6 +1078,7 @@ class VcLoopSuggestions {
  * @param string $query
  * @param bool $exclude_id
  *
+ * @deprecated 9.0
  * @return array
  * @since 4.2
  */
@@ -1080,6 +1089,7 @@ function vc_build_loop_query( $query, $exclude_id = false ) {
 /**
  * Handles the AJAX request to get loop suggestions based on the provided parameters.
  *
+ * @deprecated 9.0
  * @since 4.2
  */
 function vc_get_loop_suggestion() {
@@ -1093,6 +1103,7 @@ function vc_get_loop_suggestion() {
 /**
  * Handles the AJAX request to get loop settings in JSON format based on the provided parameters.
  *
+ * @deprecated 9.0
  * @since 4.2
  */
 function vc_get_loop_settings_json() {
@@ -1109,6 +1120,7 @@ add_action( 'wp_ajax_wpb_get_loop_settings', 'vc_get_loop_settings_json' );
 /**
  * Include loop templates for loop settings.
  *
+ * @deprecated 9.0
  * @since 4.2
  */
 function vc_loop_include_templates() {

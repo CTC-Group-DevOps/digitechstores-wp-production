@@ -10,23 +10,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once vc_path_dir( 'SHORTCODES_DIR', 'vc-basic-grid.php' );
+require_once vc_path_dir( 'SHORTCODES_DIR', 'traits/trait-image-preview.php' );
 
 /**
  * Class WPBakeryShortCode_Vc_Media_Grid
  */
 class WPBakeryShortCode_Vc_Media_Grid extends WPBakeryShortCode_Vc_Basic_Grid {
+	use Image_Preview;
+
 	/**
 	 * WPBakeryShortCode_Vc_Media_Grid constructor.
-	 *
-	 * Media-grid default is 6 items per row (denser thumbnail layout).
-	 * BC conversion between `items_per_row` and legacy `element_width`
-	 * is inherited from {@see WPBakeryShortCode_Vc_Basic_Grid::buildAtts()}.
 	 *
 	 * @param array $settings
 	 */
 	public function __construct( $settings ) {
 		parent::__construct( $settings );
-		$this->attributes_defaults['items_per_row'] = '6';
 		add_filter( $this->shortcode . '_items_list', [
 			$this,
 			'setItemsIfEmpty',
@@ -128,39 +126,51 @@ class WPBakeryShortCode_Vc_Media_Grid extends WPBakeryShortCode_Vc_Basic_Grid {
 			'btn-warning',
 		];
 		$value = str_ireplace( $old_names, $new_names, $value );
-		$param_name = isset( $param['param_name'] ) ? $param['param_name'] : '';
-		$type = isset( $param['type'] ) ? $param['type'] : '';
-		$class = isset( $param['class'] ) ? $param['class'] : '';
+		$param_name = $param['param_name'] ?? '';
+		$type = $param['type'] ?? '';
+		$class = $param['class'] ?? '';
+
+		if ( 'include' === $param_name ) {
+			return $this->imagesParamHtmlHolder( $param, $value );
+		}
 
 		if ( isset( $param['holder'] ) && 'hidden' !== $param['holder'] ) {
 			$output .= '<' . $param['holder'] . ' class="wpb_vc_param_value ' . $param_name . ' ' . $type . ' ' . $class . '" name="' . $param_name . '">' . $value . '</' . $param['holder'] . '>';
-		}
-
-		if ( 'include' === $param_name ) {
-			$images_ids = empty( $value ) ? [] : explode( ',', trim( $value ) );
-			$output .= '<ul class="attachment-thumbnails' . ( empty( $images_ids ) ? ' image-exists' : '' ) . '" data-name="' . $param_name . '">';
-			foreach ( $images_ids as $image ) {
-				$img = wpb_getImageBySize( [
-					'attach_id' => (int) $image,
-					'thumb_size' => 'thumbnail',
-				] );
-				$output .= ( $img ? '<li>' . $img['thumbnail'] . '</li>' : '<li><img width="150" height="150" src="' . esc_url( vc_asset_url( 'vc/blank.gif' ) ) . '" class="attachment-thumbnail" alt="" title="" /></li>' );
-			}
-			$output .= '</ul>';
-			$output .= '<a href="#" class="column_edit_trigger' . ( ! empty( $images_ids ) ? ' image-exists' : '' ) . '">' . esc_html__( 'Add images', 'js_composer' ) . '</a>';
-
 		}
 
 		return $output;
 	}
 
 	/**
+	 * Get images param html holder.
+	 *
+	 * @param array $param
+	 * @param string $value
+	 * @return string
+	 */
+	protected function imagesParamHtmlHolder( $param, $value ) {
+		$param_name = $param['param_name'];
+		$type = $param['type'] ?? '';
+		$class = $param['class'] ?? '';
+		$image_ids = empty( $value ) ? [] : explode( ',', trim( $value ) );
+		$output = WPB_Form_Field_Hidden::get([
+			'name' => $param_name,
+			'value' => $value,
+			'classes' => 'wpb_vc_param_value ' . $param_name . ' ' . $type . ' ' . $class,
+		]);
+
+		$this->setSettings( 'logo', $this->images_preview_html( $image_ids, $param_name ) );
+
+		return $output . $this->output_title_true( $this->settings['name'], ! empty( $image_ids ) );
+	}
+
+	/**
 	 * Get CSS file names for vc_media_grid shortcode.
 	 *
 	 * @since 9.0
-	 * @return array
+	 * @return string|array
 	 */
 	public function get_shortcode_css_files() {
-		return [ 'vc_gallery', 'vc_image_gallery' ];
+		return [ 'vc_gallery', 'vc_image_gallery', 'wpb_button' ];
 	}
 }

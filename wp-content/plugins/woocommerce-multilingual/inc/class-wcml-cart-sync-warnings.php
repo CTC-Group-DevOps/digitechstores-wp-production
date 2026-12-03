@@ -1,5 +1,7 @@
 <?php
 
+use WCML\Utilities\Resources;
+
 class WCML_Cart_Sync_Warnings {
 
 	const KEY_DISMISS = 'dismiss_cart_warning';
@@ -49,7 +51,7 @@ class WCML_Cart_Sync_Warnings {
 	}
 
 	public function register_styles() {
-		wp_enqueue_style( 'wcml-cart-warning', $this->sitepress->get_wp_api()->constant( 'WCML_PLUGIN_URL' ) . '/res/css/wcml-cart-warning.css' );
+		wp_enqueue_style( 'wcml-cart-warning', $this->sitepress->get_wp_api()->constant( 'WCML_PLUGIN_URL' ) . '/res/css/wcml-cart-warning.css', [], Resources::getAssetVersion( '/res/css/wcml-cart-warning.css' ) );
 	}
 
 	public function show_cart_notice() {

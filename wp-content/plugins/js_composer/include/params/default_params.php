@@ -34,7 +34,7 @@ if ( ! function_exists( 'vc_textfield_form_field' ) ) :
 				'id'          => wpbakery()->editForm()->get_value_control_id( $param_id, $param_type ),
 				'classes'     => wpbakery()->editForm()->get_value_control_classes( $param_name, $param_type ),
 				'name'        => $param_name,
-				'value'       => is_string( $value ) || is_numeric( $value ) ? nl2br( htmlspecialchars( (string) $value ) ) : '',
+				'value'       => is_string( $value ) || is_numeric( $value ) ? nl2br( htmlspecialchars( (string) $value, ENT_COMPAT ) ) : '',
 				'value_type'  => $value_type,
 				'placeholder' => $placeholder,
 			]
@@ -61,7 +61,7 @@ if ( ! function_exists( 'vc_checkbox_form_field' ) ) :
 		$current_value = strlen( $value ) > 0 ? explode( ',', $value ) : [];
 		$direction = isset( $settings['settings']['direction'] ) && 'vertical' === $settings['settings']['direction'] ? 'vertical' : 'horizontal';
 		$options = isset( $settings['value'] ) && is_array( $settings['value'] ) ? $settings['value'] : [ esc_html__( 'Yes', 'js_composer' ) => 'true' ];
-		$heading = isset( $settings['heading'] ) ? $settings['heading'] : '';
+		$heading = $settings['heading'] ?? '';
 
 		return vc_get_template( 'params/checkbox/template.php', [
 			'settings' => $settings,
@@ -95,8 +95,8 @@ if ( ! function_exists( 'vc_posttypes_form_field' ) ) :
 		$value = is_string( $value ) ? $value : '';
 		$current_value = strlen( $value ) > 0 ? explode( ',', $value ) : [];
 		$input_attr_class = wpbakery()->editForm()->get_value_control_attr_class( $settings['param_name'], $settings['type'] );
-		$direction = isset( $settings['settings']['direction'] ) ? $settings['settings']['direction'] : 'horizontal';
-		$heading = isset( $settings['heading'] ) ? $settings['heading'] : esc_html__( 'Post types', 'js_composer' );
+		$direction = $settings['settings']['direction'] ?? 'horizontal';
+		$heading = $settings['heading'] ?? esc_html__( 'Post types', 'js_composer' );
 
 		unset( $post_types['attachment'] );
 		unset( $post_types['wpb_gutenberg_param'] );
@@ -132,13 +132,13 @@ if ( ! function_exists( 'vc_taxonomies_form_field' ) ) :
 		], 'names', 'NOT' );
 		$value = is_string( $value ) ? $value : '';
 		$input_attr_class = wpbakery()->editForm()->get_value_control_attr_class( $settings['param_name'], $settings['type'] );
-		$direction = isset( $settings['settings']['direction'] ) ? $settings['settings']['direction'] : 'horizontal';
-		$heading = isset( $settings['heading'] ) ? $settings['heading'] : esc_html__( 'Taxonomies', 'js_composer' );
+		$direction = $settings['settings']['direction'] ?? 'horizontal';
+		$heading = $settings['heading'] ?? esc_html__( 'Taxonomies', 'js_composer' );
 
 		$output .= '<div class="wpb_checkbox-container wpb_checkbox-container-' . esc_attr( $direction ) . '" role="group" aria-label="' . esc_attr( $heading ) . '">';
 
 		foreach ( $post_types as $type ) {
-			$taxonomies = get_object_taxonomies( $type, '' );
+			$taxonomies = get_object_taxonomies( $type, 'objects' );
 			foreach ( $taxonomies as $tax ) {
 				$is_checked = in_array( $tax->name, explode( ',', $value ), true );
 
@@ -201,7 +201,7 @@ if ( ! function_exists( 'vc_exploded_textarea_safe_form_field' ) ) :
 	 * @since 4.8.2
 	 */
 	function vc_exploded_textarea_safe_form_field( $settings, $value, $tag = '', $param_id = '' ) {
-		$value = vc_value_from_safe( $value, true );
+		$value = vc_value_from_safe( $value );
 		if ( $value ) {
 			$value = str_replace( ',', "\n", $value );
 		}
@@ -258,7 +258,7 @@ if ( ! function_exists( 'vc_textarea_raw_html_form_field' ) ) :
 	function vc_textarea_raw_html_form_field( $settings, $value, $tag = '', $param_id = '' ) {
 		$value = is_string( $value ) ? $value : '';
 		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
-		$value = htmlentities( rawurldecode( base64_decode( $value ) ), ENT_COMPAT, 'UTF-8' );
+		$value = rawurldecode( base64_decode( $value ) );
 
 		return WPB_Form_Field_Textarea::get( [
 			'name'  => $settings['param_name'],
@@ -285,7 +285,7 @@ if ( ! function_exists( 'vc_textarea_safe_form_field' ) ) :
 	function vc_textarea_safe_form_field( $settings, $value, $tag = '', $param_id = '' ) {
 		return WPB_Form_Field_Textarea::get( [
 			'name'  => $settings['param_name'],
-			'value' => vc_value_from_safe( $value, true ),
+			'value' => vc_value_from_safe( $value ),
 			'id'    => wpbakery()->editForm()->get_value_control_id( $param_id, $settings['type'] ),
 			'class' => wpbakery()->editForm()->get_value_control_classes( $settings['param_name'], $settings['type'], '', 'wpb-textarea_raw_html' ),
 		] );
@@ -451,7 +451,7 @@ if ( ! function_exists( 'vc_tag_input_form_field' ) ) :
 		}
 
 		// we saved empty field.
-		if ( is_array( $value ) && 1 === count( $value ) && '' === $value[0] ) {
+		if ( 1 === count( $value ) && '' === $value[0] ) {
 			$value = [];
 		}
 

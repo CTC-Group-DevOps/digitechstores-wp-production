@@ -36,11 +36,11 @@ class WCML_Custom_Prices_UI extends WCML_Templates_Factory {
 		$model = [
 			'product_id'            => $this->product_id,
 			'currencies'            => $this->get_currencies_info(),
-			'checked_calc_auto'     => ! isset( $this->custom_prices['_wcml_custom_prices_status'] ) || ( isset( $this->custom_prices['_wcml_custom_prices_status'] ) && $this->custom_prices['_wcml_custom_prices_status'][0] == 0 ) ? 'checked="checked"' : '',
-			'checked_calc_manually' => isset( $this->custom_prices['_wcml_custom_prices_status'] ) && $this->custom_prices['_wcml_custom_prices_status'][0] == 1 ? 'checked="checked"' : '',
-			'wc_currencies'         => get_woocommerce_currencies(),
+			'checked_calc_auto'     => ! isset( $this->custom_prices['_wcml_custom_prices_status'] ) || ( isset( $this->custom_prices['_wcml_custom_prices_status'] ) && $this->custom_prices['_wcml_custom_prices_status'][0] == 0 ),
+			'checked_calc_manually' => isset( $this->custom_prices['_wcml_custom_prices_status'] ) && $this->custom_prices['_wcml_custom_prices_status'][0] == 1,
 			'is_variation'          => $this->is_variation,
 			'html_id'               => $this->is_variation ? '[' . $this->product_id . ']' : '',
+			'print_price_input'     => [ $this, 'print_price_input' ],
 			'strings'               => apply_filters(
 				'wcml_custom_prices_strings',
 				[
@@ -92,6 +92,8 @@ class WCML_Custom_Prices_UI extends WCML_Templates_Factory {
 			),
 		];
 
+		$model['strings'] += array_fill_keys( $this->custom_prices_fields, '' );
+
 		return $model;
 	}
 
@@ -103,7 +105,9 @@ class WCML_Custom_Prices_UI extends WCML_Templates_Factory {
 
 		foreach ( $currencies as $key => $currency ) {
 
-			$currencies[ $key ]['currency_code'] = $key;
+			$currencies[ $key ]['currency_code']  = $key;
+			$currencies[ $key ]['readonly_price'] = [];
+			$currencies[ $key ]['custom_price']   = [];
 
 			foreach ( $this->custom_prices_fields as $price_field ) {
 				$currencies[ $key ]['readonly_price'][ $price_field ] = '';
@@ -115,7 +119,7 @@ class WCML_Custom_Prices_UI extends WCML_Templates_Factory {
 				foreach ( $this->custom_prices_fields as $price_field ) {
 					$currencies[ $key ]['readonly_price'][ $price_field ] = get_post_meta( $this->product_id, $price_field, true );
 					if ( $currencies[ $key ]['readonly_price'][ $price_field ] ) {
-						$currencies[ $key ]['readonly_price'][ $price_field ] = $currencies[ $key ]['readonly_price'][ $price_field ] * $currency['rate'];
+						$currencies[ $key ]['readonly_price'][ $price_field ] = $this->woocommerce_wpml->multi_currency->prices->convert_raw_woocommerce_price( $currencies[ $key ]['readonly_price'][ $price_field ], $key );
 						$currencies[ $key ]['readonly_price'][ $price_field ] = wc_format_localized_price( $currencies[ $key ]['readonly_price'][ $price_field ] );
 					}
 				}
@@ -137,53 +141,10 @@ class WCML_Custom_Prices_UI extends WCML_Templates_Factory {
 				$currencies[ $key ]['custom_id'] = '[' . $key . '][' . $this->product_id . ']';
 			} else {
 				$currencies[ $key ]['custom_id'] = '[' . $key . ']';
-
-				$wc_input = [];
-
-				$wc_input['custom_attributes'] = [];
-				$wc_input['type_name']         = 'data_type';
-				$wc_input['type_val']          = 'price';
-
-				foreach ( $this->custom_prices_fields as $price_field ) {
-					ob_start();
-					woocommerce_wp_text_input(
-						[
-							'id'                   => '_custom' . $price_field . '[' . $key . ']',
-							'value'                => wc_format_localized_price( $currencies[ $key ]['custom_price'][ $price_field ] ),
-							'class'                => 'wc_input_price wcml_input_price short wcml' . $price_field,
-							'label'                => $this->custom_prices_fields_labels[ $price_field ] . ' (' . $currencies[ $key ]['currency_symbol'] . ')',
-							$wc_input['type_name'] => $wc_input['type_val'],
-							'custom_attributes'    => $wc_input['custom_attributes'],
-						]
-					);
-					$currencies[ $key ]['custom_html'][ $price_field ] = ob_get_contents();
-					ob_end_clean();
-				}
-
-				$wc_input['custom_attributes'] = [
-					'readonly' => 'readonly',
-					'rel'      => $currency['rate'],
-				];
-
-				foreach ( $this->custom_prices_fields as $price_field ) {
-					ob_start();
-					woocommerce_wp_text_input(
-						[
-							'id'                   => '_readonly' . $price_field,
-							'value'                => wc_format_localized_price( $currencies[ $key ]['readonly_price'][ $price_field ] ),
-							'class'                => 'wc_input_price short',
-							'label'                => $this->custom_prices_fields_labels[ $price_field ] . ' (' . $currencies[ $key ]['currency_symbol'] . ')',
-							$wc_input['type_name'] => $wc_input['type_val'],
-							'custom_attributes'    => $wc_input['custom_attributes'],
-						]
-					);
-					$currencies[ $key ]['readonly_html'][ $price_field ] = ob_get_contents();
-					ob_end_clean();
-				}
 			}
 
-			$currencies[ $key ]['schedule_auto_checked'] = ( ! isset( $this->custom_prices[ '_wcml_schedule_' . $key ] ) || ( isset( $this->custom_prices[ '_wcml_schedule_' . $key ] ) && $this->custom_prices[ '_wcml_schedule_' . $key ][0] == 0 ) ) ? 'checked="checked"' : ' ';
-			$currencies[ $key ]['schedule_man_checked']  = isset( $this->custom_prices[ '_wcml_schedule_' . $key ] ) && $this->custom_prices[ '_wcml_schedule_' . $key ][0] == 1 ? 'checked="checked"' : ' ';
+			$currencies[ $key ]['schedule_auto_checked'] = ! isset( $this->custom_prices[ '_wcml_schedule_' . $key ] ) || ( isset( $this->custom_prices[ '_wcml_schedule_' . $key ] ) && $this->custom_prices[ '_wcml_schedule_' . $key ][0] == 0 );
+			$currencies[ $key ]['schedule_man_checked']  = isset( $this->custom_prices[ '_wcml_schedule_' . $key ] ) && $this->custom_prices[ '_wcml_schedule_' . $key ][0] == 1;
 
 			$currencies[ $key ]['sale_price_dates_from'] = ( isset( $this->custom_prices[ '_sale_price_dates_from_' . $key ] ) && $this->custom_prices[ '_sale_price_dates_from_' . $key ][0] != '' ) ? date_i18n( 'Y-m-d', $this->custom_prices[ '_sale_price_dates_from_' . $key ][0] ) : '';
 			$currencies[ $key ]['sale_price_dates_to']   = ( isset( $this->custom_prices[ '_sale_price_dates_to_' . $key ] ) && $this->custom_prices[ '_sale_price_dates_to_' . $key ][0] != '' ) ? date_i18n( 'Y-m-d', $this->custom_prices[ '_sale_price_dates_to_' . $key ][0] ) : '';
@@ -194,6 +155,18 @@ class WCML_Custom_Prices_UI extends WCML_Templates_Factory {
 
 	}
 
+	public function print_price_input( $currency, $price_field, $readonly ) {
+		woocommerce_wp_text_input(
+			[
+				'id'                => $readonly ? '_readonly' . $price_field : '_custom' . $price_field . '[' . $currency['currency_code'] . ']',
+				'value'             => wc_format_localized_price( $readonly ? $currency['readonly_price'][ $price_field ] : $currency['custom_price'][ $price_field ] ),
+				'class'             => $readonly ? 'wc_input_price short' : 'wc_input_price wcml_input_price short wcml' . $price_field,
+				'label'             => ( $this->custom_prices_fields_labels[ $price_field ] ?? '' ) . ' (' . $currency['currency_symbol'] . ')',
+				'data_type'         => 'price',
+				'custom_attributes' => $readonly ? [ 'readonly' => 'readonly', 'rel' => $currency['rate'] ] : [],
+			]
+		);
+	}
 
 	public function init_template_base_dir() {
 		$this->template_paths = [
@@ -202,7 +175,7 @@ class WCML_Custom_Prices_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'custom-prices.twig';
+		return 'custom-prices.php';
 	}
 
 }

@@ -21,7 +21,7 @@ extract( $this->getAttributes( $atts ) );
 extract( $this->getStyles( $el_class, $css, $google_fonts_data, $font_container_data, $atts ) );
 
 
-$link = vc_gitem_create_link( $atts );
+$link = Vc_Grid_Item::create_link( $atts );
 if ( ! empty( $link ) ) {
 	$text = '<' . $link . '>' . $text . '</a>';
 }

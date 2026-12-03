@@ -164,6 +164,12 @@ if ( ! function_exists( 'gambit_otf_regen_thumbs_media_downsize' ) ) {
 
 			// If the size given is a custom array size.
 		} elseif ( is_array( $size ) ) {
+			// The size can originate from caller-supplied input (public AJAX passes
+			// img_size / img_size_custom). The values below are used to build a
+			// metadata size key and an on-disk filename, so force them to integers.
+			$size[0] = isset( $size[0] ) ? absint( $size[0] ) : 0;
+			$size[1] = isset( $size[1] ) ? absint( $size[1] ) : 0;
+
 			$image_path = get_attached_file( $id );
 			$crop       = array_key_exists( 2, $size ) ? $size[2] : true;
 			$new_width  = $size[0];
@@ -222,17 +228,17 @@ if ( ! function_exists( 'gambit_otf_regen_thumbs_media_downsize' ) ) {
 				$crop
 			);
 
+			// Resize somehow failed — do not persist a bogus size entry.
+			if ( ! $resized ) {
+				return $out;
+			}
+
 			// Get attachment meta so we can add new size.
 			$imagedata = wp_get_attachment_metadata( $id );
 
 			// Save the new size in WP so that it can also perform actions on it.
 			$imagedata['sizes'][ $size[0] . 'x' . $size[1] ] = $resized;
 			wp_update_attachment_metadata( $id, $imagedata );
-
-			// Resize somehow failed.
-			if ( ! $resized ) {
-				return $out;
-			}
 
 			// Then serve it.
 			return array( dirname( $att_url ) . '/' . $resized['file'], $resized['width'], $resized['height'], $crop );

@@ -82,7 +82,7 @@ if ( ! function_exists( 'woodmart_get_instagram_params' ) ) {
 						esc_html__( 'Images', 'woodmart' ) => 'images',
 						esc_html__( 'Scrape (deprecated)', 'woodmart' ) => 'scrape',
 					),
-					'std'        => 'images',
+					'settings'   => array( 'default' => 'images' ),
 					'hint'       => 'API request type<br>
 Scrape - parse Instagram page and take photos by username. Now deprecated and may be blocked by Instagram.<br>
 API - the best safe and legal option to obtain Instagram photos. Requires Instagram APP configuration. <br>
@@ -319,7 +319,6 @@ Follow our documentation <a href="https://go.xtemos.com/doc/connect-an-instagram
 				),
 				array(
 					'type'       => 'textarea_html',
-					'holder'     => 'div',
 					'heading'    => esc_html__( 'Instagram text', 'woodmart' ),
 					'param_name' => 'content',
 					'skip_in'    => 'widget',
@@ -554,7 +553,7 @@ Follow our documentation <a href="https://go.xtemos.com/doc/connect-an-instagram
 						20,
 						30,
 					),
-					'std'              => 6,
+					'settings'         => array( 'default' => 6 ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_custom_tabs',
 						'value'   => array( 'desktop' ),
@@ -578,7 +577,7 @@ Follow our documentation <a href="https://go.xtemos.com/doc/connect-an-instagram
 						'20' => 20,
 						'30' => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_custom_tabs',
 						'value'   => array( 'tablet' ),
@@ -602,7 +601,7 @@ Follow our documentation <a href="https://go.xtemos.com/doc/connect-an-instagram
 						'20' => 20,
 						'30' => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_custom_tabs',
 						'value'   => array( 'mobile' ),

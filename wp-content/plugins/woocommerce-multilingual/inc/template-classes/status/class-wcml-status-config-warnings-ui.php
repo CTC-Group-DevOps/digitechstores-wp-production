@@ -1,7 +1,5 @@
 <?php
 
-use WPML\Core\Twig_SimpleFunction;
-
 class WCML_Status_Config_Warnings_UI extends WCML_Templates_Factory {
 
 	private $woocommerce_wpml;
@@ -16,16 +14,7 @@ class WCML_Status_Config_Warnings_UI extends WCML_Templates_Factory {
 		$this->sitepress_settings = $sitepress_settings;
 	}
 
-	public function init_twig_functions() {
-		$function = new Twig_SimpleFunction( 'get_flag_url', [ $this, 'get_flag_url' ] );
-
-		$twig = $this->get_twig();
-		$twig->addFunction( $function );
-	}
-
 	public function get_model() {
-		$this->init_twig_functions();
-
 		$wcml_dependencies = \WPML\Container\make( WCML_Dependencies::class );
 
 		$model = [
@@ -37,6 +26,7 @@ class WCML_Status_Config_Warnings_UI extends WCML_Templates_Factory {
 			'slugs_tab'           => \WCML\Utilities\AdminUrl::getStoreURLTab(),
 			'st_lang'             => $this->sitepress_settings['st']['strings_language'],
 			'not_en_doc_page'     => 'https://wpml.org/?page_id=355545',
+			'get_flag_url'        => [ $this, 'get_flag_url' ],
 			'strings'             => [
 				/* translators: Heading of the block on the Status screen that lists settings needing attention. */
 				'conf'            => __( 'Configuration Warnings', 'woocommerce-multilingual' ),
@@ -108,7 +98,7 @@ class WCML_Status_Config_Warnings_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'conf-warn.twig';
+		return 'conf-warn.php';
 	}
 
 }

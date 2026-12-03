@@ -104,18 +104,21 @@ function vc_gitem_template_attribute_vc_btn( $value, $data ) {
 
 	parse_str( $data, $atts );
 
-	VcShortcodeAutoloader::getInstance()->includeClass( 'WPBakeryShortCode_Vc_Btn' );
-	$vc_btn = new WPBakeryShortCode_Vc_Btn( [ 'base' => 'vc_btn' ] );
+	VcShortcodeAutoloader::getInstance()->includeClass( 'WPBakeryShortCode_Wpb_Btn' );
+	$wpb_btn = new WPBakeryShortCode_Wpb_Btn( [ 'base' => 'wpb_btn' ] );
 
 	$link_type     = $atts['link'] ?? 'none';
-	$atts = vc_gitem_resolve_vc_btn_atts_link( $atts, $post, $vc_btn, $link_type );
+	$atts = vc_gitem_resolve_vc_btn_atts_link( $atts, $post, $wpb_btn, $link_type );
 
 	// Reset scope so output() uses the standard shortcode template instead of
 	// the grid placeholder template (params/vc_grid_item/shortcodes/vc_btn.php).
 	$current_scope = WPBMap::getScope();
 	WPBMap::setScope( '' );
-	$output = $vc_btn->output( $atts );
-	WPBMap::setScope( $current_scope );
+	try {
+		$output = $wpb_btn->output( $atts );
+	} finally {
+		WPBMap::setScope( $current_scope );
+	}
 
 	if ( ! empty( $atts['vc_gitem_lightbox'] ) ) {
 		$output = preg_replace(
@@ -138,7 +141,7 @@ function vc_gitem_template_attribute_vc_btn( $value, $data ) {
  *
  * @param array         $atts
  * @param WP_Post|null  $post
- * @param WPBakeryShortCode_Vc_Btn $vc_btn
+ * @param WPBakeryShortCode_Wpb_Btn $vc_btn
  * @param string $link_type
  * @return array
  */
@@ -146,19 +149,47 @@ function vc_gitem_resolve_vc_btn_atts_link( $atts, $post, $vc_btn, $link_type ) 
 	$target_suffix = ! empty( $atts['link_target'] ) ? '|target:_blank' : '';
 	$atts['link']  = '';
 
-	switch ( $link_type ) {
-		case 'custom':
-			return $vc_btn->resolve_link_custom( $atts );
-		case 'post_link':
-			return $vc_btn->resolve_link_post_link( $atts, $post, $target_suffix );
-		case 'image':
-			return $vc_btn->resolve_link_image( $atts, $post, $target_suffix );
-		case 'image_full':
-			return $vc_btn->resolve_link_image_full( $atts, $post, $target_suffix );
-		case 'image_lightbox':
-			return $vc_btn->resolve_link_image_lightbox( $atts, $post );
-		case 'image_full_lightbox':
-			return $vc_btn->resolve_link_image_full_lightbox( $atts, $post );
+	$link_resolvers = [
+		'post_link' => 'resolve_link_post_link',
+		'image' => 'resolve_link_image',
+		'image_full' => 'resolve_link_image_full',
+	];
+	$lightbox_resolvers = [
+		'image_lightbox' => 'resolve_link_image_lightbox',
+		'image_full_lightbox' => 'resolve_link_image_full_lightbox',
+	];
+
+	if ( 'custom' === $link_type ) {
+		return $vc_btn->resolve_link_custom( $atts );
+	}
+
+	if ( 'post_author' === $link_type ) {
+		return vc_gitem_resolve_vc_btn_author_link( $atts, $post, $target_suffix );
+	}
+
+	if ( isset( $link_resolvers[ $link_type ] ) ) {
+		return $vc_btn->{$link_resolvers[ $link_type ]}( $atts, $post, $target_suffix );
+	}
+
+	if ( isset( $lightbox_resolvers[ $link_type ] ) ) {
+		return $vc_btn->{$lightbox_resolvers[ $link_type ]}( $atts, $post );
+	}
+
+	return $atts;
+}
+
+/**
+ * Resolve link attributes for a post author archive link type.
+ *
+ * @param array        $atts
+ * @param WP_Post|null $post
+ * @param string       $target_suffix
+ * @return array
+ */
+function vc_gitem_resolve_vc_btn_author_link( $atts, $post, $target_suffix ) {
+	if ( $post instanceof WP_Post ) {
+		$author_id = (int) $post->post_author;
+		$atts['link'] = 'url:' . rawurlencode( get_author_posts_url( $author_id, get_the_author_meta( 'user_nicename', $author_id ) ) ) . $target_suffix;
 	}
 
 	return $atts;
@@ -183,6 +214,7 @@ function vc_gitem_template_attribute_post_image_url( $value, $data ) {
 	 * Post object instance.
 	 *
 	 * @var WP_Post|null $post
+	 * @var string $data
 	 */
 	$extra_image_meta = explode( ':', $data );
 	$size = 'large'; // default size.
@@ -223,6 +255,7 @@ function vc_gitem_template_attribute_post_full_image_url( $value, $data ) {
 	 * Post object instance.
 	 *
 	 * @var WP_Post|null $post
+	 * @var string $data
 	 */
 	$extra_image_meta = explode( ':', $data );
 	$size = 'full'; // default size.
@@ -291,6 +324,7 @@ function vc_gitem_template_attribute_post_image_url_attr_lightbox( $value, $data
 	 * Post object instance.
 	 *
 	 * @var WP_Post|null $post
+	 * @var string $data
 	 */
 	$href = vc_gitem_template_attribute_post_full_image_url_href( $value, [
 		'post' => $post,
@@ -319,6 +353,7 @@ function vc_gitem_template_attribute_post_full_image_url_attr_lightbox( $value, 
 	 * Post object instance.
 	 *
 	 * @var WP_Post|null $post
+	 * @var string $data
 	 */
 	$href = vc_gitem_template_attribute_post_image_url_href( $value, [
 		'post' => $post,
@@ -383,7 +418,7 @@ function vc_gitem_template_attribute_post_image_alt( $value, $data ) {
 		$alt = $title;
 	}
 
-	return apply_filters( 'vc_gitem_template_attribute_post_image_url_value', $alt );
+	return esc_attr( apply_filters( 'vc_gitem_template_attribute_post_image_url_value', $alt ) );
 }
 
 /**
@@ -497,8 +532,9 @@ function vc_gitem_template_attribute_post_meta_value( $value, $data ) {
 	 * Post object instance.
 	 *
 	 * @var WP_Post|null $post
+	 * @var string $data
 	 */
-	return strlen( $data ) > 0 ? get_post_meta( $post->ID, $data, true ) : $value;
+	return wp_kses_post( strlen( $data ) > 0 ? get_post_meta( $post->ID, $data, true ) : $value );
 }
 
 /**
@@ -517,8 +553,9 @@ function vc_gitem_template_attribute_post_data( $value, $data ) {
 	 * Post object instance.
 	 *
 	 * @var WP_Post|null $post
+	 * @var string $data
 	 */
-	return strlen( $data ) > 0 ? apply_filters( 'vc_gitem_template_attribute_' . $data, ( isset( $post->$data ) ? $post->$data : '' ), [
+	return strlen( $data ) > 0 ? apply_filters( 'vc_gitem_template_attribute_' . $data, ( $post->$data ?? '' ), [
 		'post' => $post,
 		'data' => '',
 	] ) : $value;
@@ -565,7 +602,7 @@ function vc_gitem_template_attribute_post_title( $value, $data ) {
 	 *
 	 * @var WP_Post|null $post
 	 */
-	return get_the_title( $id );
+	return esc_html( get_the_title( $id ) );
 }
 
 /**
@@ -573,7 +610,7 @@ function vc_gitem_template_attribute_post_title( $value, $data ) {
  *
  * @param mixed $value
  * @param array $data
- * @return string|null
+ * @return string
  */
 function vc_gitem_template_attribute_post_author( $value, $data ) {
 	extract( array_merge( [
@@ -585,7 +622,7 @@ function vc_gitem_template_attribute_post_author( $value, $data ) {
 	 *
 	 * @var WP_Post|null $post
 	 */
-	return get_the_author();
+	return esc_html( get_the_author() );
 }
 
 /**
@@ -605,7 +642,7 @@ function vc_gitem_template_attribute_post_author_href( $value, $data ) {
 	 *
 	 * @var WP_Post|null $post
 	 */
-	return get_author_posts_url( get_the_author_meta( 'ID' ), get_the_author_meta( 'user_nicename' ) );
+	return esc_url( get_author_posts_url( (int) get_the_author_meta( 'ID' ), get_the_author_meta( 'user_nicename' ) ) );
 }
 
 /**
@@ -621,9 +658,10 @@ function vc_gitem_template_attribute_post_categories( $value, $data ) {
 		'data' => '',
 	], $data ) );
 	/**
-	 * Post object instance.
+	 * Extracted values.
 	 *
 	 * @var WP_Post|null $post
+	 * @var string $data
 	 */
 	$atts_extended = [];
 	parse_str( $data, $atts_extended );
@@ -639,7 +677,6 @@ function vc_gitem_template_attribute_post_categories( $value, $data ) {
  */
 add_filter( 'vc_gitem_template_attribute_filter_terms_css_classes', 'vc_gitem_template_attribute_filter_terms_css_classes', 10, 2 );
 add_filter( 'vc_gitem_template_attribute_post_image', 'vc_gitem_template_attribute_post_image', 10, 2 );
-add_filter( 'vc_gitem_template_attribute_post_full_image', 'vc_gitem_template_attribute_post_full_image', 10, 2 );
 add_filter( 'vc_gitem_template_attribute_post_image_url', 'vc_gitem_template_attribute_post_image_url', 10, 2 );
 add_filter( 'vc_gitem_template_attribute_post_full_image_url', 'vc_gitem_template_attribute_post_full_image_url', 10, 2 );
 add_filter( 'vc_gitem_template_attribute_post_image_url_href', 'vc_gitem_template_attribute_post_image_url_href', 10, 2 );
@@ -660,3 +697,4 @@ add_filter( 'vc_gitem_template_attribute_post_author_href', 'vc_gitem_template_a
 add_filter( 'vc_gitem_template_attribute_post_categories', 'vc_gitem_template_attribute_post_categories', 10, 2 );
 add_filter( 'vc_gitem_template_attribute_featured_image', 'vc_gitem_template_attribute_featured_image', 10, 2 );
 add_filter( 'vc_gitem_template_attribute_vc_btn', 'vc_gitem_template_attribute_vc_btn', 10, 2 );
+add_filter( 'vc_gitem_template_attribute_wpb_btn', 'vc_gitem_template_attribute_vc_btn', 10, 2 );

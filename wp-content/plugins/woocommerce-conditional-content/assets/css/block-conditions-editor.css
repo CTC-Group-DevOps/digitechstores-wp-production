@@ -1,0 +1,5 @@
+/* The editor canvas marks a block that carries display conditions. */
+.wccc-has-conditions:not(.is-selected) {
+	outline: 1px dashed #949494;
+	outline-offset: 2px;
+}

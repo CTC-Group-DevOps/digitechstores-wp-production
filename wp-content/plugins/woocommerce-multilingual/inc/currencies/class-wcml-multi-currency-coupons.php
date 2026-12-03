@@ -16,9 +16,18 @@ class WCML_Multi_Currency_Coupons {
 			$coupon->set_amount( apply_filters( 'wcml_raw_price_amount', $coupon->get_amount() ) );
 		}
 
-		$coupon->set_minimum_amount( apply_filters( 'wcml_raw_price_amount', $coupon->get_minimum_amount() ) );
-		$coupon->set_maximum_amount( apply_filters( 'wcml_raw_price_amount', $coupon->get_maximum_amount() ) );
+		if ( self::isSetLimit( $coupon->get_minimum_amount() ) ) {
+			$coupon->set_minimum_amount( apply_filters( 'wcml_raw_price_amount', $coupon->get_minimum_amount() ) );
+		}
 
+		if ( self::isSetLimit( $coupon->get_maximum_amount() ) ) {
+			$coupon->set_maximum_amount( apply_filters( 'wcml_raw_price_amount', $coupon->get_maximum_amount() ) );
+		}
+
+	}
+
+	private static function isSetLimit( $amount ) {
+		return is_numeric( $amount ) && $amount > 0;
 	}
 
 }

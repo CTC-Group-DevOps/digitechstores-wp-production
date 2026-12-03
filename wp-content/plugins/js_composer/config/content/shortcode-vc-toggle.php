@@ -67,7 +67,9 @@ $params = array_merge( [
 		'heading' => esc_html__( 'Size', 'js_composer' ),
 		'param_name' => 'size',
 		'value' => vc_config()->get_size_param_value( [ 'sm', 'md', 'lg' ] ),
-		'std' => 'md',
+		'settings' => [
+			'default' => 'md',
+		],
 		'description' => esc_html__( 'Select toggle size.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
 	],
@@ -93,6 +95,7 @@ $params = array_merge( [
 		'edit_field_class' => 'vc_col-xs-6',
 	],
 ], $cta_custom_heading );
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'FAQ', 'js_composer' ),
@@ -101,6 +104,13 @@ return [
 	'element_default_class' => 'vc_do_toggle',
 	'category' => esc_html__( 'Content', 'js_composer' ),
 	'description' => esc_html__( 'Toggle element for Q&A block', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_toggle.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+	],
 	'params' => array_merge( $params, vc_config()->get_css_animation_config(), vc_config()->get_general_advanced_settings(), vc_config()->get_design_options_tab( [ 'margin-bottom' => '22px' ] ) ),
 	'js_view' => 'VcToggleView',
 	'sections' => array_merge(

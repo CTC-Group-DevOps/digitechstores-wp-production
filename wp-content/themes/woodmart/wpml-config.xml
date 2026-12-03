@@ -133,6 +133,9 @@
         <custom-field action="translate" label="Custom tab 2 content">_woodmart_product_custom_tab_content_2</custom-field>
         <custom-field action="translate">woodmart_wc_video_gallery</custom-field>
         <custom-field action="copy" label="Swatches Attribute">_woodmart_swatches_attribute</custom-field>
+        <custom-field action="copy" label="Product tab conditions">product_tab_condition</custom-field>
+        <custom-field action="translate" label="Product tab title">product_tab_title</custom-field>
+        <custom-field action="copy" label="Product tab priority">product_tab_priority</custom-field>
     </custom-fields>
     <custom-term-fields>
         <custom-term-field action="translate" label="Extra description">category_extra_description_text</custom-term-field>

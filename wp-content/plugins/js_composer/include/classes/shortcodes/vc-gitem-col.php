@@ -26,7 +26,7 @@ class WPBakeryShortCode_Vc_Gitem_Col extends WPBakeryShortCode_Vc_Column {
 	/**
 	 * Add main html block attributes.
 	 *
-	 * @param string $width
+	 * @param array $width
 	 * @param int $i
 	 * @return string
 	 * @throws \Exception

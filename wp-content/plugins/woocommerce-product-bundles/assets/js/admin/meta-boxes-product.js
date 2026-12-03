@@ -25,6 +25,7 @@ jQuery( function ( $ ) {
 			'.override_description'
 		);
 		this.$hide_thumbnail = this.$content.find( '.hide_thumbnail' );
+		this.$thumbnail_override = this.$content.find( '.thumbnail_override' );
 
 		this.$section_links = this.$content.find( '.subsubsub a' );
 		this.$sections = this.$content.find( '.options_group' );
@@ -246,6 +247,7 @@ jQuery( function ( $ ) {
 				self.$override_title.show();
 				self.$override_description.show();
 				self.$hide_thumbnail.show();
+				self.$thumbnail_override.show();
 
 				self.override_title_input_changed();
 				self.override_description_input_changed();
@@ -253,6 +255,7 @@ jQuery( function ( $ ) {
 				self.$override_title.hide();
 				self.$override_description.hide();
 				self.$hide_thumbnail.hide();
+				self.$thumbnail_override.hide();
 
 				self.$custom_description.hide();
 				self.$custom_title.hide();
@@ -769,6 +772,39 @@ jQuery( function ( $ ) {
 				bundled_product.override_title_input_changed();
 			} )
 
+			// Custom thumbnail options.
+			.on( 'click', '.wc-pb-set-thumbnail', function () {
+				var $field = $( this ).closest( '.thumbnail_override' ),
+					frame = wp.media( {
+						title: $( this ).text(),
+						library: { type: 'image' },
+						multiple: false,
+					} );
+				frame.on( 'select', function () {
+					var image = frame
+						.state()
+						.get( 'selection' )
+						.first()
+						.toJSON();
+					$field.find( 'input' ).val( image.id ).trigger( 'change' );
+					$field
+						.find( '.thumbnail_preview' )
+						.html(
+							$( '<img>' ).attr( { src: image.url, width: 60 } )
+						);
+					$field
+						.find( '.wc-pb-remove-thumbnail' )
+						.prop( 'hidden', false );
+				} );
+				frame.open();
+			} )
+			.on( 'click', '.wc-pb-remove-thumbnail', function () {
+				var $field = $( this ).closest( '.thumbnail_override' );
+				$field.find( 'input' ).val( '' ).trigger( 'change' );
+				$field.find( '.thumbnail_preview' ).empty();
+				$( this ).prop( 'hidden', true );
+			} )
+
 			// Custom description options.
 			.on( 'change', '.override_description input', function () {
 				var $el = $( this ).closest( '.wc-bundled-item' ),
@@ -887,6 +923,13 @@ jQuery( function ( $ ) {
 		}
 
 		$button.sw_select2();
+
+		// Safari scrolls to the top when the collapsing search field keeps focus.
+		$bundled_product_search.on( 'select2:close', function () {
+			if ( ! $button.hasClass( 'sw-expanding-button--open' ) ) {
+				$button.find( '.select2-search__field' ).trigger( 'blur' );
+			}
+		} );
 
 		$button.on( 'click', function ( e ) {
 			e.stopPropagation();

@@ -25,7 +25,11 @@ if ( ! function_exists( 'vc_atm_build_categories_array' ) ) {
 		if ( ! vc_modules_manager()->is_module_on( 'vc-automapper' ) ) {
 			vc_modules_manager()->turn_on( 'vc-automapper' );
 		}
-		return vc_modules_manager()->get_module( 'vc-automapper' )->build_categories_array( $category );
+		$module = vc_modules_manager()->get_module( 'vc-automapper' );
+		if ( ! $module ) {
+			return [];
+		}
+		return $module->build_categories_array( $category );
 	}
 }
 if ( ! function_exists( 'vc_atm_build_params_array' ) ) {
@@ -42,6 +46,10 @@ if ( ! function_exists( 'vc_atm_build_params_array' ) ) {
 		if ( ! vc_modules_manager()->is_module_on( 'vc-automapper' ) ) {
 			vc_modules_manager()->turn_on( 'vc-automapper' );
 		}
-		return vc_modules_manager()->get_module( 'vc-automapper' )->build_params_array( $init );
+		$module = vc_modules_manager()->get_module( 'vc-automapper' );
+		if ( ! $module ) {
+			return [];
+		}
+		return $module->build_params_array( $init );
 	}
 }

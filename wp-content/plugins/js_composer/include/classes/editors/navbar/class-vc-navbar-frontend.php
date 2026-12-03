@@ -160,7 +160,7 @@ class Vc_Navbar_Frontend extends Vc_Navbar {
 	/**
 	 * Controls html for save and update functionality.
 	 *
-	 * @return string
+	 * @return array
 	 * @deprecated 8.0
 	 */
 	public function getControlSaveUpdate() {
@@ -185,7 +185,7 @@ class Vc_Navbar_Frontend extends Vc_Navbar {
 			[
 				'title' => __( 'Backend Editor', 'js_composer' ),
 				'link'  => get_edit_post_link( $this->post() ),
-			],
+			]
 		);
 	}
 

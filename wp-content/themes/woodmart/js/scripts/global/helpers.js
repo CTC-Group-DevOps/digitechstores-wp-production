@@ -99,10 +99,13 @@ var woodmartThemeModule = {};
 
 			var isThemeSettings = id.indexOf('theme_settings_') !== -1;
 			var isThemeSettingsDefault = id.indexOf('theme_settings_default') !== -1;
+			// Styles already printed on the page but not tracked in woodmart_page_css
+			// (e.g. Elementor V4 atomic base-desktop-css, default-desktop-css, global/local styles).
+			var isAlreadyOnPage = !isThemeSettings && null !== document.getElementById(id);
 
 			$link.remove();
 
-			if ('undefined' === typeof woodmart_page_css[id] && !isThemeSettingsDefault) {
+			if ('undefined' === typeof woodmart_page_css[id] && !isThemeSettingsDefault && !isAlreadyOnPage) {
 				if (!isThemeSettings) {
 					woodmart_page_css[id] = href;
 				}

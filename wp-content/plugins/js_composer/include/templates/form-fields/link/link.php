@@ -2,7 +2,7 @@
 /**
  * Link form field template.
  *
- * @var string $value
+ * @var mixed $value Raw value, may be filtered.
  * @var array $link
  * @var string $name
  * @var string $type

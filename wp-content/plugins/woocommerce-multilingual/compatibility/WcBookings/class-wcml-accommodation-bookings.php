@@ -2,6 +2,8 @@
 
 use WCML\Compatibility\WcBookings\SharedHooks;
 use WCML\Compatibility\WcBookings\Prices;
+use WCML\Compatibility\WcBookings\AccommodationRateCosts;
+use WCML\Compatibility\WcBookings\BlockCostMigration;
 
 class WCML_Accommodation_Bookings implements \IWPML_Action {
 
@@ -98,7 +100,7 @@ class WCML_Accommodation_Bookings implements \IWPML_Action {
 
                         echo '<div class="wcml_bookings_range_block" >';
                         echo '<label>'. esc_html( get_woocommerce_currency_symbol($currency_code) ) .'</label>';
-                        echo '<input type="number" step="0.01" name="wcml_wc_accommodation_booking_pricing_override_block_cost['. esc_attr( $currency_code ) .']" class="wcml_bookings_custom_price" value="'. esc_attr( $value ) .'" placeholder="0" />';
+                        echo '<input type="number" step="0.01" name="wcml_wc_accommodation_booking_pricing_override_block_cost['. esc_attr( $currency_code ) .'][]" class="wcml_bookings_custom_price" value="'. esc_attr( $value ) .'" placeholder="0" />';
                         echo '</div>';
                         break;
 
@@ -126,35 +128,61 @@ class WCML_Accommodation_Bookings implements \IWPML_Action {
             if( $custom_costs_status === 1 ){
 
                 $currencies = $this->woocommerce_wpml->multi_currency->get_currencies();
+                $base_costs = [];
 
                 foreach( $currencies as $code => $currency ){
 
                     $wc_booking_base_cost = self::sanitize_cost( $_POST[ 'wcml_wc_accommodation_booking_base_cost' ][ $code ] ?? '' );
+                    $base_costs[ $code ]  = $wc_booking_base_cost;
                     update_post_meta( $post_id, '_wc_booking_base_cost_'.$code, $wc_booking_base_cost  );
+                    update_post_meta( $post_id, BlockCostMigration::BLOCK_COST_PREFIX . $code, $wc_booking_base_cost );
                     update_post_meta( $post_id, '_price_'.$code, $wc_booking_base_cost  );
 
                 }
 
-                $updated_meta = [];
-                $booking_pricing = get_post_meta( $post_id, '_wc_booking_pricing', true );
+                $updated_meta = $this->rate_rows_with_posted_prices(
+                    \WCML\Utilities\SerializedMeta::decode( get_post_meta( $post_id, '_wc_booking_pricing', true ) ),
+                    $currencies
+                );
 
-                foreach ( maybe_unserialize( $booking_pricing ) as $key => $prices ) {
-
-                    $updated_meta[ $key ] = $prices;
-
-                    foreach ( $currencies as $code => $currency ) {
-
-                        $updated_meta[ $key ][ 'override_block_'.$code ] = self::sanitize_cost( $_POST[ 'wcml_wc_accommodation_booking_pricing_override_block_cost' ][ $code ] ?? '' );
-
-                    }
-
+                if ( null !== $updated_meta ) {
+                    update_post_meta( $post_id, '_wc_booking_pricing', AccommodationRateCosts::withCurrencyCosts( $updated_meta, $base_costs ) );
                 }
-
-                update_post_meta( $post_id, '_wc_booking_pricing', $updated_meta );
 
             }
         }
 
+    }
+
+    public function rate_rows_with_posted_prices( $booking_pricing, $currencies ) {
+        if ( ! is_array( $booking_pricing ) ) {
+            return null;
+        }
+
+        $updated_meta = [];
+        $position     = 0;
+
+        foreach ( $booking_pricing as $key => $prices ) {
+            $updated_meta[ $key ] = $prices;
+
+            if ( ! is_array( $prices ) ) {
+                continue;
+            }
+
+            foreach ( $currencies as $code => $currency ) {
+                $updated_meta[ $key ][ AccommodationRateCosts::RATE_PRICE_PREFIX . $code ] = self::sanitize_cost( self::posted_rate_price( $code, $position ) );
+            }
+
+            $position++;
+        }
+
+        return $updated_meta;
+    }
+
+    private static function posted_rate_price( $code, $position ) {
+        $posted = isset( $_POST['wcml_wc_accommodation_booking_pricing_override_block_cost'][ $code ] ) ? wp_unslash( $_POST['wcml_wc_accommodation_booking_pricing_override_block_cost'][ $code ] ) : '';
+
+        return is_array( $posted ) ? ( $posted[ $position ] ?? '' ) : $posted;
     }
 
     public static function sanitize_cost( $value ) {
@@ -177,9 +205,13 @@ class WCML_Accommodation_Bookings implements \IWPML_Action {
 
             $original_product = $this->woocommerce_wpml->products->get_original_product_id( $object_id );
 
-            if ( get_post_meta( $original_product, Prices::CUSTOM_COSTS_STATUS_KEY ) ) {
+            if ( 1 === (int) get_post_meta( $original_product, Prices::CUSTOM_COSTS_STATUS_KEY, true ) ) {
 
-                $price = get_post_meta( $object_id, '_price_' . $currency , true );
+                $manual_price = get_post_meta( $original_product, '_price_' . $currency, true );
+
+                if ( '' !== (string) $manual_price ) {
+                    $price = $manual_price;
+                }
             }
 
             add_filter( 'get_post_metadata', [ $this, 'product_price_filter' ], 9, 4 );

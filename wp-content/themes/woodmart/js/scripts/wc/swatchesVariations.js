@@ -8,9 +8,11 @@
 		'frontend/element_ready/wd_single_product_add_to_cart.default'
 	], function(index, value) {
 		woodmartThemeModule.wdElementorAddAction(value, function($wrapper) {
-			$wrapper.find('.variations_form').each(function() {
-				$(this).wc_variation_form();
-			});
+			if ('function' === typeof $.fn.wc_variation_form) {
+				$wrapper.find('.variations_form').each(function() {
+					$(this).wc_variation_form();
+				});
+			}
 
 			woodmartThemeModule.swatchesVariations();
 		});
@@ -38,6 +40,13 @@
 			}
 
 			$variation_form.data('swatches', true);
+
+			// WooCommerce swaps the whole product gallery DOM itself on variation change
+			// (native variation gallery). These events fire once the new gallery is in the
+			// DOM, so re-scan lazy-loaded images to replace their placeholders.
+			$variation_form.on('show_variation hide_variation', function() {
+				woodmartThemeModule.$document.trigger('wood-images-loaded');
+			});
 
 			if (!$variation_form.data('product_variations')) {
 				$variation_form.find('.wd-swatches-product').find('> .wd-swatch').addClass('wd-enabled');

@@ -2,9 +2,10 @@
 
 namespace WCML\Setup;
 
+use WCML\Loader\IDependenciesNotMetAction;
 use WPML\FP\Fns;
 
-class BeforeHooks implements \IWPML_Backend_Action, \IWPML_Frontend_Action, \IWPML_DIC_Action {
+class BeforeHooks implements \IWPML_Backend_Action, \IWPML_Frontend_Action, \IWPML_DIC_Action, IDependenciesNotMetAction {
 
 	private const BLOCKED_POST_TYPES = [ 'product', 'product_variation' ];
 

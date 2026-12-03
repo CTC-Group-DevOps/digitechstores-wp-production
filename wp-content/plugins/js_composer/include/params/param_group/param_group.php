@@ -38,7 +38,7 @@ class Vc_ParamGroup_Edit_Form_Fields extends Vc_Edit_Form_Fields {
 	 * @param array $params_settings
 	 * @param null $value
 	 *
-	 * @return mixed;
+	 * @return string
 	 * @since 5.2.1
 	 */
 	public function getParamGroupAttributeValue( $params_settings, $value = null ) {
@@ -154,7 +154,7 @@ class Vc_ParamGroup {
 
 		// Empty fields wrapper and Add new fields wrapper.
 		$content = "<div class='vc_param_group-wrapper vc_clearfix'>";
-		$param_list = isset( $this->settings['params'] ) ? $this->settings['params'] : [];
+		$param_list = $this->settings['params'] ?? [];
 		foreach ( $param_list as $param ) {
 			$param['param_name'] = $this->settings['param_name'] . '_' . $param['param_name'];
 			$value = $edit_form->getParamGroupAttributeValue( $param );
@@ -203,7 +203,7 @@ class Vc_ParamGroup {
 			$value_block = "<div class='vc_param_group-wrapper vc_clearfix'>";
 			$data        = $values;
 			foreach ( $this->settings['params'] as $param ) {
-				$param_value        = isset( $data[ $param['param_name'] ] ) ? $data[ $param['param_name'] ] : ( isset( $param['value'] ) ? $param['value'] : null );
+				$param_value        = $data[ $param['param_name'] ] ?? ( $param['value'] ?? null );
 				$param['param_name'] = $this->settings['param_name'] . '_' . $param['param_name'];
 				$value              = $edit_form->getParamGroupAttributeValue( $param, $param_value );
 				$value_block       .= $edit_form->renderField( $param, $value );
@@ -283,7 +283,7 @@ function vc_param_group_clone_by_data( $tag, $params, $data ) {
 	$data = $data[0];
 	if ( isset( $params['params'] ) && is_array( $params['params'] ) ) {
 		foreach ( $params['params'] as $param ) {
-			$param_data = isset( $data[ $param['param_name'] ] ) ? $data[ $param['param_name'] ] : ( isset( $param['value'] ) ? $param['value'] : '' );
+			$param_data = $data[ $param['param_name'] ] ?? ( $param['value'] ?? '' );
 			$param['param_name'] = $params['param_name'] . '_' . $param['param_name'];
 			$value_block .= $edit_form->renderField( $param, $param_data );
 		}

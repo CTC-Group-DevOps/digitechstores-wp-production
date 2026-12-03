@@ -52,6 +52,6 @@ class WCML_Not_Translatable_Attributes extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'trnsl-attributes.twig';
+		return 'trnsl-attributes.php';
 	}
 }

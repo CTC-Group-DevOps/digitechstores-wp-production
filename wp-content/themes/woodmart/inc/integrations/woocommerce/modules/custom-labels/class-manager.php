@@ -198,11 +198,39 @@ class Manager extends Singleton {
 			$query      = isset( $condition['query'] ) ? $condition['query'] : '';
 			$comparison = isset( $condition['comparison'] ) ? $condition['comparison'] : 'include';
 
-			// The 'products' case holds a comma-separated id list and translates each
-			// id itself below; running the generic single-id filter on the raw string
-			// here with the invalid 'products' element type would risk dropping ids.
-			if ( $query && 'products' !== $type ) {
-				$query = apply_filters( 'wpml_object_id', $query, $type, true, apply_filters( 'wpml_current_language', null ) ); // phpcs:ignore.
+			/*
+			 * Translate id-based condition queries to the current language one id at a
+			 * time, each with the id's real WPML element type. A condition query may be
+			 * a comma-separated id list ("12,34"): it must be split first, because
+			 * passing the whole string (or the wrong element type) makes WPML drop every
+			 * id but the first. Conditions whose query is not an id (product_type,
+			 * stock status, user role, …) are left untouched — WPML would otherwise turn
+			 * a word like "simple" into 0 and the condition would never match.
+			 */
+			// 'product_attr_term' is intentionally omitted: attribute terms live in
+			// dynamic pa_* taxonomies, so there is no single valid WPML element type to
+			// translate them with here, and they are left in the stored language.
+			$wpml_element_types = array(
+				'products'               => 'product',
+				'product_cats'           => 'product_cat',
+				'product_tag'            => 'product_tag',
+				'product_brand'          => 'product_brand',
+				'product_shipping_class' => 'product_shipping_class',
+				'product_cat_children'   => 'product_cat',
+			);
+
+			if ( $query && isset( $wpml_element_types[ $type ] ) ) {
+				$wpml_type        = $wpml_element_types[ $type ];
+				$current_language = apply_filters( 'wpml_current_language', null );
+				$query            = implode(
+					',',
+					array_map(
+						function ( $query_id ) use ( $wpml_type, $current_language ) {
+							return (int) apply_filters( 'wpml_object_id', (int) $query_id, $wpml_type, true, $current_language );
+						},
+						explode( ',', (string) $query )
+					)
+				);
 			}
 
 			switch ( $type ) {
@@ -215,13 +243,7 @@ class Manager extends Singleton {
 					break;
 
 				case 'products':
-					$current_language   = apply_filters( 'wpml_current_language', null );
-					$query              = array_map(
-						function ( $product_query_id ) use ( $current_language ) {
-							return (int) apply_filters( 'wpml_object_id', (int) $product_query_id, 'product', true, $current_language );
-						},
-						explode( ',', (string) $query )
-					);
+					$query              = array_map( 'intval', explode( ',', (string) $query ) );
 					$is_needed_products = $product_id && in_array( (int) $product_id, $query, true );
 
 					if ( $is_needed_products ) {

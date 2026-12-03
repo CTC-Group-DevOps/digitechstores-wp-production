@@ -35,6 +35,6 @@ class WCML_Setup_Introduction_UI extends WCML_Setup_Step {
 	}
 
 	public function get_template() {
-		return '/setup/introduction.twig';
+		return '/setup/introduction.php';
 	}
 }

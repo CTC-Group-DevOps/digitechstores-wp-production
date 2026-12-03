@@ -215,7 +215,7 @@ class Vc_Typography_Module_Settings {
 	 */
 	public function load_module_settings_assets() {
 		wp_enqueue_script( 'wpb_typography_module', vc_asset_url( '../modules/typography/assets/dist/module.min.js' ), [ 'jquery' ], WPB_VC_VERSION, true );
-		wp_enqueue_style( 'wpb_typography_module', vc_asset_url( '../modules/typography/assets/dist/module.min.css' ), false, WPB_VC_VERSION );
+		wp_enqueue_style( 'wpb_typography_module', vc_asset_url( '../modules/typography/assets/dist/module.min.css' ), [], WPB_VC_VERSION );
 
 		wp_localize_script( 'wpb_typography_module', 'i18nLocaleSettings', [
 			'enter_adobe_sync_web_project_id' => esc_html__( 'Please enter Adobe Web Project ID before activate synchronize.', 'js_composer' ),

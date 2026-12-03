@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Min/Max Quantities Compatibility.
  *
- * @version  8.5.16
+ * @version  8.6.0
  */
 class WC_PB_Min_Max_Compatibility {
 
@@ -152,23 +152,13 @@ class WC_PB_Min_Max_Compatibility {
 	 */
 	public static function maybe_add_group_of_notice() {
 
-		global $post_id;
+		global $post;
 
-		// Get admin screen ID.
-		$screen    = get_current_screen();
-		$screen_id = $screen ? $screen->id : '';
-
-		if ( 'product' !== $screen_id ) {
+		if ( ! WC_PB_Helpers::is_product_bundle_edit_page() ) {
 			return;
 		}
 
-		$product_type = WC_Product_Factory::get_product_type( $post_id );
-
-		if ( 'bundle' !== $product_type ) {
-			return;
-		}
-
-		$product = wc_get_product( $post_id );
+		$product = wc_get_product( $post->ID );
 
 		if ( ! $product ) {
 			return;

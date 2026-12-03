@@ -79,12 +79,12 @@ class Vc_Navbar_Grid_Item extends Vc_Navbar {
 	/**
 	 * Get control save backend html.
 	 *
-	 * @param bool $is_mobile since 8.0.
+	 * @param string $template
 	 * @return string
 	 */
-	public function getControlSaveBackend( $is_mobile = false ) {
+	public function getControlSaveBackend( $template = '' ) {
 		return '<li class="vc_pull-right vc_save-backend vc_hide-mobile vc_hide-desktop-more">
-					<a class="' . ( $is_mobile ? 'vc_icon-btn vc_control-save' : 'vc_btn vc_btn-sm vc_navbar-btn vc_btn-white vc_control-save' ) . '" id="wpb-save-post">
+					<a class="vc_btn vc_btn-sm vc_navbar-btn vc_btn-white vc_control-save" id="wpb-save-post">
 						<i class="vc_hide-desktop vc-composer-icon vc-c-icon-publish"></i>
 						<p>' . esc_html__( 'Update', 'js_composer' ) . '</p>
 					</a>
@@ -128,35 +128,22 @@ class Vc_Navbar_Grid_Item extends Vc_Navbar {
 		$output = '';
 
 		$animations = WPBakeryShortCode_Vc_Gitem_Animated_Block::animations();
-		if ( is_array( $animations ) ) {
-			$output .= '<li class="vc_pull-right vc_gitem-navbar-dropdown">';
-			$options = [];
-			foreach ( $animations as $value => $key ) {
-				$options[] = [
-					'value' => $key,
-					'label' => $value,
-				];
-			}
-			$output .= WPB_Form_Field_Dropdown::get( [
-				'data_attributes' => [
-					'vc-navbar-control' => 'animation',
-				],
-				'options' => $options,
-			] );
-			$output .= '</li>';
+		$output .= '<li class="vc_pull-right vc_gitem-navbar-dropdown">';
+		$options = [];
+		foreach ( $animations as $value => $key ) {
+			$options[] = [
+				'value' => $key,
+				'label' => $value,
+			];
 		}
+		$output .= WPB_Form_Field_Dropdown::get( [
+			'data_attributes' => [
+				'vc-navbar-control' => 'animation',
+			],
+			'options' => $options,
+		] );
+		$output .= '</li>';
 
 		return $output;
-	}
-
-	/**
-	 * Output individual control elements.
-	 *
-	 * @since 8.0
-	 */
-	public function outputIndividualControlElements() {
-		echo wp_kses_post( $this->getControlEdit() );
-		echo wp_kses_post( $this->getControlPreviewTemplate( true ) );
-		echo wp_kses_post( $this->getControlSaveBackend( true ) );
 	}
 }

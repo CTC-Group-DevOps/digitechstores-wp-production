@@ -7,20 +7,24 @@ use WCML\Orders\Helper as OrdersHelper;
 class ExportLegacy extends Export {
 
 	public function addJoinClauses( $clauses ) {
-		$clauses[] = PHP_EOL . "LEFT JOIN {$this->wpdb->postmeta} AS wcmllang ON wcmllang.post_id = {$this->wpdb->prefix}wc_order_stats.order_id AND wcmllang.meta_key = '" . \WCML_Orders::KEY_LANGUAGE . "'";
+		$clauses[] = $this->getPostMetaJoinClause( 'wcmllang', self::JOINED_COL_LANGUAGE, \WCML_Orders::KEY_LANGUAGE );
 
 		if ( wcml_is_multi_currency_on() ) {
-			$clauses[] = PHP_EOL . "LEFT JOIN {$this->wpdb->postmeta} AS wcmlcurr ON wcmlcurr.post_id = {$this->wpdb->prefix}wc_order_stats.order_id AND wcmlcurr.meta_key = '" . OrdersHelper::KEY_LEGACY_CURRENCY . "'";
+			$clauses[] = $this->getPostMetaJoinClause( 'wcmlcurr', self::JOINED_COL_CURRENCY, OrdersHelper::KEY_LEGACY_CURRENCY );
 		}
 
 		return $clauses;
 	}
 
+	private function getPostMetaJoinClause( $alias, $column, $metaKey ) {
+		return $this->getMetaJoinClause( $this->wpdb->postmeta, 'post_id', 'meta_id', $alias, $column, $metaKey );
+	}
+
 	public function addSelectClauses( $clauses ) {
-		$clauses[] = sprintf( ', wcmllang.meta_value AS %s', self::COL_LANGUAGE );
+		$clauses[] = sprintf( ', wcmllang.%s AS %s', self::JOINED_COL_LANGUAGE, self::COL_LANGUAGE );
 
 		if ( wcml_is_multi_currency_on() ) {
-			$clauses[] = sprintf( ', wcmlcurr.meta_value AS %s', self::COL_CURRENCY );
+			$clauses[] = sprintf( ', wcmlcurr.%s AS %s', self::JOINED_COL_CURRENCY, self::COL_CURRENCY );
 		}
 
 		return $clauses;

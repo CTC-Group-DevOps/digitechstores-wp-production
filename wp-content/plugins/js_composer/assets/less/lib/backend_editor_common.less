@@ -49,11 +49,11 @@
 @import "../params/vc_grid_item/vc_gitem_editor.less";
 
 .vc_admin_label {
-  font-size: 11px;
-  font-style: italic;
-  color: #999999;
-  margin-right: 5px;
-  line-height: 1;
+  font-family: @wpb_font-family-primary;
+  font-size: 9px;
+  font-weight: @wpb_font-weight;
+  color: @textGray;
+  line-height: 1.66;
   word-wrap: break-word;
 
   label {
@@ -91,23 +91,11 @@
   @media (max-width: @screen-xs-max) {
     .vc_backend-editor-invisibility-settings;
   }
-
-  .vc_hidden-xs {
-    > * {
-      .opacity(1) !important;
-    }
-  }
 }
 
 .vc_hidden-sm {
   @media (min-width: @screen-sm-min) and (max-width: @screen-sm-max) {
     .vc_backend-editor-invisibility-settings;
-  }
-
-  .vc_hidden-sm {
-    > * {
-      .opacity(1) !important;
-    }
   }
 }
 
@@ -115,35 +103,17 @@
   @media (min-width: @screen-md-min) and (max-width: @screen-md-max) {
     .vc_backend-editor-invisibility-settings;
   }
-
-  .vc_hidden-md {
-    > * {
-      .opacity(1) !important;
-    }
-  }
 }
 
 .vc_hidden-lg {
   @media (min-width: @screen-lg-min) and (max-width: @screen-lg-max) {
     .vc_backend-editor-invisibility-settings;
   }
-
-  .vc_hidden-lg {
-    > * {
-      .opacity(1) !important;
-    }
-  }
 }
 
 .vc_hidden-xl {
   @media (min-width: @screen-xl-min) {
     .vc_backend-editor-invisibility-settings;
-  }
-
-  .vc_hidden-xl {
-    > * {
-      .opacity(1) !important;
-    }
   }
 }
 

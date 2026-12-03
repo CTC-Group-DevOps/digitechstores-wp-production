@@ -1,5 +1,7 @@
 <?php
 
+use WCML\Utilities\Resources;
+
 class WCML_Languages_Upgrader {
 
 	const LANGUAGES_PAGE = '/menu/languages.php';
@@ -62,7 +64,7 @@ class WCML_Languages_Upgrader {
 			return;
 		}
 
-		wp_register_script( 'wcml-lang-notice', WCML_PLUGIN_URL . '/res/js/languages_notice' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION, true );
+		wp_register_script( 'wcml-lang-notice', WCML_PLUGIN_URL . '/res/js/languages_notice' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/languages_notice' . WCML_JS_MIN . '.js' ), true );
 		wp_enqueue_script( 'wcml-lang-notice' );
 
 		wp_localize_script(

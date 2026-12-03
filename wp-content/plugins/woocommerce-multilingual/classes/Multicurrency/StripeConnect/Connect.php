@@ -91,7 +91,11 @@ class Connect {
 		}
 
 		if ( ! $nonceIsValid || ! \WCML_Capabilities::canManageWcml() ) {
-			return $this->notify( $currency, false );
+			return $currency;
+		}
+
+		if ( ! self::isCurrencyCode( $currency ) ) {
+			return $this->notify( '', false );
 		}
 
 		$mode = Mode::normalize( self::readArg( $query, self::ARG_MODE ) );
@@ -194,21 +198,20 @@ class Connect {
 	private function notify( $currency, $success ) {
 		$notices = AdminNotices::get();
 
-		$notice = $notices->create_notice(
-			self::NOTICE_ID,
-			$success
-				? sprintf(
+		if ( '' === $currency ) {
+			$text = __( 'Stripe could not be connected. Please try again.', 'woocommerce-multilingual' );
+		} else {
+			$text = sprintf(
+				$success
 					/* translators: %s is a currency code, for example NZD. */
-					__( 'Stripe is now connected for %s.', 'woocommerce-multilingual' ),
-					$currency
-				)
-				: sprintf(
+					? __( 'Stripe is now connected for %s.', 'woocommerce-multilingual' )
 					/* translators: %s is a currency code, for example NZD. */
-					__( 'Stripe could not be connected for %s. Please try again.', 'woocommerce-multilingual' ),
-					$currency
-				),
-			self::NOTICES_GROUP
-		);
+					: __( 'Stripe could not be connected for %s. Please try again.', 'woocommerce-multilingual' ),
+				esc_html( $currency )
+			);
+		}
+
+		$notice = $notices->create_notice( self::NOTICE_ID, $text, self::NOTICES_GROUP );
 		$notice->set_flash( true );
 		$notice->set_css_class_types( $success ? 'notice-success' : 'notice-error' );
 		$notice->set_restrict_to_pages( [ AdminPages::BONDED_SETTINGS_PAGE, AdminUrl::PAGE_WPML_WCML ] );
@@ -226,6 +229,10 @@ class Connect {
 			],
 			$this->returnUrl
 		);
+	}
+
+	private static function isCurrencyCode( $currency ) {
+		return array_key_exists( $currency, get_woocommerce_currencies() );
 	}
 
 	private static function readArg( array $query, string $name ): string {

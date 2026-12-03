@@ -19,7 +19,9 @@ $params = [
 			esc_html__( 'External link', 'js_composer' ) => 'external_link',
 			esc_html__( 'Featured Image', 'js_composer' ) => 'featured_image',
 		],
-		'std' => 'media_library',
+		'settings' => [
+			'default' => 'media_library',
+		],
 		'section' => 'content',
 	],
 	// backward compatibility. since 4.6.
@@ -51,7 +53,9 @@ $params = [
 			esc_html__( 'Open custom link', 'js_composer' ) => 'custom_link',
 			esc_html__( 'Zoom', 'js_composer' ) => 'zoom',
 		],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'dependency' => [
 			'callback' => 'wpbSingleImageOnClickDependency',
 		],
@@ -91,7 +95,9 @@ $params = [
 		'heading' => esc_html__( 'Add caption', 'js_composer' ),
 		'param_name' => 'add_caption',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'dependency' => [
 			'element' => 'source',
 			'value' => [
@@ -175,8 +181,8 @@ $params = [
 		'type' => 'colorpicker',
 		'heading' => esc_html__( 'Border color', 'js_composer' ),
 		'param_name' => 'border_color',
-		'std' => '',
 		'settings' => [
+			'default' => '',
 			'default_colorpicker_color' => '#EBEBEB',
 		],
 		'dependency' => [
@@ -197,8 +203,8 @@ $params = [
 		'type' => 'colorpicker',
 		'heading' => esc_html__( 'Border color', 'js_composer' ),
 		'param_name' => 'external_border_color',
-		'std' => '',
 		'settings' => [
+			'default' => '',
 			'default_colorpicker_color' => '#EBEBEB',
 		],
 		'dependency' => [
@@ -218,7 +224,9 @@ $params = [
 		'heading' => esc_html__( 'Alignment', 'js_composer' ),
 		'param_name' => 'alignment',
 		'value'       => vc_config()->get_text_align_param_value(),
-		'std' => 'left',
+		'settings' => [
+			'default' => 'left',
+		],
 		'section' => 'content',
 	],
 	[
@@ -229,6 +237,7 @@ $params = [
 		'section' => 'options',
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Single image', 'js_composer' ),

@@ -3,9 +3,11 @@
 namespace WCML\Synchronization\Component;
 
 use WCML\Synchronization\Hooks;
+use WCML\Synchronization\TranslationPriceData;
 use WCML\Utilities\DB;
 use WCML\Utilities\SyncHash;
 use WPML\FP\Obj;
+use WPML\TM\Editor\OpenLock;
 
 class Variations extends SynchronizerForMeta {
 
@@ -48,11 +50,23 @@ class Variations extends SynchronizerForMeta {
 			$productVariations = array_intersect_key( $productVariations, array_flip( $editorScopedIds ) );
 		}
 
+		$locks = $this->lockTranslationLanguages( $product->ID, $translationsLanguages );
+		try {
+			$this->synchronizeVariations( $product, $translationsIds, $translationsLanguages, $productVariations, $storedVariations, $editorScopedIds );
+		} finally {
+			foreach ( $locks as $lock ) {
+				$lock->release();
+			}
+		}
+	}
+
+	private function synchronizeVariations( $product, $translationsIds, $translationsLanguages, $productVariations, $storedVariations, $editorScopedIds ) {
 		$this->primeCaches( $productVariations, $storedVariations, $translationsLanguages );
 
 		$variationsTranslations               = [];
 		$preparedVariationsToSetAsDuplication = [];
 		$unreadableVariations                 = [];
+		$changedTranslations                  = [];
 
 		remove_action( 'save_post', [ $this->elementTranslations, 'save_post_actions' ], 100 );
 
@@ -64,6 +78,9 @@ class Variations extends SynchronizerForMeta {
 
 			foreach ( $translationsLanguages as $translationId => $language ) {
 				$variationTranslationId = $this->elementTranslations->element_id_in( $productVariation->ID, $language, false );
+				if ( ! $variationTranslationId ) {
+					$variationTranslationId = $this->readTranslationFromDatabase( $productVariation->ID, $language );
+				}
 
 				if ( ! $isSourceReadable ) {
 					if ( $variationTranslationId ) {
@@ -87,6 +104,7 @@ class Variations extends SynchronizerForMeta {
 							$translationFields,
 							[ 'ID' => $variationTranslationId ]
 						);
+						$changedTranslations[ $translationId ] = true;
 					}
 					unset( $storedVariations[ $translationId ][ $variationTranslationId ] );
 					$this->syncHashManager->initialize( $variationTranslationId, SyncHash::SOURCE_META );
@@ -137,11 +155,13 @@ class Variations extends SynchronizerForMeta {
 			);
 		}
 
-		if ( ! $editorScopedIds ) {
-			foreach ( $translationsIds as $translationId ) {
-				$orphanedTranslationVariations = $storedVariations[ $translationId ] ?? [];
-				foreach ( $orphanedTranslationVariations as $orphanedTranslationVariationId => $orphanedTranslationVariation ) {
+		foreach ( $translationsIds as $translationId ) {
+			$orphanedTranslationVariations = $storedVariations[ $translationId ] ?? [];
+			$language                      = $translationsLanguages[ $translationId ] ?? null;
+			foreach ( $orphanedTranslationVariations as $orphanedTranslationVariationId => $orphanedTranslationVariation ) {
+				if ( ! $editorScopedIds || $this->duplicatesATranslatedVariation( $orphanedTranslationVariationId, $language, $variationsTranslations ) ) {
 					wp_delete_post( $orphanedTranslationVariationId, true );
+					$changedTranslations[ $translationId ] = true;
 				}
 			}
 		}
@@ -149,12 +169,17 @@ class Variations extends SynchronizerForMeta {
 		$this->removeOrphanedVariationAttributes( $product->ID, array_keys( $productVariations ) );
 		$this->synchronizeMinMaxPrices( $product->ID, $translationsLanguages, $variationsTranslations );
 
+		$translationsByLanguage = array_flip( $translationsLanguages );
+
 		Stock::deferCacheDeletes();
 		try {
 			foreach ( $variationsTranslations as $variationId => $variationTranslationsLanguages ) {
 				$variationTranslations = array_keys( $variationTranslationsLanguages );
 				do_action( Hooks::HOOK_SYNCHRONIZE_PRODUCT_VARIATION_TRANSLATIONS, $productVariations[ $variationId ], $variationTranslations, $variationTranslationsLanguages );
-				foreach ( $variationTranslations as $variationTranslationId ) {
+				foreach ( $variationTranslationsLanguages as $variationTranslationId => $language ) {
+					if ( $this->syncHashManager->hasChanges( $variationTranslationId ) && isset( $translationsByLanguage[ $language ] ) ) {
+						$changedTranslations[ $translationsByLanguage[ $language ] ] = true;
+					}
 					$this->syncHashManager->saveHash( $variationTranslationId, true );
 				}
 			}
@@ -162,7 +187,68 @@ class Variations extends SynchronizerForMeta {
 			Stock::flushCacheDeletes();
 		}
 
+		TranslationPriceData::clearAndRefresh( array_keys( $changedTranslations ) );
+
 		add_action( 'save_post', [ $this->elementTranslations, 'save_post_actions' ], 100, 2 );
+	}
+
+	private function lockTranslationLanguages( $productId, $translationsLanguages ) {
+		if ( ! class_exists( OpenLock::class ) ) {
+			return [];
+		}
+
+		$trid = $this->sitepress->get_element_trid( $productId, 'post_product' );
+		if ( ! $trid ) {
+			return [];
+		}
+
+		$languages = array_unique( array_values( $translationsLanguages ) );
+		sort( $languages );
+
+		$locks = [];
+		foreach ( $languages as $language ) {
+			$lock = ( new OpenLock() )->acquire( [ 'trid' => $trid, 'language_code' => $language ] );
+			if ( $lock ) {
+				$locks[] = $lock;
+			}
+		}
+
+		return $locks;
+	}
+
+	private function readTranslationFromDatabase( $variationId, $language ) {
+		$wpdb = $this->wpdb;
+
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"
+				SELECT translation.element_id
+				FROM {$wpdb->prefix}icl_translations original
+				JOIN {$wpdb->prefix}icl_translations translation
+					ON translation.trid = original.trid AND translation.element_type = original.element_type
+				WHERE original.element_id = %d AND original.element_type = %s
+					AND translation.language_code = %s AND translation.element_id IS NOT NULL
+				",
+				$variationId,
+				'post_product_variation',
+				$language
+			)
+		);
+	}
+
+	private function duplicatesATranslatedVariation( $variationId, $language, $variationsTranslations ) {
+		$originalId = (int) get_post_meta( $variationId, '_wcml_duplicate_of_variation', true );
+		if ( ! $originalId || ! $language ) {
+			return false;
+		}
+
+		foreach ( $variationsTranslations[ $originalId ] ?? [] as $translatedId => $translatedLanguage ) {
+			if ( $translatedLanguage === $language && (int) $translatedId !== (int) $variationId ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function primeCaches( $productVariations, $storedVariations, $translationsLanguages ) {

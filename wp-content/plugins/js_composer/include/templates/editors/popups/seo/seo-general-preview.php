@@ -4,7 +4,6 @@
  *
  * @var array $seo_settings
  * @var WP_Post | null $post
- * @var int $post
  * @var int $post_id
  * @var Vc_Post_Seo $vc_post_seo
  * @var string $permalink_structure
@@ -53,8 +52,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span id="vc_seo-date">
 					<?php
 					if ( empty( $post->post_date ) ) {
-                        // phpcs:ignore
-						echo esc_html( date( 'F d, Y' ) );
+						echo esc_html( date( 'F d, Y' ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date
 					} else {
 						echo esc_html( date_i18n( 'F j, Y', strtotime( $post->post_date ) ) );
 					}

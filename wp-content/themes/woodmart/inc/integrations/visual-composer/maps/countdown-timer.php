@@ -89,7 +89,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_countdown_timer' ) ) {
 					'type'             => 'textfield',
 					'heading'          => esc_html__( 'Text', 'woodmart' ),
 					'param_name'       => 'separator_text',
-					'std'              => ':',
+					'settings'         => array( 'default' => ':' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 					'dependency'       => array(
 						'element' => 'separator',
@@ -116,7 +116,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_countdown_timer' ) ) {
 						esc_html__( 'Block', 'woodmart' )  => 'block',
 						esc_html__( 'Inline', 'woodmart' ) => 'inline',
 					),
-					'std'              => 'block',
+					'settings'         => array( 'default' => 'block' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -147,7 +147,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_countdown_timer' ) ) {
 						'left'   => WOODMART_ASSETS_IMAGES . '/settings/align/left.jpg',
 						'right'  => WOODMART_ASSETS_IMAGES . '/settings/align/right.jpg',
 					),
-					'std'              => 'center',
+					'settings'         => array( 'default' => 'center' ),
 					'wood_tooltip'     => true,
 					'hint'             => esc_html__( 'Select image alignment.', 'woodmart' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',
@@ -169,7 +169,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_countdown_timer' ) ) {
 						esc_html__( 'Primary color', 'woodmart' ) => 'active',
 						esc_html__( 'Custom', 'woodmart' ) => 'custom',
 					),
-					'std'              => 'simple',
+					'settings'         => array( 'default' => 'simple' ),
 					'style'            => array(
 						'active' => woodmart_get_color_value( 'primary-color', '#7eb934' ),
 					),

@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
-return [
+$element = [
 	'name' => esc_html__( 'Old Tour', 'js_composer' ),
 	'base' => 'vc_tour',
 	'show_settings_on_create' => false,
@@ -22,6 +22,18 @@ return [
 	'category' => esc_html__( 'Content', 'js_composer' ),
 	'wrapper_class' => 'vc_clearfix',
 	'description' => esc_html__( 'Vertical tabbed content', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_tabs.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_prepare_tab_content.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+	],
 	'params' => [
 		[
 			'type' => 'textfield',
@@ -40,7 +52,9 @@ return [
 				10,
 				15,
 			],
-			'std' => 0,
+			'settings' => [
+				'default' => 0,
+			],
 			'description' => esc_html__( 'Auto rotate slides each X seconds.', 'js_composer' ),
 		],
 		[
@@ -62,3 +76,5 @@ return [
 ',
 	'js_view' => 'VcTabsView',
 ];
+$element['params'] = vc_config()->attach_deprecated_default( $element['params'] );
+return $element;

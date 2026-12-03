@@ -94,6 +94,9 @@
 			if ( this.model ) {
 				this.model = null;
 			}
+			if ( vc.closePanelDropdowns ) {
+				vc.closePanelDropdowns( this.$el );
+			}
 			vc.active_panel = false;
 			this.$el.removeClass( 'vc_active' );
 		},

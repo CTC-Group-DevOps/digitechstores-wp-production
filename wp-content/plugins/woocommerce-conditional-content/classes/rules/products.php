@@ -4,44 +4,15 @@ trait WC_Conditional_Content_Product_Rule_Helper {
 
 	/**
 	 * Resolve the current product from arguments, global context, or the loop ID.
+	 *
+	 * The chain itself now lives in WCCC_Subject so every product rule shares it.
 	 */
 	protected function resolve_product( $arguments ): ?WC_Product {
-		if ( $arguments instanceof WC_Product ) {
-			return $arguments;
-		}
-
-		if ( is_array( $arguments ) ) {
-			if ( isset( $arguments['product'] ) && $arguments['product'] instanceof WC_Product ) {
-				return $arguments['product'];
-			}
-
-			if ( isset( $arguments['product_id'] ) ) {
-				$product = wc_get_product( $arguments['product_id'] );
-				if ( $product instanceof WC_Product ) {
-					return $product;
-				}
-			}
-		}
-
-		if ( isset( $GLOBALS['product'] ) && $GLOBALS['product'] instanceof WC_Product ) {
-			return $GLOBALS['product'];
-		}
-
-		$product_id = get_the_ID();
-		if ( $product_id ) {
-			$product = wc_get_product( $product_id );
-			if ( $product instanceof WC_Product ) {
-				return $product;
-			}
-		}
-
-		return null;
+		return WCCC_Subject::resolve_product( $arguments );
 	}
 }
 
-class WC_Conditional_Content_Rule_Product_Select extends WC_Conditional_Content_Rule_Base {
-
-	use WC_Conditional_Content_Product_Rule_Helper;
+class WC_Conditional_Content_Rule_Product_Select extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'product_select' );
@@ -60,23 +31,39 @@ class WC_Conditional_Content_Rule_Product_Select extends WC_Conditional_Content_
 		return 'Product_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$product = $this->resolve_product( $arguments );
-		if ( ! $product || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+	/**
+	 * The subject product's id. The stored condition is a list of ids, so
+	 * nothing else about the product is needed.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'product.id' => array() );
+	}
+
+	/**
+	 * Whether the subject product is one of the selected ones. The membership
+	 * test is deliberately loose: the ids are stored as strings by the admin
+	 * <select> and arrive from the collector as an int.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries product.id.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $facts['product.id'] ) || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
 		}
 
-		$in     = in_array( $product->get_id(), $rule_data['condition'] );
-		$result = $rule_data['operator'] == 'in' ? $in : ! $in;
+		$in = in_array( $facts['product.id'], $rule_data['condition'] );
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		return WCCC_Compare::membership( (bool) $in, $rule_data['operator'] ?? '' );
 	}
 
 }
 
-class WC_Conditional_Content_Rule_Product_Type extends WC_Conditional_Content_Rule_Base {
-
-	use WC_Conditional_Content_Product_Rule_Helper;
+class WC_Conditional_Content_Rule_Product_Type extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'product_type' );
@@ -108,28 +95,42 @@ class WC_Conditional_Content_Rule_Product_Type extends WC_Conditional_Content_Ru
 		return 'Chosen_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
+	/**
+	 * The product's type terms, plus its id to tell "no product" from a
+	 * product with no type terms at all.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'product.id' => array(), 'product.type_term_ids' => array() );
+	}
 
-		$product = $this->resolve_product( $arguments );
-		if ( ! $product || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+	/**
+	 * Whether any of the product's type terms is one of the selected ones.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries product.id and product.type_term_ids.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $facts['product.id'] ) || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
 		}
 
-		$product_types = wp_get_post_terms( $product->get_id(), 'product_type', array( 'fields' => 'ids' ) );
-		if ( $product_types && ! is_wp_error( $product_types ) ) {
-			$in     = count( array_intersect( $product_types, $rule_data['condition'] ) ) > 0;
-			$result = $rule_data['operator'] == 'in' ? $in : ! $in;
-			return $this->return_is_match( $result, $rule_data, $arguments );
+		$terms = $facts['product.type_term_ids'] ?? array();
+		if ( empty( $terms ) || ! is_array( $terms ) ) {
+			return false; // The old body returned false when the product had no type terms, whatever the operator.
 		}
 
-		return $this->return_is_match( false, $rule_data, $arguments );
+		$in = count( array_intersect( $terms, $rule_data['condition'] ) ) > 0;
+
+		return WCCC_Compare::membership( (bool) $in, $rule_data['operator'] ?? '' );
 	}
 
 }
 
-class WC_Conditional_Content_Rule_Product_Category extends WC_Conditional_Content_Rule_Base {
-
-	use WC_Conditional_Content_Product_Rule_Helper;
+class WC_Conditional_Content_Rule_Product_Category extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'product_category' );
@@ -161,27 +162,42 @@ class WC_Conditional_Content_Rule_Product_Category extends WC_Conditional_Conten
 		return 'Chosen_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$product = $this->resolve_product( $arguments );
-		if ( ! $product || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+	/**
+	 * The product's category terms, plus its id to tell "no product" from a
+	 * product in no categories at all.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'product.id' => array(), 'product.category_ids' => array() );
+	}
+
+	/**
+	 * Whether any of the product's categories is one of the selected ones.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries product.id and product.category_ids.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $facts['product.id'] ) || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
 		}
 
-		$terms = $product->get_category_ids();
-		if ( $terms && ! is_wp_error( $terms ) && is_array( $terms ) ) {
-			$in     = count( array_intersect( $terms, $rule_data['condition'] ) ) > 0;
-			$result = $rule_data['operator'] == 'in' ? $in : ! $in;
-			return $this->return_is_match( $result, $rule_data, $arguments );
+		$terms = $facts['product.category_ids'] ?? array();
+		if ( empty( $terms ) || ! is_array( $terms ) ) {
+			return false; // The old body returned false when the product had no categories, whatever the operator.
 		}
 
-		return $this->return_is_match( false, $rule_data, $arguments );
+		$in = count( array_intersect( $terms, $rule_data['condition'] ) ) > 0;
+
+		return WCCC_Compare::membership( (bool) $in, $rule_data['operator'] ?? '' );
 	}
 
 }
 
-class WC_Conditional_Content_Rule_Product_Attribute extends WC_Conditional_Content_Rule_Base {
-
-	use WC_Conditional_Content_Product_Rule_Helper;
+class WC_Conditional_Content_Rule_Product_Attribute extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'product_attribute' );
@@ -230,47 +246,73 @@ class WC_Conditional_Content_Rule_Product_Attribute extends WC_Conditional_Conte
 		return strcmp( $taxa->attribute_name, $taxb->attribute_name );
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$product = $this->resolve_product( $arguments );
-		if ( ! $product || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+	/**
+	 * The product's terms in exactly the attribute taxonomies the condition
+	 * names, plus its id to tell "no product" from a product with no terms.
+	 *
+	 * @param array $rule_data The stored rule; each condition is "taxonomy|term_id".
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		$taxonomies = array();
+		if ( isset( $rule_data['condition'] ) && is_array( $rule_data['condition'] ) ) {
+			foreach ( $rule_data['condition'] as $condition ) {
+				if ( ! is_scalar( $condition ) ) {
+					continue; // A nested array casts to "Array" with a warning, and names no taxonomy.
+				}
+				$term_data = explode( '|', (string) $condition );
+				if ( count( $term_data ) >= 2 ) {
+					$taxonomies[] = $term_data[0];
+				}
+			}
 		}
 
-		// Every selected attribute has to be considered. This used to return
-		// from inside the loop as soon as it found ANY terms in a condition's
-		// taxonomy, so "has Red or Blue" was decided by whichever was listed
-		// first: a product tagged Blue did not match if Red came first and the
-		// product had any colour at all. Match the other multi-select rules -
-		// product_category and product_tag - where "in" means any of them.
-		$in = false;
+		return array( 'product.id' => array(), 'product.attribute_terms' => array( 'taxonomies' => array_values( array_unique( $taxonomies ) ) ) );
+	}
+
+	/**
+	 * Whether the product has any of the selected attribute terms.
+	 *
+	 * Every selected attribute has to be considered. This used to return
+	 * from inside the loop as soon as it found ANY terms in a condition's
+	 * taxonomy, so "has Red or Blue" was decided by whichever was listed
+	 * first: a product tagged Blue did not match if Red came first and the
+	 * product had any colour at all. Match the other multi-select rules -
+	 * product_category and product_tag - where "in" means any of them.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries product.id and product.attribute_terms.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $facts['product.id'] ) || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
+		}
+
+		$terms = $facts['product.attribute_terms'] ?? array();
+		$in    = false;
 
 		foreach ( $rule_data['condition'] as $condition ) {
-			$term_data = explode( '|', $condition );
+			if ( ! is_scalar( $condition ) ) {
+				continue; // As in get_required_facts(): not a "taxonomy|term_id" entry.
+			}
+			$term_data = explode( '|', (string) $condition );
 			if ( count( $term_data ) < 2 ) {
 				continue;
 			}
-
-			$attribute_taxonomy_name = $term_data[0];
-			$term_id                 = $term_data[1];
-
-			$post_terms = wp_get_post_terms( $product->get_id(), $attribute_taxonomy_name, array( 'fields' => 'ids' ) );
-			if ( $post_terms && ! is_wp_error( $post_terms ) && in_array( $term_id, $post_terms ) ) {
+			if ( ! empty( $terms[ $term_data[0] ] ) && in_array( $term_data[1], $terms[ $term_data[0] ] ) ) {
 				$in = true;
 				break;
 			}
 		}
 
-		$result = $rule_data['operator'] == 'in' ? $in : ! $in;
-
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		return WCCC_Compare::membership( (bool) $in, $rule_data['operator'] ?? '' );
 	}
 
 }
 
 
-class WC_Conditional_Content_Rule_Product_Tag extends WC_Conditional_Content_Rule_Base {
-
-	use WC_Conditional_Content_Product_Rule_Helper;
+class WC_Conditional_Content_Rule_Product_Tag extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'product_tag' );
@@ -302,27 +344,119 @@ class WC_Conditional_Content_Rule_Product_Tag extends WC_Conditional_Content_Rul
 		return 'Chosen_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$product = $this->resolve_product( $arguments );
-		if ( ! $product || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+	/**
+	 * The product's tag terms, plus its id to tell "no product" from a
+	 * product with no tags at all.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'product.id' => array(), 'product.tag_ids' => array() );
+	}
+
+	/**
+	 * Whether any of the product's tags is one of the selected ones.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries product.id and product.tag_ids.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $facts['product.id'] ) || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
 		}
 
-		$terms = $product->get_tag_ids();
-		if ( $terms && ! is_wp_error( $terms ) && is_array( $terms ) ) {
-			$in     = count( array_intersect( $terms, $rule_data['condition'] ) ) > 0;
-			$result = $rule_data['operator'] == 'in' ? $in : ! $in;
-			return $this->return_is_match( $result, $rule_data, $arguments );
+		$terms = $facts['product.tag_ids'] ?? array();
+		if ( empty( $terms ) || ! is_array( $terms ) ) {
+			return false; // The old body returned false when the product had no tags, whatever the operator.
 		}
 
-		return $this->return_is_match( false, $rule_data, $arguments );
+		$in = count( array_intersect( $terms, $rule_data['condition'] ) ) > 0;
+
+		return WCCC_Compare::membership( (bool) $in, $rule_data['operator'] ?? '' );
 	}
 
 }
 
-class WC_Conditional_Content_Rule_Product_Price extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Product_Brand extends WC_Conditional_Content_Rule_Pure {
 
-	use WC_Conditional_Content_Product_Rule_Helper;
+	public function __construct() {
+		parent::__construct( 'product_brand' );
+	}
+
+	public function get_possible_rule_operators(): array {
+		$operators = array(
+			'in'    => __( 'in', 'wc_conditional_content' ),
+			'notin' => __( 'not in', 'wc_conditional_content' ),
+		);
+
+		return $operators;
+	}
+
+	public function get_possible_rule_values(): array {
+		$result = array();
+
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'product_brand',
+				'hide_empty' => false,
+				'orderby'    => 'name',
+				'order'      => 'ASC',
+				'number'     => 0,
+			)
+		);
+		if ( $terms && ! is_wp_error( $terms ) ) {
+			foreach ( $terms as $term ) {
+				$result[ $term->term_id ] = $term->name;
+			}
+		}
+
+		return $result;
+	}
+
+	public function get_condition_input_type(): string {
+		return 'Chosen_Select';
+	}
+
+	/**
+	 * The product's brand terms, plus its id to tell "no product" from a
+	 * product with no brand at all.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'product.id' => array(), 'product.brand_ids' => array() );
+	}
+
+	/**
+	 * Whether any of the product's brands is one of the selected ones. A
+	 * product with no brand, or a store with no brand taxonomy, is false
+	 * whatever the operator, as the tag rule is for a product with no tags.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries product.id and product.brand_ids.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $facts['product.id'] ) || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
+		}
+
+		$terms = $facts['product.brand_ids'] ?? array();
+		if ( empty( $terms ) || ! is_array( $terms ) ) {
+			return false;
+		}
+
+		$in = count( array_intersect( $terms, $rule_data['condition'] ) ) > 0;
+
+		return WCCC_Compare::membership( (bool) $in, $rule_data['operator'] ?? '' );
+	}
+
+}
+
+class WC_Conditional_Content_Rule_Product_Price extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'product_price' );
@@ -345,57 +479,40 @@ class WC_Conditional_Content_Rule_Product_Price extends WC_Conditional_Content_R
 		return 'Text';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$product = $this->resolve_product( $arguments );
-		if ( ! $product || ! isset( $rule_data['condition'], $rule_data['operator'] ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+	/**
+	 * The product's price, plus its id: a product with no price at all still
+	 * has to be told apart from no product.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'product.id' => array(), 'product.price' => array() );
+	}
+
+	/**
+	 * Compares the product's price against the configured amount. The price is
+	 * the raw get_price() string and the comparisons are loose, exactly as
+	 * they were when the string came straight off the product.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries product.id and product.price.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $facts['product.id'] ) || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! array_key_exists( 'product.price', $facts ) ) {
+			return false;
 		}
 
-		$price = $product->get_price();
+		$price = $facts['product.price'];
 		$value = (float) $rule_data['condition'];
-		$result = false;
 
-		switch ( $rule_data['operator'] ) {
-			case '==' :
-				$result = $price == $value;
-				break;
-			case '!=' :
-				$result = $price != $value;
-				break;
-			case '>' :
-				$result = $price > $value;
-				break;
-			case '<' :
-				$result = $price < $value;
-				break;
-			case '>=' :
-				$result = $price >= $value;
-				break;
-			// The admin UI has offered '=<' for "is less or equal to" since the
-			// plugin's first commit, while this switch only ever handled '<='.
-			// Selecting it therefore fell through to default and never matched.
-			// Both spellings are accepted rather than renaming the key: an
-			// existing rule stored as '=<' would render a <select> with no
-			// matching option, the browser would select the first one ('=='),
-			// and the merchant's rule would silently change meaning on their
-			// next save.
-			case '=<' :
-			case '<=' :
-				$result = $price <= $value;
-				break;
-			default:
-				$result = false;
-				break;
-		}
-
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		return WCCC_Compare::numeric( $price, $rule_data['operator'] ?? '', $value );
 	}
 
 }
 
-class WC_Conditional_Content_Rule_Product_Custom_Field extends WC_Conditional_Content_Rule_Base {
-
-	use WC_Conditional_Content_Product_Rule_Helper;
+class WC_Conditional_Content_Rule_Product_Custom_Field extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'product_custom_field' );
@@ -418,60 +535,52 @@ class WC_Conditional_Content_Rule_Product_Custom_Field extends WC_Conditional_Co
 		return 'Text_Text';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$product = $this->resolve_product( $arguments );
-		if ( ! $product || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+	/**
+	 * The named custom field's value and the value to match it against, both
+	 * already run through this rule's extension filters by the collector.
+	 * Without a field key there is nothing to read, so only the id is asked for.
+	 *
+	 * @param array $rule_data The stored rule; the condition carries field_key and field_value.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		$condition = isset( $rule_data['condition'] ) && is_array( $rule_data['condition'] ) ? $rule_data['condition'] : array();
+		if ( ! isset( $condition['field_key'] ) ) {
+			return array( 'product.id' => array() );
 		}
 
-		$field_key = $rule_data['condition']['field_key'] ?? null;
-		$value     = $rule_data['condition']['field_value'] ?? null;
+		return array(
+			'product.id'           => array(),
+			'product.custom_field' => array( 'key' => $condition['field_key'], 'value' => $condition['field_value'] ?? null ),
+		);
+	}
 
-		if ( $field_key === null ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+	/**
+	 * Compares the product's custom field against the configured value. The
+	 * comparisons are loose, exactly as they were when both values came
+	 * straight off the product and the filters.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries product.id and product.custom_field.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $facts['product.id'] ) || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) || empty( $facts['product.custom_field'] ) || ! is_array( $facts['product.custom_field'] ) ) {
+			return false;
 		}
 
-		$custom_field_value = $product->get_meta( $field_key, true );
-		if ( $custom_field_value === '' ) {
-			$custom_field_value = get_post_meta( $product->get_id(), $field_key, true );
-		}
+		$custom_field_value = $facts['product.custom_field']['value'] ?? null;
+		$value              = $facts['product.custom_field']['match'] ?? null;
+		$operator           = $rule_data['operator'] ?? '';
 
-		$custom_field_value = apply_filters( 'wc_conditional_content_product_custom_field_value', $custom_field_value, $field_key, $product );
-		$value             = apply_filters( 'wc_conditional_content_product_custom_field_value_to_match', $value, $field_key, $product, $custom_field_value );
-		$result            = false;
-
-		switch ( $rule_data['operator'] ) {
-			case 'empty' :
-				$result = empty( $custom_field_value );
-				break;
-			case 'notempty' :
-				$result = ! empty( $custom_field_value );
-				break;
-			case '==' :
-				$result = $custom_field_value == $value;
-				break;
-			case '!=' :
-				$result = $custom_field_value != $value;
-				break;
-			case '>' :
-				$result = $custom_field_value > $value;
-				break;
-			case '<' :
-				$result = $custom_field_value < $value;
-				break;
-			case '>=' :
-				$result = $custom_field_value >= $value;
-				break;
-			case '=<' :
-			case '<=' :
-				$result = $custom_field_value <= $value;
-				break;
+		switch ( $operator ) {
+			case 'empty':
+				return empty( $custom_field_value );
+			case 'notempty':
+				return ! empty( $custom_field_value );
 			default:
-				$result = false;
-				break;
+				return WCCC_Compare::numeric( $custom_field_value, $operator, $value );
 		}
-
-		return $this->return_is_match( $result, $rule_data, $arguments );
 	}
 
 }

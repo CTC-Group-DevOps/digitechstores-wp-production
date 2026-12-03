@@ -37,6 +37,9 @@ class WCML_Tab_Manager implements \IWPML_Action {
 		add_action( 'wpml_translation_job_saved', [ $this, 'save_custom_tabs_translation' ], 10, 3 );
 		add_filter( 'wpml_tm_post_md5_content', [ $this, 'adjust_tab_manager_product_signature' ], 10, 2 );
 
+		add_filter( 'wpml_duplicate_custom_fields_exceptions', [ $this, 'duplicate_categories_exception' ] );
+		add_action( 'wpml_after_copy_custom_field', [ $this, 'translate_categories' ], 10, 3 );
+
 		if ( is_admin() ) {
 
 			add_action( 'save_post', [ $this, 'force_set_language_information_on_product_tabs' ], 10, 2 );
@@ -45,9 +48,6 @@ class WCML_Tab_Manager implements \IWPML_Action {
 			add_filter( 'wpml_tm_translation_job_data', [ $this, 'append_custom_tabs_to_translation_package' ], 10, 2 );
 
 			add_filter( 'wcml_do_not_display_custom_fields_for_product', [ $this, 'replace_tm_editor_custom_fields_with_own_sections' ] );
-
-			add_filter( 'wpml_duplicate_custom_fields_exceptions', [ $this, 'duplicate_categories_exception' ] );
-			add_action( 'wpml_after_copy_custom_field', [ $this, 'translate_categories' ], 10, 3 );
 
 			add_action( 'woocommerce_product_data_panels', [ $this, 'show_pointer_info' ] );
 		} else {
@@ -422,7 +422,7 @@ class WCML_Tab_Manager implements \IWPML_Action {
 
 			foreach ( $data as $value ) {
 
-				if ( preg_match( '/' . self::TAB_FIELD_PREFIX . self::TAB_FIELD_PRODUCT_INTERFIX . '([0-9]+):(.+)/', $value['field_type'], $matches ) ) {
+				if ( preg_match( '/' . self::TAB_FIELD_PREFIX . self::TAB_FIELD_PRODUCT_INTERFIX . '([0-9]+):(.+)/', $value['field_type'] ?? '', $matches ) ) {
 
 					$wc_product_tab_id = $matches[1];
 
@@ -478,7 +478,7 @@ class WCML_Tab_Manager implements \IWPML_Action {
 
 			foreach ( $data as $value ) {
 
-				if ( preg_match( '/' . self::TAB_FIELD_PREFIX . self::TAB_FIELD_CORE_INTERFIX . '(.+):(.+)/', $value['field_type'], $matches ) ) {
+				if ( preg_match( '/' . self::TAB_FIELD_PREFIX . self::TAB_FIELD_CORE_INTERFIX . '(.+):(.+)/', $value['field_type'] ?? '', $matches ) ) {
 
 					$tab_field = $matches[1];
 					$tab_id    = $matches[2];
@@ -634,8 +634,12 @@ class WCML_Tab_Manager implements \IWPML_Action {
 			];
 			$language = apply_filters( 'wpml_element_language_code', false, $args );
 
-			$categories = [];
 			$meta_value = get_post_meta( $post_id_from, $meta_key, true );
+			if ( ! is_array( $meta_value ) ) {
+				return;
+			}
+
+			$categories = [];
 			foreach ( $meta_value as $category ) {
 				$categories[] = apply_filters( 'wpml_object_id', $category, 'product_cat', true, $language );
 			}

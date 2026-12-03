@@ -3,7 +3,7 @@
 Plugin Name:	Import and export users and customers
 Plugin URI:		https://www.codection.com
 Description:	Using this plugin you will be able to import and export users or customers choosing many options and interacting with lots of other plugins
-Version:		2.5.9
+Version:		3.2.7
 Author:			codection
 Author URI: 	https://codection.com
 License:     	GPL2
@@ -11,11 +11,10 @@ License URI: 	https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: import-users-from-csv-with-meta
 Domain Path: /languages
 */
-
 if ( ! defined( 'ABSPATH' ) ) 
 	exit;
 
-define( 'ACUI_VERSION', '2.5.9' );
+define( 'ACUI_VERSION', '3.2.7' );
 
 if( !defined( 'ACUI_IMPORT_BATCH_SIZE' ) )
 	define( 'ACUI_IMPORT_BATCH_SIZE', 100 );
@@ -30,15 +29,7 @@ class ImportExportUsersCustomers{
 	function on_init(){
 		include_once( ABSPATH . 'wp-admin/includes/plugin.php' );
 
-		if( is_plugin_active( 'buddypress/bp-loader.php' ) || function_exists( 'bp_is_active' ) ){
-			if ( defined( 'BP_VERSION' ) )
-				$this->loader();
-			else
-				add_action( 'bp_init', array( $this, 'loader' ) );
-		}
-		else{
-			$this->loader();
-		}
+		$this->loader();
 
 		load_plugin_textdomain( 'import-users-from-csv-with-meta', false, plugin_basename( dirname( __FILE__ ) ) . '/languages' );
 	}
@@ -50,11 +41,7 @@ class ImportExportUsersCustomers{
 		add_filter( 'plugin_action_links', array( $this, 'action_links' ), 10, 2 );
 		add_filter( 'plugin_row_meta', array( $this, 'plugin_row_meta' ), 10, 2 );
 		add_filter( 'wp_check_filetype_and_ext', array( $this, 'wp_check_filetype_and_ext' ), PHP_INT_MAX, 4 );
-	
-		if( is_plugin_active( 'buddypress/bp-loader.php' ) && file_exists( plugin_dir_path( __DIR__ ) . 'buddypress/bp-xprofile/classes/class-bp-xprofile-group.php' ) ){
-			require_once( plugin_dir_path( __DIR__ ) . 'buddypress/bp-xprofile/classes/class-bp-xprofile-group.php' );	
-		}
-	
+
 		// classes
 		foreach ( glob( plugin_dir_path( __FILE__ ) . "classes/*.php" ) as $file ) {
 			include_once( $file );
@@ -89,6 +76,12 @@ class ImportExportUsersCustomers{
 			include_once( plugin_dir_path( __FILE__ ) . "lib/action-scheduler/action-scheduler.php" );
 	
 		as_unschedule_all_actions( 'acui_cron_process');
+		wp_clear_scheduled_hook( 'action_scheduler_run_queue', array( 'WP Cron' ) );
+
+		if( class_exists( 'ACUI_Private_Files' ) )
+			ACUI_Private_Files::deactivate();
+		else
+			wp_clear_scheduled_hook( 'acui_private_files_cleanup' );
 	}
 
 	function menu() {
@@ -98,7 +91,7 @@ class ImportExportUsersCustomers{
 	
 	function admin_enqueue_scripts( $hook ) {
 		if( 'tools_page_acui' == $hook ){
-			wp_enqueue_style( 'acui_css', plugins_url( 'assets/style.css', __FILE__ ), false, ACUI_VERSION );
+			wp_enqueue_style( 'acui_css', plugins_url( 'assets/style.css', __FILE__ ), false, filemtime( plugin_dir_path( __FILE__ ) . 'assets/style.css' ) );
 			wp_enqueue_style( 'datatable', plugins_url( 'assets/dataTables.dataTables.min.css', __FILE__ ), false, '2.3.7' );
 			wp_enqueue_script( 'datatable', plugins_url( 'assets/dataTables.min.js', __FILE__ ), array( 'jquery' ), '2.3.7' );
 
@@ -108,11 +101,12 @@ class ImportExportUsersCustomers{
 
 			if( !isset( $_GET['tab'] ) || $_GET['tab'] == 'homepage' ){
 				ACUI_Import::enqueue();
+				ACUI_Wizard::enqueue();
 			}
 		}
 
 		if( 'users.php' == $hook ){
-			wp_register_script( 'acui_js', esc_url( plugins_url( 'assets/script.js', __FILE__ ) ), array( 'jquery' ), ACUI_VERSION );
+			wp_register_script( 'acui_js', esc_url( plugins_url( 'assets/script.js', __FILE__ ) ), array( 'jquery' ), filemtime( plugin_dir_path( __FILE__ ) . 'assets/script.js' ) );
 			wp_localize_script( 'acui_js', 'acui_js_object',
 				array(
 					'import_url' => get_admin_url( null, 'tools.php?page=acui&tab=homepage' ),
@@ -129,10 +123,15 @@ class ImportExportUsersCustomers{
 
 	function action_links( $links, $file ) {
 		if ($file == 'import-users-from-csv-with-meta/import-users-from-csv-with-meta.php') {
+			$new_links = array();
+
+			if( current_user_can( apply_filters( 'acui_capability', 'create_users' ) ) )
+				$new_links[] = sprintf( __( '<a href="%s">Import</a>', 'import-users-from-csv-with-meta' ), esc_url( get_admin_url( null, 'tools.php?page=acui&tab=homepage' ) ) );
+
 			if( current_user_can( apply_filters( 'acui_export_capability', 'edit_users' ) ) )
-				$links[] = sprintf( __( '<a href="%s">Export</a>', 'import-users-from-csv-with-meta' ), get_admin_url( null, 'tools.php?page=acui&tab=export' ) );
-			$links[] = sprintf( __( '<a href="%s">Import</a>', 'import-users-from-csv-with-meta' ), get_admin_url( null, 'tools.php?page=acui&tab=homepage' ) );
-			return array_reverse( $links );
+				$new_links[] = sprintf( __( '<a href="%s">Export</a>', 'import-users-from-csv-with-meta' ), esc_url( get_admin_url( null, 'tools.php?page=acui&tab=export' ) ) );
+
+			return array_merge( $new_links, $links );
 		}
 		
 		return $links; 
@@ -140,12 +139,12 @@ class ImportExportUsersCustomers{
 
 	function plugin_row_meta( $links, $file ){
 		if ( strpos( $file, basename( __FILE__ ) ) !== false ) {
-			$new_links = array(
-				'<a href="https://ko-fi.com/codection" target="_blank">' . __( 'Invite us for a coffee', 'import-users-from-csv-with-meta' ) . '</a>',
-				'<a href="mailto:contacto@codection.com" target="_blank">' . __( 'Premium support', 'import-users-from-csv-with-meta' ) . '</a>',
-				'<a href="https://codection.com/" target="_blank">' . __( 'RedSys and Ceca Gateways', 'import-users-from-csv-with-meta' ) . '</a>',
-				'<a href="https://import-wp.com/" target="_blank" style="color:#d54e21;font-weight:bold">' . __( 'Premium addons and plugins', 'import-users-from-csv-with-meta' ) . '</a>',
-			);
+			$new_links = array();
+
+			if( strpos( get_locale(), 'es_' ) === 0 || strpos( get_option( 'woocommerce_default_country', '' ), 'ES' ) === 0 )
+				$new_links[] = '<a href="' . esc_url( ACUI_Helper::codection_url( 'https://codection.com/', 'plugin-row-gateways' ) ) . '" target="_blank">' . __( 'RedSys and Ceca Gateways', 'import-users-from-csv-with-meta' ) . '</a>';
+
+			$new_links[] = '<a href="' . esc_url( ACUIHelper()->premium_url( '', 'plugin-row' ) ) . '" target="_blank" style="color:#d54e21;font-weight:bold">' . __( 'Premium addons and plugins', 'import-users-from-csv-with-meta' ) . '</a>';
 			
 			$links = array_merge( $links, $new_links );
 		}
@@ -157,7 +156,6 @@ class ImportExportUsersCustomers{
 		if ( extension_loaded( 'fileinfo' ) ) {
 			$finfo     = finfo_open( FILEINFO_MIME_TYPE );
 			$real_mime = finfo_file( $finfo, $file );
-			finfo_close( $finfo );
 			if ( $real_mime === 'text/plain' && preg_match( '/\.(csv)$/i', $filename ) ) {
 				$values['ext']  = 'csv';
 				$values['type'] = 'text/csv';

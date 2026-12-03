@@ -47,6 +47,15 @@
 
 				this.handleFiltering( e );
 			},
+			/**
+			 * Filter of the tab that is currently active.
+			 * @returns {string} Filter selector, '*' when no tab is active.
+			 */
+			getActiveTabFilter () {
+				const $tab = this.$el.find( '[data-vc-ui-element="panel-add-element-tab"].vc_active [data-filter]' ).first();
+
+				return $tab.data( 'filter' ) || '*';
+			},
 			isOnTeasersTab: function () {
 				return this.$el.find( '.vc_active [data-filter=".wpb-teaser-item"]' ).length > 0;
 			},
@@ -241,7 +250,7 @@
 
 				$control = $( e.currentTarget );
 				filter = '[data-vc-ui-element="add-element-button"]';
-				nameFilter = $( this.searchSelector ).val();
+				nameFilter = $( this.searchSelector ).val().trim().replace( /\s+/g, ' ' );
 
 				this.$content.removeClass( 'vc_filter-all' );
 				var $parent = $control.closest( '.vc_ui-tabs-line' );
@@ -276,8 +285,14 @@
 
 					$( this.searchSelector ).val( '' );
 				} else if ( nameFilter.length ) {
-					// Check if we're on the teasers tab
-					if ( this.isOnTeasersTab() ) {
+					// Save the active filter only once when search starts (before removing the tab)
+					if ( !this.activeFilter ) {
+						this.activeFilter = this.getActiveTabFilter();
+					}
+					// Remove active tab during search
+					this.$el.find( '[data-vc-ui-element="panel-add-element-tab"].vc_active' ).removeClass( 'vc_active' );
+					// Check if we were on the teasers tab using saved filter (can't use isOnTeasersTab() after removing active class)
+					if ( '.wpb-teaser-item' === this.activeFilter ) {
 						this.toggleTeasersVisibility( true );
 						this.searchInTeasers( nameFilter );
 						return;
@@ -291,8 +306,13 @@
 						this.$content.attr( 'data-vc-ui-filter', 'name:' + nameFilter );
 					}
 				} else if ( !nameFilter.length ) {
-					// When clearing search, restore the view based on active tab
-					if ( this.isOnTeasersTab() ) {
+					// When clearing search, restore the view based on saved active filter
+					const activeFilter = this.activeFilter || this.getActiveTabFilter();
+					// Clear the saved filter so it can be captured again on next search
+					this.activeFilter = null;
+
+					// Check if we were on the teasers tab using saved filter
+					if ( '.wpb-teaser-item' === activeFilter ) {
 						this.toggleTeasersVisibility( true );
 						this.searchInTeasers( '' );
 						return;
@@ -300,11 +320,15 @@
 						this.toggleTeasersVisibility( false );
 					}
 
-					$( '[data-vc-ui-element="panel-tab-control"][data-filter="*"]' ).parent().addClass( 'vc_active' );
+					this.$content.attr( 'data-vc-ui-filter', activeFilter.replace( '.js-category-', '' ) );
 
-					this.$content
-						.attr( 'data-vc-ui-filter', '*' )
-						.addClass( 'vc_filter-all' );
+					if ( '*' === activeFilter ) {
+						$( '[data-vc-ui-element="panel-tab-control"][data-filter="*"]' ).parent().addClass( 'vc_active' );
+						this.$content.addClass( 'vc_filter-all' );
+					} else {
+						filter += activeFilter;
+						$( `[data-vc-ui-element="panel-tab-control"][data-filter="${ activeFilter }"]` ).parent().addClass( 'vc_active' );
+					}
 				}
 
 				$( '.vc_visible', this.$content ).removeClass( 'vc_visible' );

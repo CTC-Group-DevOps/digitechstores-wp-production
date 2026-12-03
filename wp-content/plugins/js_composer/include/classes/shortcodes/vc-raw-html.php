@@ -49,31 +49,17 @@ class WPBakeryShortCode_Vc_Raw_Html extends WPBakeryShortCode {
 		];
 		$value = str_ireplace( $old_names, $new_names, $value );
 
-		$param_name = isset( $param['param_name'] ) ? $param['param_name'] : '';
-		$type = isset( $param['type'] ) ? $param['type'] : '';
-		$class = isset( $param['class'] ) ? $param['class'] : '';
+		$param_name = $param['param_name'] ?? '';
 
 		if ( isset( $param['holder'] ) && 'hidden' !== $param['holder'] ) {
 			if ( 'textarea_ace' === $param['type'] ) {
-				$output .= sprintf(
-					'<%s class="wpb_vc_param_value %s %s %s" name="%s">%s</%s>%s',
-					$param['holder'],
-					$param_name,
-					$type,
-					$class,
-					$param_name,
-					htmlentities( rawurldecode( base64_decode( wp_strip_all_tags( $value ) ) ), ENT_COMPAT, 'UTF-8' ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
-					$param['holder'],
-					WPB_Form_Field_Hidden::get([
-						'name' => $param_name . '_code',
-						'classes' => $param_name . '_code',
-						'value' => wp_strip_all_tags( $value ),
-						'is_value_escape' => false,
-					]),
-				);
-
-			} else {
-				$output .= '<' . $param['holder'] . ' class="wpb_vc_param_value ' . $param_name . ' ' . $type . ' ' . $class . '" name="' . $param_name . '">' . $value . '</' . $param['holder'] . '>';
+				// Only output the hidden field, prevent wpb_vc_param_value from rendering.
+				$output .= WPB_Form_Field_Hidden::get([
+					'name' => $param_name . '_code',
+					'classes' => $param_name . '_code',
+					'value' => wp_strip_all_tags( $value ),
+					'is_value_escape' => false,
+				]);
 			}
 		}
 		return $output;

@@ -121,6 +121,7 @@
       border: 1px solid @vc_input_border_color;
       border-radius: 3px;
       font-size: 11px;
+      .wpb-field-font-ios();
       line-height: 11px;
       z-index: 2;
       background: #fff;
@@ -165,9 +166,11 @@
       position: relative;
       overflow: visible;
       .box-sizing(border-box);
+      display: grid;
       .vc_border {
         width: 100%;
-        height: 100%;
+        height: auto;
+        display: grid;
         padding: 65px;
         border: 1px dashed @wpb-param-dashed-border-color;
         border-radius: 3px;
@@ -193,7 +196,8 @@
         }
         .vc_padding {
           width: 100%;
-          height: 100%;
+          height: auto;
+          display: grid;
           border: 1px dashed @wpb-param-dashed-border-color;
           border-radius: 3px;
           background: none;
@@ -202,7 +206,7 @@
           .box-sizing(border-box);
           .vc_content {
             width: 100%;
-            height: 100%;
+            height: auto;
             border: none;
             padding: 0;
             background-color: #F9F9F9;

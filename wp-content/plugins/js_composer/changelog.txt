@@ -1,5 +1,63 @@
 *** WPBakery Page Builder changelog ***
 
+2026-11-02 - version 9.1
+  - New: A completely new Backend editor UI
+  - New: Copy/paste design options settings for the native design options attributes for faster editing
+  - New: Ability to label rows inside the Backend editor for better UX
+  - Update: Editor performance improvements by optimizing JavaScript loading
+  - Update: Default layout is being applied to new pages automatically
+  - Update: WPBakery is compatible with PHP 8.5
+  - Update: Google Fonts attribute has been updated
+  - Update: UI improved for the parameter group adding
+  - Update: Optimized SQL query number
+  - Fix: Button element padding is working properly
+  - Fix: Content position works properly for the section elements
+  - Fix: Empty row element is working properly on mobile devices
+  - Fix: Template search is working properly with empty strings
+  - Fix: Clicks from mobile devices are working properly in the editor
+  - Fix: X button is being displayed properly
+  - Fix: Toggle container is working properly in the editor
+  - Fix: SEO slug input is working properly
+  - Fix: Element search is working properly with spaces in the query
+  - Fix: Deprecated elements do not cause errors in the Add Element window
+  - Fix: Last element on the post page can be deleted properly
+  - Fix: Editor works properly with z-index on mobile devices
+  - Fix: Full height row is working properly
+  - Fix: License checking is working properly with subdomains
+  - Fix: WPBakery admin menu uses proper icon coloring as per WordPress guidelines
+  - Fix: Separator is being displayed properly inside the editor, including hide options
+  - Fix: Dropdowns are working properly inside modal windows
+  - Fix: Icons inside Masonry Grid element are working properly
+  - Fix: Tour element colors are being applied properly
+  - Fix: Optimized CSS options do not have duplicated code
+  - Fix: Icon element is working properly
+  - Fix: Grid Builder is working properly
+  - Fix: Button gradient styles are being applied properly
+  - Fix: Single Image element works properly with custom links
+  - Fix: Ampersands are being encoded properly
+  - Fix: Default value update is working properly for the media grid items
+  - Fix: Load more button for post grids is being displayed properly
+  - Fix: Column gap is working properly for inner rows
+  - Fix: Gutenberg sidebar controls are working properly
+  - Fix: Editor edit window is working properly
+  - Fix: Ordering works properly inside the tour element
+  - Fix: Ajax loading is working properly inside the editor
+  - Fix: Font sizing controls are working properly
+  - Fix: Custom nested shortcode containers are working properly
+  - Fix: Design Options are working properly in Safari browser
+  - Fix: Drag-and-drop is working properly inside the Grid Builder
+  - Fix: Custom conditions do not break the layout inside the editor
+  - Fix: Editor window minimize and maximize option is working properly
+  - Fix: Tab alignment is working properly
+  - Fix: Grid Builder security improved against XSS vulnerabilities
+  - Fix: Custom CSS management for the author role improved
+  - Fix: Private page content security improved
+  - Fix: Column width works properly
+  - Fix: Drag and drop placeholder works properly
+  - Compatibility: Slider Revolution element works properly in the Backend editor
+  - Compatibility: Flick Slide element is working properly
+  - Compatibility: WPML works properly with RawHTML and translated pages with images and custom links
+
 2026-08-05 - version 9.0.1
   - Fix: Deleted params do not trigger fatal error
   - Fix: Content position is added back for backward compatibility
@@ -74,7 +132,7 @@
   - Fix: Design Options saving works properly
 
 2025-08-04 - version 8.6
-  - New: Keyboard shortcuts are introduced for the common editor functions and documented in the knowledge base - http://kb.wpbakery.com 
+  - New: Keyboard shortcuts are introduced for the common editor functions and documented in the knowledge base - http://kb.wpbakery.com
   - Update: The default element icon for custom elements has been updated
   - Update: Content deletion popup has been removed for consistency
   - Update: The folder structure of the plugin has been updated
@@ -141,7 +199,7 @@
 
 2025-04-17 - version 8.4.1
   - Fix: The post grid elements with custom heading work properly
-  
+
 2025-04-15 - version 8.4
   - Update: Consent has been added to the beta release controls
   - Update: User experience for the template search has been improved
@@ -223,7 +281,7 @@
   - Fix: Fixed issue preventing posts from being moved to trash
   - Fix: Switching between editors no longer causes page reload
   - Fix: Default templates for post types now work correctly
-  - Fix: Corrected element controls height 
+  - Fix: Corrected element controls height
   - Fix: Replaced custom image caption function with native WordPress function
   - Fix: Resolved warning with empty icon element
 

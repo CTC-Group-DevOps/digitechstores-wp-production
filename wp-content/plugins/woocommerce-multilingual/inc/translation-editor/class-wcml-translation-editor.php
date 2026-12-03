@@ -13,8 +13,6 @@ class WCML_Translation_Editor {
 
 	const AUTO_SLUG_NONCE = 'wcml_editor_auto_slug';
 
-	const EDITOR_ANSWER_PRIORITY = 100;
-
 	private $woocommerce_wpml;
 	private $sitepress;
 	private $wpdb;
@@ -37,7 +35,9 @@ class WCML_Translation_Editor {
 		}
 		add_action( 'woocommerce_product_after_variable_attributes', [ $this, 'lock_variable_fields' ], 10 );
 
-		add_filter( 'wpml_use_tm_editor', [ $this, 'useWpmlEditorForProducts' ], self::EDITOR_ANSWER_PRIORITY, 2 );
+		foreach ( \WCML\TranslationPolicy\Loader::editorHooks( [ $this, 'useWpmlEditorForProducts' ] ) as $hooks ) {
+			$hooks->add_hooks();
+		}
 
 		\WCML\Request\Ajax::register( 'wcml_editor_auto_slug', [ 'capability' => [ 'translate', 'manage_translations' ], 'nonce' => [ 'wcml_editor_auto_slug', 'wcml_nonce' ] ], [ $this, 'auto_generate_slug' ] );
 
@@ -340,7 +340,8 @@ class WCML_Translation_Editor {
 				$suffix = 2;
 				do {
 
-					$alt_post_name   = _truncate_post_slug( $post_name, 200 - ( strlen( (string) $suffix ) + 1 ) ) . "-$suffix";
+					$max_length = 200 - ( strlen( (string) $suffix ) + 1 );
+					$alt_post_name = ( function_exists( 'wp_truncate_slug' ) ? wp_truncate_slug( $post_name, $max_length ) : _truncate_post_slug( $post_name, $max_length ) ) . "-$suffix";
 					$post_name_check = $wpdb->get_var( $wpdb->prepare( $check_sql, $alt_post_name, $lang ) );
 					$suffix++;
 

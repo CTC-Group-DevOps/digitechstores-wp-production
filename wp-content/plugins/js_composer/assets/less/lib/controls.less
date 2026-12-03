@@ -1,5 +1,5 @@
 // Controls
-@vc-element-controls-height: 32px;
+@vc-element-controls-height: @vc_backend_control_size;
 
 // Copy/paste Select2 dropdown colors. Used across parent/child/container variants.
 .vc-copypaste-select-colors(@bg, @bg-hover) {
@@ -18,7 +18,7 @@
 }
 
 .vc_controls {
-  font-family: "Open Sans", Helvetica, sans-serif;
+  font-family: @wpb_font-family-primary;
   height: 0;
   display: block;
   .opacity(0);
@@ -43,13 +43,6 @@
       //top left
       top: 0;
       left: 0;
-      z-index: 1002;
-    }
-    &tc {
-      //top center
-      top: 0;
-      left: 50%;
-      .translate(-50%, 0);
       z-index: 1002;
     }
     &tr {
@@ -88,7 +81,7 @@
       top: 50%;
       left: 50%;
       background-color: @vc_controls_background;
-      border: 0px solid transparent;
+      border: 0 solid transparent;
       .translate(-50%, -50%);
       .border-top-radius(@vc_border_radius);
       .border-bottom-radius(@vc_border_radius);
@@ -103,12 +96,6 @@
           .border-right-radius(@vc_border_radius);
         }
       }
-    }
-    &out-tc {
-      left: 50%;
-      top: -@vc-element-controls-height;
-      direction: rtl;
-      .translate(-50%, 0);
     }
     &out-l {
       //out left
@@ -151,6 +138,30 @@
     &out-r {
       width: 0;
       height: 0;
+    }
+  }
+}
+
+.vc_controls-tc {
+  .vc_element-name {
+    display: none; // hide tta section title control
+  }
+  .vc_control-btn .vc-composer-icon {
+    color: @textGray;
+  }
+
+  .vc_control-btn {
+    &:focus,
+    &:hover {
+      .vc_btn-content {
+        background-color: @vc_backend_controls_active_color;
+      }
+    }
+    .vc_btn-content {
+      &:focus,
+      &:hover {
+        background-color: @vc_backend_controls_active_color;
+      }
     }
   }
 }
@@ -285,6 +296,7 @@
     height: 16px;
   }
   .vc_btn-content {
+    &:focus,
     &:hover {
       background-color: @vc_control_hover_color;
     }
@@ -356,7 +368,7 @@
     font-size: @wpb_font-size-sm !important;
     font-weight: @wpb_font-weight !important;
     font-family: @wpb_font-family-primary !important;
-    color: #FFFFFF !important;
+    color: #FFFFFF;
     line-height: 18px !important;
     padding: 7px 12px !important;
     cursor: auto !important;
@@ -369,12 +381,10 @@
 .vc_element-move,
 .vc_element-sort,
 .vc_child-element-move {
+  cursor: move;
   .vc_btn-content {
     cursor: move !important;
     padding-left: 30px !important;
-    &:hover {
-      background-color: @vc_control_hover_color;
-    }
   }
   .vc-c-param-group-dragndrop,
   .vc-c-icon-dragndrop {
@@ -727,7 +737,7 @@
         content: @vc-c-controls-menu;
         font-family: 'vcpb-plugin-icons' !important;
         font-size: 10px;
-        color: #F2F2F2;
+        color: @white;
         display: inline-block;
         width: 16px;
         height: 16px;
@@ -751,7 +761,7 @@
 }
 
 .vc_copypaste-select-dropdown .select2-results__option .vc_copypaste-option--disabled {
-  color: #BECBD1;
+  color: @grayBlueLight;
   cursor: not-allowed;
 }
 
@@ -783,10 +793,13 @@
   top: -17px !important;
   direction: ltr !important;
   .vc_btn-content {
+    &:focus,
     &:hover {
       background-color: @vc_controls_parent_background_hover;
     }
   }
+
+
   .vc_control-btn {
     &:focus .vc_btn-content,
     &:focus-visible .vc_btn-content {

@@ -66,6 +66,10 @@
 		}
 
 		function tryInitCart( storeSelect ) {
+			if ( ! storeSelect ) {
+				return false;
+			}
+
 			const cartData = storeSelect.getCartData();
 
 			if ( ! cartData || ! Array.isArray( cartData.items ) ) {
@@ -86,6 +90,10 @@
 
 		subscribe( function () {
 			const storeSelect = select( CART_STORE_KEY );
+
+			if ( ! storeSelect ) {
+				return;
+			}
 
 			if ( ! cartInitialized ) {
 				tryInitCart( storeSelect );

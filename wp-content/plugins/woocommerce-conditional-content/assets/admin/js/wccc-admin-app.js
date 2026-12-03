@@ -148,10 +148,6 @@ WCCC.Helpers.uniqid = function (prefix, more_entropy) {
                     view.bind('wccc:remove-rule-group', this.removeRuleGroup, this);
 
                 }, this);
-
-                if (this.groupCount > 0) {
-                    $('.or').show();
-                }
             },
             addRuleGroup: function (event) {
                 event.preventDefault();
@@ -173,9 +169,7 @@ WCCC.Helpers.uniqid = function (prefix, more_entropy) {
 
                 view.bind('wccc:remove-rule-group', this.removeRuleGroup, this);
 
-                if (this.groupCount > 0) {
-                    $('.or').show();
-                }
+                this.labelGroups();
 
                 bind_ajax_chosen();
 
@@ -184,6 +178,13 @@ WCCC.Helpers.uniqid = function (prefix, more_entropy) {
             removeRuleGroup: function (sender) {
                 delete (this.views[sender.model.get('groupId')]);
                 sender.remove();
+                this.labelGroups();
+            },
+            // The first group states the condition; each following group reads "or".
+            labelGroups: function () {
+                this.$target.children('.wccc-rule-group-container').each(function (index) {
+                    $(this).find('.wccc-rule-group-header h4').text(index ? WCCCParams.text_or : WCCCParams.text_apply_when);
+                });
             }
         });
 

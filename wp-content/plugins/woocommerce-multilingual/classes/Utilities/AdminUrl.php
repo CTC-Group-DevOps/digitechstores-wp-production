@@ -70,6 +70,13 @@ class AdminUrl {
 		return self::getMultiCurrencyTab();
 	}
 
+	public static function getWooSubscriptionsTab(): string {
+		return self::getAdminUrl( [
+			'page' => self::PAGE_WOO_SETTINGS,
+			'tab'  => 'subscriptions',
+		] );
+	}
+
 	public static function getStoreURLTab() : string {
 		return self::getAdminUrl( [
 			'page' => self::PAGE_WPML_WCML,

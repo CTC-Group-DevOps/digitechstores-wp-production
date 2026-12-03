@@ -54,7 +54,7 @@ class Vc_Shortcodes_Manager {
 	/**
 	 * Core singleton class
 	 *
-	 * @var self - pattern realization
+	 * @var self|null - pattern realization
 	 */
 	private static $instance;
 
@@ -96,8 +96,8 @@ class Vc_Shortcodes_Manager {
 	 * Get shortcode element classes.
 	 *
 	 * @param string $tag
-	 * @return \WPBakeryShortCodeFishBones
-	 * @throws \Exception
+	 * @return WPBakeryShortCode
+	 * @throws Exception
 	 */
 	public function getElementClass( $tag ) {
 		$currentScope = WPBMap::getScope();
@@ -137,8 +137,8 @@ class Vc_Shortcodes_Manager {
 	/**
 	 * Get shortcode element classes.
 	 *
-	 * @return \WPBakeryShortCodeFishBones
-	 * @throws \Exception
+	 * @return WPBakeryShortCode
+	 * @throws Exception
 	 */
 	public function shortcodeClass() {
 		return $this->getElementClass( $this->tag );
@@ -150,7 +150,7 @@ class Vc_Shortcodes_Manager {
 	 * @param string $content
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
 	public function template( $content = '' ) {
 		return $this->getElementClass( $this->tag )->contentAdmin( [], $content );
@@ -161,13 +161,13 @@ class Vc_Shortcodes_Manager {
 	 *
 	 * @param string $name
 	 *
-	 * @return null
-	 * @throws \Exception
+	 * @return mixed|null
+	 * @throws Exception
 	 */
 	public function settings( $name ) {
 		$settings = WPBMap::getShortCode( $this->tag );
 
-		return isset( $settings[ $name ] ) ? $settings[ $name ] : null;
+		return $settings[ $name ] ?? null;
 	}
 
 	/**
@@ -175,10 +175,10 @@ class Vc_Shortcodes_Manager {
 	 *
 	 * @param array $atts
 	 * @param null $content
-	 * @param null $tag
+	 * @param mixed $tag
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
 	public function render( $atts, $content = null, $tag = null ) {
 		if ( null !== $tag ) {
@@ -194,7 +194,14 @@ class Vc_Shortcodes_Manager {
 		$elements = WPBMap::getAllShortCodes();
 		foreach ( $elements as $tag => $settings ) {
 			$element_class = $this->getElementClass( $tag );
-			$element_class->enqueueAssets();
+			if ( ! vc_is_frontend_editor() ) {
+				$settings = vc_manager()->backendEditor()->set_special_enqueue_params( 'js', $settings, [
+					'args' => [ 'in_footer' => 'true' ],
+					'deps' => [ 'jquery-core' ],
+				] );
+				$settings = vc_manager()->backendEditor()->set_special_enqueue_params( 'css', $settings, [ 'deps' => [ 'js_composer' ] ] );
+				vc_manager()->backendEditor()->assets_service->process_element_assets( $settings );
+			}
 			$element_class->printIconStyles();
 		}
 	}

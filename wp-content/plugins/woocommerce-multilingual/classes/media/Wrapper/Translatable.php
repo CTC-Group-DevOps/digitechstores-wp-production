@@ -152,6 +152,23 @@ class Translatable implements IMedia {
 		}
 	}
 
+	public function sync_variation_gallery( $variation_id, $translated_variation_id, $language ) {
+		if ( ! $this->is_media_duplication_enabled( wp_get_post_parent_id( $variation_id ) ) ) {
+			return;
+		}
+
+		$gallery_ids = array_filter( explode( ',', (string) get_post_meta( $variation_id, self::META_KEY_PRODUCT_IMAGE_GALLERY, true ) ) );
+		if ( ! $gallery_ids ) {
+			if ( '' !== (string) get_post_meta( $translated_variation_id, self::META_KEY_PRODUCT_IMAGE_GALLERY, true ) ) {
+				delete_post_meta( $translated_variation_id, self::META_KEY_PRODUCT_IMAGE_GALLERY );
+			}
+			return;
+		}
+
+		$translated_gallery_ids = $this->translated_gallery_ids( $gallery_ids, $translated_variation_id, $language );
+		update_post_meta( $translated_variation_id, self::META_KEY_PRODUCT_IMAGE_GALLERY, implode( ',', $translated_gallery_ids ) );
+	}
+
 	public function sync_product_gallery_to_all_languages( $product_id ) {
 		if ( $this->is_media_duplication_enabled( $product_id ) ) {
 			$product_gallery = get_post_meta( $product_id, self::META_KEY_PRODUCT_IMAGE_GALLERY, true );

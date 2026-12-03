@@ -277,7 +277,7 @@ class Main {
 	private function is_enabled() {
 		return woodmart_get_opt( 'sticky_navigation_menu' )
 			&& ! woodmart_is_maintenance_active()
-			&& ! ( wp_is_mobile() && woodmart_get_opt( 'mobile_optimization' ) )
+			&& ! ( woodmart_is_mobile() && woodmart_get_opt( 'mobile_optimization' ) )
 			&& ! is_singular( array( 'wd_floating_block', 'wd_popup' ) );
 	}
 }

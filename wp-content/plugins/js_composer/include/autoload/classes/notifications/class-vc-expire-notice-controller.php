@@ -152,9 +152,6 @@ class Vc_Expire_Notice_Controller {
 	public function is_output_notice( $type ) {
 		$user_id = get_current_user_id();
 		$notice_list = json_decode( get_user_meta( $user_id, $this->expire_notice_list, true ), true );
-		if ( empty( WPB_VC_VERSION ) ) {
-			return false;
-		}
 
 		if ( ! isset( $notice_list[ $type ] ) || ! is_array( $notice_list[ $type ] ) ) {
 			return true;

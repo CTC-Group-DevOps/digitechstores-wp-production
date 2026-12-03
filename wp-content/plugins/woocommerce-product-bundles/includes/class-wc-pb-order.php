@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Product Bundle order-related functions and filters.
  *
  * @class    WC_PB_Order
- * @version  8.5.16
+ * @version  8.6.0
  */
 class WC_PB_Order {
 
@@ -209,7 +209,7 @@ class WC_PB_Order {
 
 			try {
 
-				$configuration = $args['configuration'];
+				$configuration = WC_PB()->cart->complete_variation_attributes( $args['configuration'] );
 				$is_valid      = WC_PB()->cart->validate_bundle_configuration(
 					$bundle,
 					$quantity,

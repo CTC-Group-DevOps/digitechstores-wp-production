@@ -25,20 +25,50 @@ class AdjustLinks implements AdjustLinksInterface {
       return;
     }
 
-    $post      = get_post( $item->getId(), 'ARRAY_A' );
-    $preloaded = is_array( $post ) ? $this->preloadedContentFor( $post, $triggerItem ) : [];
+    $postElement = $this->translationElement( $item->getId() );
 
-    $ICL_Pro_Translation->fix_links_to_translated_content(
-      $item->getId(),
-      $item->getLanguageCode(),
-      $item->getType(),
-      $preloaded
-    );
+    $rebuild = (bool) apply_filters( 'wpml_links_adjust_rebuilds_translation', true, $postElement );
 
-    $this->adjustLinksInStringTranslations( $item, $ICL_Pro_Translation, $triggerItem );
+    $written    = false;
+    $writeLinks = function () use ( $item, $triggerItem, $ICL_Pro_Translation, &$written ): void {
+      if ( $written ) {
+        return;
+      }
+      $written = true;
 
-    $postElement = make( \WPML_Translation_Element_Factory::class )->create_post( $item->getId() );
-    do_action( 'wpml_pb_resave_post_translation', $postElement, false );
+      $post      = get_post( $item->getId(), 'ARRAY_A' );
+      $preloaded = is_array( $post ) ? $this->preloadedContentFor( $post, $triggerItem ) : [];
+
+      $ICL_Pro_Translation->fix_links_to_translated_content(
+        $item->getId(),
+        $item->getLanguageCode(),
+        $item->getType(),
+        $preloaded
+      );
+
+      $this->adjustLinksInStringTranslations( $item, $ICL_Pro_Translation, $triggerItem );
+    };
+
+    if ( $rebuild ) {
+      $writeLinks();
+
+      do_action( 'wpml_pb_resave_post_translation', $postElement, false );
+
+      return;
+    }
+
+    $wrapped = apply_filters( 'wpml_links_adjust_writer_without_rebuild', $writeLinks, $postElement );
+
+    if ( is_callable( $wrapped ) ) {
+      $wrapped();
+    }
+
+    $writeLinks();
+  }
+
+
+  protected function translationElement( int $postId ) {
+    return make( \WPML_Translation_Element_Factory::class )->create_post( $postId );
   }
 
 

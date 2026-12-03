@@ -6,18 +6,7 @@
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
  *
- * Shortcode attributes
  * @var array $atts
- * @var string $title
- * @var string $link
- * @var string $el_class
- * @var string $el_id
- * @var string $css
- * @var string $css_animation
- * @var string $el_width
- * @var string $el_aspect
- * @var string $align
- * Shortcode class
  * @var WPBakeryShortCode_Vc_Video $this
  */
 
@@ -28,6 +17,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 $title = $link = $el_class = $el_id = $css = $css_animation = $el_width = $el_aspect = $align = '';
 $atts = vc_map_get_attributes( $this->getShortcode(), $atts );
 extract( $atts );
+
+/**
+ * Extracted variables.
+ *
+ * @var string $title
+ * @var string $link
+ * @var string $el_class
+ * @var string $el_id
+ * @var string $css
+ * @var string $css_animation
+ * @var string $el_width
+ * @var string $el_aspect
+ * @var string $align
+ */
 
 if ( '' === $link ) {
 	return null;
@@ -42,7 +45,7 @@ $embed = '';
 if ( is_object( $wp_embed ) ) {
 	$embed = $wp_embed->run_shortcode( '[embed width="' . $video_w . '" height="' . $video_h . '"]' . esc_url( $link ) . '[/embed]' );
 }
-$element_class = empty( $this->settings['element_default_class'] ) ? '' : $this->settings['element_default_class'];
+$element_class = empty( $this->settings( 'element_default_class' ) ) ? '' : $this->settings( 'element_default_class' );
 $el_classes = [
 	'wpb_video_widget',
 	$element_class,

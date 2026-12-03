@@ -5,6 +5,8 @@
  * This template can be overridden by copying it to yourtheme/vc_templates/vc_icon.php.
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
+ *
+ * @version 9.1
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -85,7 +87,7 @@ $output .= '"><div class="vc_icon_element-inner ';
 if ( $has_style ) {
 	$output .= ' vc_icon_element-have-style-inner';
 }
-$output .= ' vc_icon_element-size-' . esc_attr( $size ) . ' vc_icon_element-style-' . esc_attr( $background_style ) . '" ' . $style . '><span class="vc_icon_element-icon ' . esc_attr( $icon_class ) . '" ' . ( $custom_color ? 'style="color:' . esc_attr( $custom_color ) . ' !important"' : '' ) . '></span>';
+$output .= ' vc_icon_element-size-' . esc_attr( $size ) . ' vc_icon_element-style-' . esc_attr( $background_style ) . '" ' . $style . '><span class="vc_icon_element-icon ' . esc_attr( $icon_class ) . '" ' . ( $custom_color ? 'style="color:' . esc_attr( $custom_color ) . '"' : '' ) . '></span>';
 
 if ( strlen( $link ) > 0 && strlen( $url['url'] ) > 0 ) {
 	$output .= '<a class="vc_icon_element-link" href="' . esc_url( $url['url'] ) . '" ' . $rel . ' title="' . esc_attr( $url['title'] ) . '" target="' . ( strlen( $url['target'] ) > 0 ? esc_attr( $url['target'] ) : '_self' ) . '"></a>';

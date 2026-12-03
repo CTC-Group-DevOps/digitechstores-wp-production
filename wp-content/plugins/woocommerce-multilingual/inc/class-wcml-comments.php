@@ -146,6 +146,7 @@ class WCML_Comments {
 
 		foreach ( $translations as $translation ) {
 			$product = wc_get_product( $translation );
+			$this->forget_product_type( $translation );
 
 			if ( ! $product ) {
 				continue;
@@ -184,10 +185,20 @@ class WCML_Comments {
 				update_post_meta( $translation, self::WCML_REVIEW_COUNT_KEY, $reviews_count );
 				update_post_meta( $translation, self::WCML_RATING_COUNT_KEY, $ratings_count );
 
-				WC_Comments::clear_transients( $translation );
+				if ( $this->was_written_by_woocommerce( $translation ) ) {
+					WC_Comments::clear_transients( $translation );
+				}
 			}
 		}
 
+	}
+
+	private function was_written_by_woocommerce( $product_id ) {
+		return metadata_exists( 'post', $product_id, '_product_version' );
+	}
+
+	private function forget_product_type( int $product_id ): void {
+		wp_cache_delete( WC_Cache_Helper::get_cache_prefix( 'product_' . $product_id ) . '_type_' . $product_id, 'products' );
 	}
 
 	public function filter_average_rating( $value, $object_id, $meta_key, $single ) {
@@ -232,6 +243,10 @@ class WCML_Comments {
 
 		if ( $this->is_reviews_in_all_languages( $obj->query_vars['post_id'] ) ) {
 			$ids = $this->get_translations_ids( $obj->query_vars['post_id'] );
+
+			if ( empty( $ids ) ) {
+				$ids = [ $obj->query_vars['post_id'] ];
+			}
 
 			$clauses['where'] = str_replace( 'comment_post_ID = ' . $obj->query_vars['post_id'], 'comment_post_ID IN (' . DB::prepareIn( $ids, '%d' ) . ')', $clauses['where'] );
 		}

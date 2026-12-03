@@ -7,9 +7,6 @@
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
  *
  * @var array $atts
- * @var string $field_key
- * @var string $custom_field_key
- * @var string $el_class
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,6 +20,13 @@ extract( shortcode_atts( [
 	'custom_field_key' => '',
 	'el_class' => '',
 ], $atts ) );
+/**
+ * Shortcode attributes.
+ *
+ * @var string $field_key
+ * @var string $custom_field_key
+ * @var string $el_class
+ */
 
 $key = strlen( $custom_field_key ) > 0 ? $custom_field_key : $field_key;
 

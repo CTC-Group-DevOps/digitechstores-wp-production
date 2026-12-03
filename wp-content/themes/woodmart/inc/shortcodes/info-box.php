@@ -510,7 +510,7 @@ if ( ! function_exists( 'woodmart_shortcode_info_box' ) ) {
 		$el_content = ob_get_clean();
 
 		if ( class_exists( 'WD_WPBakeryShortCodeFix' ) ) {
-			$el_content = apply_filters( 'vc_shortcode_output', $el_content, new WD_WPBakeryShortCodeFix(), $atts, 'woodmart_info_box' );
+			$el_content = apply_filters( 'vc_shortcode_output', $el_content, new WD_WPBakeryShortCodeFix( 'woodmart_info_box' ), $atts, 'woodmart_info_box' );
 		}
 
 		return $el_content;

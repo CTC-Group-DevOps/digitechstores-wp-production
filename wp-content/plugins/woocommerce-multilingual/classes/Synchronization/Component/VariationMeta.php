@@ -4,6 +4,7 @@ namespace WCML\Synchronization\Component;
 
 use WCML\Utilities\CustomFieldPreferences;
 use WCML\Utilities\DB;
+use WCML\Utilities\SerializedMeta;
 use WCML\Utilities\SyncHash;
 use WPML\FP\Obj;
 use WPML_Post_Custom_Field_Setting_Keys;
@@ -12,12 +13,15 @@ class VariationMeta extends SynchronizerForMeta {
 
 	use VariationSource;
 
+	private $modesByVariation = [];
+
 	public function run( $variation, $translationsIds, $translationsLanguages ) {
 		if ( ! $this->isVariationSourceReadable( $variation->ID, $variation->post_parent ) ) {
 			$this->reportUnreadableVariationSources( (int) $variation->post_parent, [ $variation->ID ] );
 			return;
 		}
 
+		unset( $this->modesByVariation[ $variation->ID ] );
 		$delayedFields = [];
 		foreach ( $translationsLanguages as $translationId => $language ) {
 			$delayedFields = $this->synchronizeVariationMeta( $variation->ID, $translationId, $language, $delayedFields );
@@ -27,17 +31,16 @@ class VariationMeta extends SynchronizerForMeta {
 	}
 
 	protected function synchronizeVariationMeta( $variationId, $translationId, $language, $delayedFields ) {
-		$variationMeta = get_post_custom( $variationId );
+		$excludedKeys = WPML_Post_Custom_Field_Setting_Keys::get_excluded_keys();
+		$variationMeta = array_diff_key( (array) get_post_custom( $variationId ), array_flip( $excludedKeys ) );
 		unset( $variationMeta[ SyncHash::META_KEY ] );
-		$currentHash  = $this->getCurrentHash( $variationMeta, $variationId, $translationId, $language );
+		$modes        = $this->modesOf( $variationId, array_keys( $variationMeta ) );
+		$currentHash  = $this->getCurrentHash( $variationMeta, $variationId, $translationId, $language, $this->hashedModes( $modes, $excludedKeys ) );
 		$isSyncNeeded = $this->syncHashManager->isNewGroupValue( $translationId, SyncHash::GROUP_FIELDS, $currentHash );
 
 		if ( ! $isSyncNeeded ) {
 			return [];
 		}
-
-		$modes        = CustomFieldPreferences::modes( array_keys( $variationMeta ) );
-		$excludedKeys = WPML_Post_Custom_Field_Setting_Keys::get_excluded_keys();
 
 		foreach ( $variationMeta as $metaKey => $meta ) {
 			if ( in_array( $metaKey, $excludedKeys, true ) ) {
@@ -87,10 +90,14 @@ class VariationMeta extends SynchronizerForMeta {
 				WPML_COPY_CUSTOM_FIELD === $preference
 				|| ( WPML_TRANSLATE_CUSTOM_FIELD === $preference && is_numeric( $metaValue ) )
 			) {
+				$metaValue = SerializedMeta::decode( $metaValue );
+				if ( is_object( $metaValue ) ) {
+					continue;
+				}
 				$delayedFields[] = [
 					'post_id'    => $translationId,
 					'meta_key'   => $metaKey,
-					'meta_value' => maybe_unserialize( $metaValue ),
+					'meta_value' => SerializedMeta::withoutObjects( $metaValue ),
 				];
 				continue;
 			}
@@ -176,7 +183,29 @@ class VariationMeta extends SynchronizerForMeta {
 		}
 	}
 
-	private function getCurrentHash( $variationMeta, $variationId, $translationId, $language ) {
+	private function modesOf( $variationId, array $metaKeys ) {
+		$signature = md5( implode( "\0", $metaKeys ) );
+		if ( ! isset( $this->modesByVariation[ $variationId ][ $signature ] ) ) {
+			$this->modesByVariation[ $variationId ] = [ $signature => CustomFieldPreferences::modes( $metaKeys ) ];
+		}
+
+		return $this->modesByVariation[ $variationId ][ $signature ];
+	}
+
+	private function hashedModes( array $modes, array $excludedKeys ) {
+		$hashed = [];
+		foreach ( $modes as $metaKey => $mode ) {
+			if ( substr( $metaKey, 0, 10 ) === 'attribute_' || in_array( $metaKey, $excludedKeys, true ) ) {
+				continue;
+			}
+			$hashed[ $metaKey ] = (int) $mode;
+		}
+		ksort( $hashed );
+
+		return $hashed;
+	}
+
+	private function getCurrentHash( $variationMeta, $variationId, $translationId, $language, array $modes ) {
 		$translationMeta = $variationMeta;
 		foreach ( $variationMeta as $metaKey => $meta ) {
 			if ( substr( $metaKey, 0, 10 ) !== 'attribute_' ) {
@@ -191,7 +220,7 @@ class VariationMeta extends SynchronizerForMeta {
 			$metaKey                     = $trn_post_meta['meta_key'];
 			$translationMeta[ $metaKey ] = [ $metaValue ];
 		}
-		return md5( serialize( $translationMeta ) );
+		return md5( serialize( $translationMeta ) . serialize( $modes ) );
 	}
 
 }

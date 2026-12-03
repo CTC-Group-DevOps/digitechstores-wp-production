@@ -58,7 +58,7 @@ function vc_render_suggestion( $query, $tag, $param_name ) {
  * @see vc_filter: vc_autocomplete_render_filter - hook to override output of edit for field "autocomplete"
  */
 function vc_autocomplete_form_field( $settings, $value, $tag, $param_id ) {
-	$settings_array = isset( $settings['settings'] ) ? $settings['settings'] : [];
+	$settings_array = $settings['settings'] ?? [];
 	$param_type = $settings['type'];
 	$param_name = $settings['param_name'];
 	$params = [

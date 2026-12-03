@@ -85,6 +85,6 @@ class Vc_Automapper_Module_Settings {
 	 */
 	public function load_module_settings_assets() {
 		wp_enqueue_script( 'wpb_automapper_module', vc_asset_url( '../modules/automapper/assets/dist/module.min.js' ), [], WPB_VC_VERSION, true );
-		wp_enqueue_style( 'wpb_automapper_module', vc_asset_url( '../modules/automapper/assets/dist/module.min.css' ), false, WPB_VC_VERSION );
+		wp_enqueue_style( 'wpb_automapper_module', vc_asset_url( '../modules/automapper/assets/dist/module.min.css' ), [], WPB_VC_VERSION );
 	}
 }

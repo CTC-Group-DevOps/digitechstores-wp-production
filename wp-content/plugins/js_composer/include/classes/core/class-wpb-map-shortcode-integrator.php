@@ -58,7 +58,7 @@ class WpbMapShortcodeIntegrator {
 		$count = count( $keys );
 		for ( $i = 0; $i < $count; $i++ ) {
 			$param = &$params[ $keys[ $i ] ]; // Note! passed by reference to automatically update data.
-			if ( isset( $change_fields ) ) {
+			if ( is_array( $change_fields ) ) {
 				$param = $this->integrate_include_exclude_fields( $param, $change_fields );
 				if ( empty( $param ) ) {
 					continue;
@@ -94,7 +94,7 @@ class WpbMapShortcodeIntegrator {
 			$param['integrated_shortcode_field'] = $field_prefix;
 		}
 
-		return is_array( $params ) ? array_filter( $params ) : [];
+		return array_filter( $params );
 	}
 
 	/**
@@ -106,8 +106,8 @@ class WpbMapShortcodeIntegrator {
 	 * @return array|null
 	 * @since 9.0
 	 */
-	public function integrate_include_exclude_fields( $param, $change_fields ) {
-		if ( ! is_array( $change_fields ) || ! isset( $param['param_name'] ) ) {
+	public function integrate_include_exclude_fields( array $param, array $change_fields ) {
+		if ( ! isset( $param['param_name'] ) ) {
 			return $param;
 		}
 		$param_name = $param['param_name'];

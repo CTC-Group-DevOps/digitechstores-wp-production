@@ -5,7 +5,11 @@ use WPML\API\Sanitize;
 
 class WCML_Cart_Switch_Lang_Functions implements \IWPML_Frontend_Action, \IWPML_Backend_Action {
 
+	const PENDING_SWITCH_KEY = 'wcml_pending_lang_switch';
+
 	private $lang_from;
+
+	private $choice_made = false;
 
 	private $lang_to;
 
@@ -40,16 +44,55 @@ class WCML_Cart_Switch_Lang_Functions implements \IWPML_Frontend_Action, \IWPML_
 	public function wcml_language_force_switch() {
 		global $woocommerce_wpml, $woocommerce;
 
-		if ( ! wpml_is_ajax() && isset( $_GET['force_switch'] ) && '1' === $_GET['force_switch'] ) {
+		if ( wpml_is_ajax() || ! isset( $_GET['force_switch'] ) ) {
+			return;
+		}
+
+		$this->choice_made = true;
+		$this->set_pending_switch( null );
+
+		if ( '1' === $_GET['force_switch'] ) {
 			$woocommerce_wpml->cart->empty_cart_if_needed( 'lang_switch' );
 			$woocommerce->session->set( 'wcml_switched_type', 'lang_switch' );
 		}
 	}
 
+	private function restore_pending_switch() {
+		if ( $this->lang_from || $this->choice_made ) {
+			return;
+		}
+
+		$pending = $this->get_session() ? $this->get_session()->get( self::PENDING_SWITCH_KEY ) : null;
+		if ( ! is_array( $pending ) || empty( $pending['from'] ) || empty( $pending['to'] ) ) {
+			return;
+		}
+
+		$current_language = apply_filters( 'wpml_current_language', null );
+		if ( $pending['to'] === $current_language ) {
+			$this->language_has_switched( $pending['from'], $pending['to'] );
+		} elseif ( $pending['from'] === $current_language ) {
+			$this->set_pending_switch( null );
+		}
+	}
+
+	private function set_pending_switch( ?array $pending ) {
+		if ( $this->get_session() ) {
+			$this->get_session()->set( self::PENDING_SWITCH_KEY, $pending );
+		}
+	}
+
+	private function get_session(): ?WC_Session {
+		global $woocommerce;
+
+		return isset( $woocommerce->session ) && $woocommerce->session instanceof WC_Session ? $woocommerce->session : null;
+	}
+
 	public function wcml_language_switch_dialog() {
 		global $woocommerce_wpml, $sitepress, $post;
 
-		if ( make( WCML_Dependencies::class )->check() ) {
+		$this->restore_pending_switch();
+
+		if ( $this->lang_from && $this->lang_to && make( WCML_Dependencies::class )->check() ) {
 			$current_url = $this->get_current_url();
 
 			if ( is_shop() ) {
@@ -59,7 +102,7 @@ class WCML_Cart_Switch_Lang_Functions implements \IWPML_Frontend_Action, \IWPML_
 			}
 
 			if ( isset( $requested_page_id ) ) {
-				$request_url = add_query_arg( 'force_switch', '0', $sitepress->convert_url( get_permalink( $requested_page_id ), $this->lang_from ) );
+				$request_url = add_query_arg( 'force_switch', '0', $sitepress->convert_url( $this->getPermalinkInLanguage( (int) $requested_page_id, $this->lang_from ), $this->lang_from ) );
 			} else {
 				$request_url = $current_url;
 			}
@@ -69,7 +112,13 @@ class WCML_Cart_Switch_Lang_Functions implements \IWPML_Frontend_Action, \IWPML_
 				$cart_for_session = WC()->cart->get_cart_for_session();
 			}
 
-			if ( $this->lang_from && $this->lang_to && $request_url && ! empty( $cart_for_session ) ) {
+			if ( $request_url && ! empty( $cart_for_session ) ) {
+				$this->set_pending_switch(
+					[
+						'from' => $this->lang_from,
+						'to'   => $this->lang_to,
+					]
+				);
 
 				$force_cart_url   = add_query_arg( 'force_switch', '1', $current_url );
 				$active_languages = apply_filters( 'wpml_active_languages', null, null );
@@ -90,6 +139,8 @@ class WCML_Cart_Switch_Lang_Functions implements \IWPML_Frontend_Action, \IWPML_
 				$switch_to = sprintf( __( 'Switch back to %s', 'woocommerce-multilingual' ), $active_languages[ $this->lang_from ]['translated_name'] );
 
 				$woocommerce_wpml->cart->cart_alert( $dialog_title, $confirmation_message, $stay_in, $switch_to, $force_cart_url, $request_url, true );
+			} else {
+				$this->set_pending_switch( null );
 			}
 		}
 
@@ -102,6 +153,20 @@ class WCML_Cart_Switch_Lang_Functions implements \IWPML_Frontend_Action, \IWPML_
 			$get_query[ $index ] = Sanitize::string( $item );
 		}
 
-		return home_url( add_query_arg( $get_query ) );
+		$home   = wp_parse_url( home_url() );
+		$scheme = $home['scheme'] ?? 'https';
+		$host   = $home['host'] ?? '';
+		$port   = isset( $home['port'] ) ? ':' . $home['port'] : '';
+
+		return $scheme . '://' . $host . $port . add_query_arg( $get_query );
+	}
+
+	private function getPermalinkInLanguage( int $postId, string $language ) {
+		do_action( 'wpml_switch_language', $language );
+		try {
+			return get_permalink( $postId );
+		} finally {
+			do_action( 'wpml_switch_language', null );
+		}
 	}
 }

@@ -345,8 +345,10 @@ class Vc_Automapper {
 									<label><?php esc_html_e( 'Field type', 'js_composer' ); ?></label>
 									<?php
 									$field_type_info = vc_get_template( 'editors/partials/param-info.tpl.php', [ 'description' => esc_html__( 'Field type for shortcode edit form.', 'js_composer' ) ] );
-									// phpcs:ignore
-									if ( is_string( $field_type_info ) ) { echo $field_type_info; }
+									if ( is_string( $field_type_info ) ) {
+										// phpcs:ignore:WordPress.Security.EscapeOutput.OutputNotEscaped
+										echo $field_type_info;
+									}
 									?>
 								</div>
 								<?php
@@ -391,8 +393,10 @@ class Vc_Automapper {
 									<label><?php esc_html_e( 'Default value', 'js_composer' ); ?></label>
 									<?php
 									$default_value_info = vc_get_template( 'editors/partials/param-info.tpl.php', [ 'description' => esc_html__( 'Default value or list of values for dropdown type (Note: separate by comma).', 'js_composer' ) ] );
-									// phpcs:ignore
-									if ( is_string( $default_value_info ) ) { echo $default_value_info; }
+									if ( is_string( $default_value_info ) ) {
+										// phpcs:ignore:WordPress.Security.EscapeOutput.OutputNotEscaped
+										echo $default_value_info;
+									}
 									?>
 								</div>
 								<?php
@@ -408,8 +412,10 @@ class Vc_Automapper {
 									<label><?php esc_html_e( 'Description', 'js_composer' ); ?></label>
 									<?php
 									$description_info = vc_get_template( 'editors/partials/param-info.tpl.php', [ 'description' => esc_html__( 'Enter description for parameter.', 'js_composer' ) ] );
-									// phpcs:ignore
-									if ( is_string( $description_info ) ) { echo $description_info; }
+									if ( is_string( $description_info ) ) {
+										// phpcs:ignore:WordPress.Security.EscapeOutput.OutputNotEscaped
+										echo $description_info;
+									}
 									?>
 								</div>
 								<textarea name="description" placeholder=""
@@ -537,7 +543,7 @@ class Vc_Automapper {
 	 * @deprecated 7.7
 	 * @param bool $disable
 	 */
-	public static function setDisabled( $disable = true ) { // @codingStandardsIgnoreLine
+	public static function setDisabled( $disable = true ) {
 		_deprecated_function( __METHOD__, '7.7' );
 		self::$disabled = $disable;
 	}
@@ -632,7 +638,7 @@ class Vc_Automapper {
 	 *
 	 * @since 7.7
 	 * @param string $init_list
-	 * @return false|string
+	 * @return array
 	 */
 	public function build_categories_array( $init_list ) {
 		return explode( ',', preg_replace( '/\,\s+/', ',', trim( $init_list ) ) );
@@ -642,7 +648,7 @@ class Vc_Automapper {
 	 * Build params array.
 	 *
 	 * @since 7.7
-	 * @param array $init_params
+	 * @param mixed $init_params
 	 * @return array
 	 */
 	public function build_params_array( $init_params ) {

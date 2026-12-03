@@ -1,6 +1,6 @@
 <?php
 /**
- * WPBakery Page Builder front end editor
+ * WPBakery Page Builder frontend editor
  *
  * @package WPBakeryPageBuilder
  */
@@ -9,16 +9,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
-/**
- * Base functionality for VC editors
- *
- * @package WPBakeryPageBuilder
- * @since 7.4
- */
 require_once vc_path_dir( 'EDITORS_DIR', 'class-vc-editor.php' );
 
 /**
- * Vc front end editor.
+ * WPBakery frontend editor.
  *
  * Introduce principles ‘What You See Is What You Get’ into your page building process with our amazing frontend editor.
  * See how your content will look on the frontend instantly with no additional clicks or switches.
@@ -64,14 +58,14 @@ class Vc_Frontend_Editor extends Vc_Editor {
 	/**
 	 * Current user object.
 	 *
-	 * @var WP_User
+	 * @var null|WP_User
 	 */
 	public $current_user;
 
 	/**
 	 * Current post object.
 	 *
-	 * @var WP_Post
+	 * @var null|WP_Post
 	 */
 	public $post;
 
@@ -146,6 +140,15 @@ class Vc_Frontend_Editor extends Vc_Editor {
 	 * @var string
 	 */
 	protected $vc_post_content = '';
+
+	/**
+	 * Vc_Frontend_Editor constructor.
+	 */
+	public function __construct() {
+		$this->assets_service = new Wpb_Element_Assets_Service(
+			'front_enqueue_css', 'front_enqueue_js'
+		);
+	}
 
 	/**
 	 * Initializes the frontend editor.
@@ -256,6 +259,33 @@ class Vc_Frontend_Editor extends Vc_Editor {
 			$this,
 			'printPostShortcodes',
 		] );
+		// Redirects inside the iframe (e.g. WooCommerce pages) must keep editor args.
+		add_filter( 'wp_redirect', [
+			$this,
+			'keep_editable_args_on_redirect',
+		] );
+	}
+
+	/**
+	 * Keep signed editable args on a local redirect, so the redirected iframe stays in page_editable mode.
+	 *
+	 * @since 9.1
+	 * @param string $location
+	 * @return string
+	 */
+	public function keep_editable_args_on_redirect( $location ) {
+		// Allowed redirect hosts can be external, so the nonce must stay on the site host only.
+		$host = wp_parse_url( $location, PHP_URL_HOST );
+		$is_local = ! $host || strtolower( $host ) === strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		if ( ! $is_local || ! wp_validate_redirect( $location, '' ) ) {
+			return $location;
+		}
+
+		return add_query_arg( [
+			'vc_editable' => 'true',
+			'vc_post_id' => (int) vc_request_param( 'vc_post_id' ),
+			'_vcnonce' => sanitize_key( vc_request_param( '_vcnonce' ) ),
+		], $location );
 	}
 
 	/**
@@ -385,8 +415,7 @@ class Vc_Frontend_Editor extends Vc_Editor {
 	 * @since 4.4
 	 */
 	public function printPostShortcodes() {
-		// @codingStandardsIgnoreLine
-		print $this->vc_post_content;
+		print $this->vc_post_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	/**
@@ -525,6 +554,7 @@ class Vc_Frontend_Editor extends Vc_Editor {
 		];
 		if ( ! self::inlineEnabled() || ! vc_user_access()->wpAny( $array )->get() ) {
 			header( 'Location: ' . $this->post_url );
+			exit;
 		}
 		$this->registerJs();
 		$this->registerCss();
@@ -603,7 +633,7 @@ class Vc_Frontend_Editor extends Vc_Editor {
 	/**
 	 * Sets a placeholder for empty titles.
 	 *
-	 * @param string $title
+	 * @param mixed $title
 	 * @param int $post_id
 	 *
 	 * @return string
@@ -624,7 +654,7 @@ class Vc_Frontend_Editor extends Vc_Editor {
 	 * Check if post title is empty.
 	 *
 	 * @since 8.2
-	 * @param string $title
+	 * @param mixed $title
 	 * @return bool
 	 */
 	public function isTitleEmpty( $title ) {
@@ -689,7 +719,7 @@ class Vc_Frontend_Editor extends Vc_Editor {
 		$post = get_post();
 		if ( $this->showButton( $post->ID ) ) {
 			$actions['edit_vc'] = '<a
-		href="' . esc_url( $this->getInlineUrl( '', $post->ID ) ) . '">' . esc_html__( 'Edit with WPBakery Page Builder', 'js_composer' ) . '</a>';
+		href="' . esc_url( $this->getInlineUrl( '', (string) $post->ID ) ) . '">' . esc_html__( 'Edit with WPBakery Page Builder', 'js_composer' ) . '</a>';
 		}
 
 		return $actions;
@@ -726,7 +756,7 @@ class Vc_Frontend_Editor extends Vc_Editor {
 	/**
 	 * Adds an edit link to the admin bar.
 	 *
-	 * @param WP_Admin_Bar $wp_admin_bar
+	 * @param WP_Admin_Bar|null $wp_admin_bar
 	 * @throws \Exception
 	 */
 	public function adminBarEditLink( $wp_admin_bar ) {
@@ -801,6 +831,7 @@ class Vc_Frontend_Editor extends Vc_Editor {
 		// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		wp_enqueue_style( 'vc_google_fonts_iframe', 'https://fonts.googleapis.com/css2?family=Sora:wght@500;600&display=swap&ver=' . WPB_VC_VERSION, [], null );
 		wp_enqueue_script( 'vc_waypoints' );
+		wp_enqueue_script( 'vc_waypoints_init' );
 		wp_enqueue_script( 'wpb_scrollTo_js', vc_asset_url( 'lib/vendor/dist/jquery.scrollto/jquery.scrollTo.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 
 		wp_enqueue_script( 'wpb_php_js', vc_asset_url( 'lib/vendor/php.default/php.default.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
@@ -837,8 +868,7 @@ class Vc_Frontend_Editor extends Vc_Editor {
 				wp_footer();
 				$output .= ob_get_clean();
 				$output .= '</div>';
-				// @codingStandardsIgnoreLine
-				print apply_filters( 'vc_frontend_editor_load_shortcode_ajax_output', $output );
+				print apply_filters( 'vc_frontend_editor_load_shortcode_ajax_output', $output ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			} elseif ( 'vc_frontend_load_template' === $action ) {
 				$this->setPost();
 				wpbakery()->templatesPanelEditor()->renderFrontendTemplate();
@@ -864,7 +894,7 @@ class Vc_Frontend_Editor extends Vc_Editor {
 		if ( isset( $s['HTTP_X_FORWARDED_HOST'] ) ) {
 			$host = $s['HTTP_X_FORWARDED_HOST'];
 		} else {
-			$host = ( isset( $s['HTTP_HOST'] ) ? $s['HTTP_HOST'] : $s['SERVER_NAME'] );
+			$host = ( $s['HTTP_HOST'] ?? $s['SERVER_NAME'] );
 		}
 
 		return $protocol . '://' . $host . $port . $s['REQUEST_URI'];
@@ -980,7 +1010,6 @@ class Vc_Frontend_Editor extends Vc_Editor {
 		// used in post settings editor.
 		wp_register_script( 'ace-editor', vc_asset_url( 'lib/vendor/dist/ace-builds/src-min-noconflict/ace.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 		wp_register_script( 'wpb-code-editor', vc_asset_url( 'js/dist/post-code-editor.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
-		wp_register_script( 'webfont', 'https://ajax.googleapis.com/ajax/libs/webfont/1.6.26/webfont.js', [], WPB_VC_VERSION, true ); // Google Web Font CDN.
 		wp_register_script( 'wpb_scrollTo_js', vc_asset_url( 'lib/vendor/dist/jquery.scrollto/jquery.scrollTo.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 		wp_register_script( 'vc_accordion_script', vc_asset_url( 'lib/vc/vc_accordion/vc-accordion.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 		wp_register_script( 'wpb-popper', vc_asset_url( 'lib/vendor/dist/@popperjs/core/dist/umd/popper.min.js' ), [], WPB_VC_VERSION, true );
@@ -1034,7 +1063,6 @@ class Vc_Frontend_Editor extends Vc_Editor {
 			'vc_accordion_script',
 			'wpb_php_js',
 			'wpb_json-js',
-			'webfont',
 			'vc_accordion_script',
 			'wpb-popper',
 			'wpb-dompurify',
@@ -1067,17 +1095,17 @@ class Vc_Frontend_Editor extends Vc_Editor {
 	 * Registers the admin styles.
 	 */
 	public function registerCss() {
-		wp_register_style( 'ui-custom-theme', vc_asset_url( 'css/jquery-ui-less.custom.min.css' ), false, WPB_VC_VERSION );
-		wp_register_style( 'vc_animate-css', vc_asset_url( 'lib/vendor/dist/animate.css/animate.min.css' ), false, WPB_VC_VERSION, 'screen' );
+		wp_register_style( 'ui-custom-theme', vc_asset_url( 'css/jquery-ui-less.custom.min.css' ), [], WPB_VC_VERSION );
+		wp_register_style( 'vc_animate-css', vc_asset_url( 'lib/vendor/dist/animate.css/animate.min.css' ), [], WPB_VC_VERSION, 'screen' );
 		wp_register_style( 'vc_font_awesome_5_shims', vc_asset_url( 'lib/vendor/dist/@fortawesome/fontawesome-free/css/v4-shims.min.css' ), [], WPB_VC_VERSION );
 		wp_register_style( 'vc_font_awesome_6', vc_asset_url( 'lib/vendor/dist/@fortawesome/fontawesome-free/css/all.min.css' ), [ 'vc_font_awesome_5_shims' ], WPB_VC_VERSION );
 		wp_register_style( 'vc_inline_css', vc_asset_url( 'css/js_composer_frontend_editor.min.css' ), [], WPB_VC_VERSION );
-		wp_register_style( 'wpb_modules_css', vc_asset_url( 'css/modules.min.css' ), [], WPB_VC_VERSION, false );
-		wp_register_style( 'pickr', vc_asset_url( 'lib/vendor/dist/@simonwep/pickr/dist/themes/classic.min.css' ), [], WPB_VC_VERSION, false );
+		wp_register_style( 'wpb_modules_css', vc_asset_url( 'css/modules.min.css' ), [], WPB_VC_VERSION );
+		wp_register_style( 'pickr', vc_asset_url( 'lib/vendor/dist/@simonwep/pickr/dist/themes/classic.min.css' ), [], WPB_VC_VERSION );
 		// When version is added, we can't use multiple fonts, it only loads the last font from the url.
 		// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		wp_register_style( 'vc_google_fonts', 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,500;1,14..32,500&family=Open+Sans:ital,wght@1,600&family=Roboto:wght@400;700&family=Roboto:ital,wght@1,500&family=Sora:wght@500;600&display=swap&ver=' . WPB_VC_VERSION, [], null );
-		wp_register_style( 'wpb-select2', vc_asset_url( 'lib/vc/wpb-select2/select2.min.css' ), [], WPB_VC_VERSION, false );
+		wp_register_style( 'wpb-select2', vc_asset_url( 'lib/vc/wpb-select2/select2.min.css' ), [], WPB_VC_VERSION );
 
 		do_action( 'wpb_after_register_frontend_editor_css', $this );
 	}
@@ -1126,28 +1154,19 @@ class Vc_Frontend_Editor extends Vc_Editor {
 	 *
 	 * @since 4.3
 	 */
-	public function enqueueMappedShortcode() { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
+	public function enqueueMappedShortcode() {
 		$user_short_codes = WPBMap::getUserShortCodes();
-		if ( is_array( $user_short_codes ) ) {
-			foreach ( $user_short_codes as $shortcode ) {
-				$param = isset( $shortcode['front_enqueue_js'] ) ? $shortcode['front_enqueue_js'] : null;
-				if ( is_array( $param ) && ! empty( $param ) ) {
-					foreach ( $param as $value ) {
-						$this->enqueueMappedShortcodeJs( $value );
-					}
-				} elseif ( is_string( $param ) && ! empty( $param ) ) {
-					$this->enqueueMappedShortcodeJs( $param );
-				}
+		if ( ! is_array( $user_short_codes ) ) {
+			return;
+		}
+		foreach ( $user_short_codes as $shortcode ) {
+			$shortcode = $this->set_special_enqueue_params( 'js', $shortcode, [
+				'args' => [ 'in_footer' => 'true' ],
+				'deps' => [ 'vc-frontend-editor-min-js' ],
+			] );
+			$shortcode = $this->set_special_enqueue_params( 'css', $shortcode, [ 'deps' => [ 'vc_inline_css' ] ] );
 
-				$param = isset( $shortcode['front_enqueue_css'] ) ? $shortcode['front_enqueue_css'] : null;
-				if ( is_array( $param ) && ! empty( $param ) ) {
-					foreach ( $param as $value ) {
-						$this->enqueueMappedShortcodeCss( $value );
-					}
-				} elseif ( is_string( $param ) && ! empty( $param ) ) {
-					$this->enqueueMappedShortcodeCss( $param );
-				}
-			}
+			$this->assets_service->process_element_assets( $shortcode );
 		}
 	}
 
@@ -1155,8 +1174,10 @@ class Vc_Frontend_Editor extends Vc_Editor {
 	 * Enqueue js file for mapped shortcode.
 	 *
 	 * @param string $value
+	 * @deprecated 9.1 Use Wpb_Element_Assets_Service::process_element_asset_type()
 	 */
 	public function enqueueMappedShortcodeJs( $value ) {
+		_deprecated_function( __METHOD__, '9.1', 'Wpb_Element_Assets_Service::process_element_asset_type()' );
 		wp_enqueue_script( 'front_enqueue_js_' . md5( $value ), $value, [ 'vc-frontend-editor-min-js' ], WPB_VC_VERSION, true );
 	}
 
@@ -1164,8 +1185,10 @@ class Vc_Frontend_Editor extends Vc_Editor {
 	 * Enqueue css file for mapped shortcode.
 	 *
 	 * @param string $value
+	 * @deprecated 9.1 Use Wpb_Element_Assets_Service::process_element_asset_type()
 	 */
 	public function enqueueMappedShortcodeCss( $value ) {
+		_deprecated_function( __METHOD__, '9.1', 'Wpb_Element_Assets_Service::process_element_asset_type()' );
 		wp_enqueue_style( 'front_enqueue_css_' . md5( $value ), $value, [ 'vc_inline_css' ], WPB_VC_VERSION );
 	}
 
@@ -1223,9 +1246,8 @@ class Vc_Frontend_Editor extends Vc_Editor {
 			$attrs = shortcode_parse_atts( $found[3][ $index ] );
 			if ( empty( $attrs ) ) {
 				$attrs = [];
-			} elseif ( ! is_array( $attrs ) ) {
-				$attrs = (array) $attrs;
 			}
+
 			$shortcode = [
 				'tag' => $s,
 				'attrs_query' => $found[3][ $index ],
@@ -1276,12 +1298,11 @@ class Vc_Frontend_Editor extends Vc_Editor {
 	 * Set transients that we use to determine
 	 * if frontend editor is active between php loading iteration inside the same post.
 	 *
-	 * @note mostly we use it to fix issue with iframe redirection.
-	 *
 	 * @since 7.1
+	 * @deprecated 9.1 Editable args are kept on redirect by keep_editable_args_on_redirect().
 	 */
 	public function setFrontendEditorTransient() {
-		set_transient( 'vc_action', 'vc_editable', 10 );
+		_deprecated_function( __CLASS__ . '::' . __FUNCTION__, '9.1', __CLASS__ . '::keep_editable_args_on_redirect' );
 	}
 
 	/**

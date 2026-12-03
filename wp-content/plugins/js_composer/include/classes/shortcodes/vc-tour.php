@@ -1,6 +1,8 @@
 <?php
 /**
  * Class that handles specific [vc_tour] shortcode.
+ *
+ * @deprecated
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -11,6 +13,8 @@ require_once vc_path_dir( 'SHORTCODES_DIR', 'vc-tabs.php' );
 
 /**
  * Class WPBakeryShortCode_Vc_Tour
+ *
+ * @deprecated
  */
 class WPBakeryShortCode_Vc_Tour extends WPBakeryShortCode_Vc_Tabs {
 	/**
@@ -35,7 +39,7 @@ class WPBakeryShortCode_Vc_Tour extends WPBakeryShortCode_Vc_Tabs {
 	 * Get CSS file names for vc_tour shortcode.
 	 *
 	 * @since 9.0
-	 * @return array
+	 * @return string|array
 	 */
 	public function get_shortcode_css_files() {
 		return [ 'vc_tta', 'vc_tta_toggle' ];

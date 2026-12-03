@@ -106,7 +106,9 @@ $params = [
 		'param_name' => 'autoplay',
 		'description' => esc_html__( 'Enable autoplay mode.', 'js_composer' ),
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'images-options',
 	],
@@ -116,7 +118,9 @@ $params = [
 		'param_name' => 'hide_pagination_control',
 		'description' => esc_html__( 'If checked, pagination controls will be hidden.', 'js_composer' ),
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'images-options',
 	],
@@ -126,7 +130,9 @@ $params = [
 		'param_name' => 'hide_prev_next_buttons',
 		'description' => esc_html__( 'If checked, prev/next buttons will be hidden.', 'js_composer' ),
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'images-options',
 	],
@@ -136,7 +142,9 @@ $params = [
 		'param_name' => 'partial_view',
 		'description' => esc_html__( 'If checked, part of the next slide will be visible.', 'js_composer' ),
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'images-options',
 	],
@@ -146,7 +154,9 @@ $params = [
 		'param_name' => 'wrap',
 		'description' => esc_html__( 'Enable slider loop mode.', 'js_composer' ),
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'images-options',
 	],
@@ -157,6 +167,7 @@ $params = [
 		'description' => esc_html__( 'Enter text used as widget title (Note: located above content element).', 'js_composer' ),
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Image carousel', 'js_composer' ),

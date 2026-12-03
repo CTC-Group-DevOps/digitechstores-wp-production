@@ -104,7 +104,7 @@ if ( ! function_exists( 'woodmart_get_button_shortcode_params' ) ) {
 						'element'            => 'button_smooth_scroll',
 						'value_not_equal_to' => array( 'no' ),
 					),
-					'std'              => '100',
+					'settings'         => array( 'default' => '100' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -115,7 +115,7 @@ if ( ! function_exists( 'woodmart_get_button_shortcode_params' ) ) {
 						'element'            => 'button_smooth_scroll',
 						'value_not_equal_to' => array( 'no' ),
 					),
-					'std'              => '100',
+					'settings'         => array( 'default' => '100' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				/**
@@ -185,7 +185,7 @@ if ( ! function_exists( 'woodmart_get_button_shortcode_params' ) ) {
 						'3d'       => WOODMART_ASSETS_IMAGES . '/settings/buttons/style/3d.png',
 					),
 					'title'            => false,
-					'std'              => 'default',
+					'settings'         => array( 'default' => 'default' ),
 					'edit_field_class' => 'vc_col-xs-12 vc_column button-style',
 				),
 				array(
@@ -208,7 +208,7 @@ if ( ! function_exists( 'woodmart_get_button_shortcode_params' ) ) {
 						'value_not_equal_to' => array( 'round', 'link' ),
 					),
 					'title'            => false,
-					'std'              => 'rectangle',
+					'settings'         => array( 'default' => 'rectangle' ),
 					'edit_field_class' => 'vc_col-xs-12 vc_column button-shape',
 				),
 				array(
@@ -368,7 +368,7 @@ if ( ! function_exists( 'woodmart_get_button_shortcode_params' ) ) {
 						'element'            => 'button_inline',
 						'value_not_equal_to' => array( 'yes' ),
 					),
-					'std'              => 'center',
+					'settings'         => array( 'default' => 'center' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',
 				),
@@ -578,7 +578,7 @@ if ( ! function_exists( 'woodmart_get_button_shortcode_params' ) ) {
 						esc_html__( 'Left', 'woodmart' )  => 'left',
 						esc_html__( 'Right', 'woodmart' ) => 'right',
 					),
-					'std'              => 'right',
+					'settings'         => array( 'default' => 'right' ),
 					'edit_field_class' => 'vc_col-xs-12 vc_column button-style',
 				),
 

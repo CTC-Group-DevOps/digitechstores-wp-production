@@ -22,9 +22,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	if ( ! empty( $option_data['selected'] ) ) {
 		echo ' selected';
 	}
-	if ( ! empty( $option_data['default-font-style'] ) ) {
-		echo ' default[font_style]="' . esc_attr( $option_data['default-font-style'] ) . '"';
-	}
 	if ( ! empty( $option_data['underscore_code'] ) ) {
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo $option_data['underscore_code'];

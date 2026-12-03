@@ -35,7 +35,7 @@ class Vc_Settings_Preset {
 			'post_mime_type' => self::constructShortcodeMimeType( $shortcode_name ),
 			'posts_per_page' => - 1,
 			'meta_key' => '_vc_default',
-			'meta_value' => true,
+			'meta_value' => '1',
 		];
 
 		$posts = get_posts( $args );
@@ -55,7 +55,7 @@ class Vc_Settings_Preset {
 	 *
 	 * If this is vendor preset, clone it and set new one as default
 	 *
-	 * @param int $id If falsy, no default will be set.
+	 * @param int|string|null $id If falsy, no default will be set. Numeric for user presets, string slug for vendor presets.
 	 * @param string $shortcode_name
 	 *
 	 * @return boolean
@@ -166,7 +166,7 @@ class Vc_Settings_Preset {
 			'post_type' => 'vc_settings_preset',
 			'posts_per_page' => - 1,
 			'meta_key' => '_vc_default',
-			'meta_value' => true,
+			'meta_value' => '1',
 		];
 
 		// user presets.
@@ -333,19 +333,47 @@ class Vc_Settings_Preset {
 			$default_id = vc_vendor_preset()->getDefaultId( $shortcode_name );
 		}
 
-		ob_start();
-		vc_include_template( apply_filters( 'vc_render_settings_preset_popup', 'editors/partials/settings_presets_popup.tpl.php' ), [
+		$save_as_template_elements = apply_filters( 'vc_popup_save_as_template_elements', [
+			'vc_row',
+			'vc_section',
+		] );
+		$shortcode_settings = vc_get_shortcode( $shortcode_name );
+		$has_copy_paste_params = wpb_has_copy_paste_param( $shortcode_settings['params'] ?? [] );
+
+		$template = apply_filters(
+			'vc_render_settings_preset_popup',
+			'editors/popups/partials/edit-element-additional-settings/menu.php'
+		);
+
+		return vc_get_template( $template, [
 			'list_presets' => [
 				$list_presets,
 				$list_vendor_presets,
 			],
 			'default_id' => $default_id,
 			'shortcode_name' => $shortcode_name,
+			'save_as_template_elements' => $save_as_template_elements,
+			'custom_tag' => 'script',
+			'has_copy_paste_params' => $has_copy_paste_params,
+			'menu_titles' => self::get_additional_settings_menu_titles(),
 		] );
+	}
 
-		$html = ob_get_clean();
-
-		return $html;
+	/**
+	 * Get titles for additional settings menu.
+	 *
+	 * @since 9.1
+	 *
+	 * @return array
+	 */
+	public static function get_additional_settings_menu_titles() {
+		return (array) apply_filters( 'wpb_edit_element_additional_settings_menu_titles', [
+			'copy' => __( 'Copy design options', 'js_composer' ),
+			'paste' => __( 'Paste design options', 'js_composer' ),
+			'edit-element' => __( 'Edit element', 'js_composer' ),
+			'save-as-template' => __( 'Save as template', 'js_composer' ),
+			'save-as-element-preset' => __( 'Save as element preset', 'js_composer' ),
+		] );
 	}
 
 	/**

@@ -35,8 +35,7 @@ class WCML_St_Taxonomy_UI extends WCML_Templates_Factory {
 	}
 
 	public function render() {
-
-		return $this->show();
+		$this->show();
 	}
 
 	protected function init_template_base_dir() {
@@ -46,7 +45,7 @@ class WCML_St_Taxonomy_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'st-taxonomy-ui.twig';
+		return 'st-taxonomy-ui.php';
 	}
 
 }

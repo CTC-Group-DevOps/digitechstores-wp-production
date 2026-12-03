@@ -7,6 +7,8 @@ use function WCML\functions\isCli;
 
 class Store implements Strategy {
 
+	const KEY_PREFIX = 'wcml_';
+
 	private static $isStartingSession = false;
 
 	public function get( $key ) {
@@ -90,9 +92,7 @@ class Store implements Strategy {
 
 	private function adjustKey( $key ) {
 
-		$prefix = 'wcml_';
-
-		return strpos( $key, $prefix ) === 0 ? $key : $prefix . $key;
+		return strpos( $key, self::KEY_PREFIX ) === 0 ? $key : self::KEY_PREFIX . $key;
 	}
 
 }

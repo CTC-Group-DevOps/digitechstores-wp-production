@@ -52,7 +52,7 @@ if ( ! class_exists( 'WPBakeryCssEditor' ) ) {
 		/**
 		 * Setters/Getters
 		 *
-		 * @param null $settings
+		 * @param array|null $settings
 		 *
 		 * @return array
 		 */
@@ -72,13 +72,13 @@ if ( ! class_exists( 'WPBakeryCssEditor' ) ) {
 		 * @return string
 		 */
 		public function setting( $key ) {
-			return isset( $this->settings[ $key ] ) ? $this->settings[ $key ] : '';
+			return $this->settings[ $key ] ?? '';
 		}
 
 		/**
 		 * Sets or gets the current value of the CSS editor.
 		 *
-		 * @param null $value
+		 * @param string|null $value
 		 *
 		 * @return string
 		 */
@@ -93,7 +93,7 @@ if ( ! class_exists( 'WPBakeryCssEditor' ) ) {
 		/**
 		 * Sets or gets the parameters array.
 		 *
-		 * @param null $values
+		 * @param array|null $values
 		 *
 		 * @return array
 		 */

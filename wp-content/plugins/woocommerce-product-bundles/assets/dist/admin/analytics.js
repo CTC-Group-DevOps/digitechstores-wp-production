@@ -1310,7 +1310,24 @@ class BundlesReportTable extends external_wp_element_namespaceObject.Component {
         filter: 'single_product',
         products: productId
       });
-      const stockStatus = extendedInfoStockStatus === 'insufficientstock' ? (0,external_wp_i18n_namespaceObject.__)('Insufficient Stock', 'woocommerce-product-bundles') : stockStatuses[extendedInfoStockStatus];
+      let stockStatus = extendedInfoStockStatus === 'insufficientstock' ? (0,external_wp_i18n_namespaceObject.__)('Insufficient Stock', 'woocommerce-product-bundles') : stockStatuses[extendedInfoStockStatus];
+      if (extendedInfoStockStatus === 'insufficientstock') {
+        stockStatus = /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_wc_components_namespaceObject.Link, {
+          href: (0,external_wc_navigation_namespaceObject.getNewPath)(persistedQuery, '/analytics/bundles', {
+            section: 'stock',
+            filter: 'single_product',
+            products: productId
+          }),
+          type: "wc-admin",
+          children: stockStatus
+        });
+      } else if (extendedInfoStockStatus === 'outofstock') {
+        stockStatus = /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_wc_components_namespaceObject.Link, {
+          href: (0,external_wc_wcSettings_namespaceObject.getAdminLink)('post.php?post=' + productId + '&action=edit'),
+          type: "wp-admin",
+          children: stockStatus
+        });
+      }
       return [{
         display: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_wc_components_namespaceObject.Link, {
           href: productDetailLink,

@@ -1,0 +1,6 @@
+{"type":"request_started","ts":1796019144.436428070068359375,"logUid":"6b0d13d24deb9","requestUrl":"/","requestParams":[],"requestDateTime":"2026-11-30T06:12:34Z","blogId":0,"timestamp_utc":"2026-11-30T06:12:24.436Z","elapsed_ms":0,"php_pid":508926}
+{"type":"group_started","ts":1796019154.32044506072998046875,"groupId":12,"label":"Upgrade: repair translation statuses with no job","data":[],"timestamp_utc":"2026-11-30T06:12:34.320Z","elapsed_ms":9884,"php_pid":508926}
+{"type":"group_finished","ts":1796019154.3243999481201171875,"groupId":12,"timestamp_utc":"2026-11-30T06:12:34.324Z","elapsed_ms":9888,"php_pid":508926}
+{"type":"group_started","ts":1796019154.3254110813140869140625,"groupId":12,"label":"Upgrade: put the deliveries given up on a download error back in flight","data":[],"timestamp_utc":"2026-11-30T06:12:34.325Z","elapsed_ms":9889,"php_pid":508926}
+{"type":"group_finished","ts":1796019154.3264100551605224609375,"groupId":12,"timestamp_utc":"2026-11-30T06:12:34.326Z","elapsed_ms":9890,"php_pid":508926}
+{"type":"request_finished","ts":1796019164.4364030361175537109375,"hasErrorLogs":false,"requestParams":[],"stringIdsByBatchId":[],"ids":[],"timestamp_utc":"2026-11-30T06:12:44.436Z","elapsed_ms":20000,"php_pid":508926}

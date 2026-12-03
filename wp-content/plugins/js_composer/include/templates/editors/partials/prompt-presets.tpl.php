@@ -2,7 +2,7 @@
 /**
  * Prompt presets template.
  *
- * @var string $info
+ * @var mixed $info Optional info html, expected to be a string.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -16,8 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php esc_html_e( 'Save element', 'js_composer' ); ?>
 		</label>
 		<?php
-		// phpcs:ignore
-		if ( is_string( $info ) ) { echo $info; }
+		if ( is_string( $info ) ) {
+			echo $info; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
 		?>
 	</div>
 	<div class="vc_ui-prompt-content">

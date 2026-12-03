@@ -4,6 +4,8 @@ use WPML\Collect\Support\Collection;
 
 class WCML_WC_Shortcode_Product_Category {
 
+	const QUERY_VAR = 'wcml_product_category_shortcode';
+
 	private $sitepress;
 
 	public function __construct( \WPML\Core\ISitePress $sitepress ) {
@@ -13,6 +15,11 @@ class WCML_WC_Shortcode_Product_Category {
 	public function add_hooks() {
 		add_filter( 'shortcode_atts_product_categories', [ $this, 'shortcode_product_categories_convert_attributes' ] );
 		add_filter( 'woocommerce_shortcode_products_query', [ $this, 'translate_category' ], 10, 2 );
+		add_filter( 'wpml_display_as_translated_tax_query_is_archive', [ $this, 'is_category_shortcode_query' ], 10, 2 );
+	}
+
+	public function is_category_shortcode_query( $is_taxonomy_archive, $query = null ) {
+		return $is_taxonomy_archive || ( $query instanceof WP_Query && $query->get( self::QUERY_VAR ) );
 	}
 
 	public function shortcode_product_categories_convert_attributes( $attributes ) {
@@ -51,6 +58,10 @@ class WCML_WC_Shortcode_Product_Category {
 					->map( $getProductCategoryObject );
 
 				$args = $this->replace_category_in_query_arguments( $args, $categories );
+			}
+
+			if ( isset( $args['product_cat'] ) || ! empty( $atts['category'] ) ) {
+				$args[ self::QUERY_VAR ] = true;
 			}
 		}
 

@@ -17,7 +17,7 @@ require_once vc_manager()->path( 'MUTUAL_MODULES_DIR', 'class-module.php' );
  *
  * @since 7.7
  */
-class Vc_Post_Custom_Layout_Module extends Vc_Module {
+class Vc_Post_Custom_Layout_Module extends Vc_Module implements Wpb_Module_Post_Meta_Interface {
 	/**
 	 * Module meta key.
 	 *
@@ -175,7 +175,6 @@ class Vc_Post_Custom_Layout_Module extends Vc_Module {
 			$params = $this->get_params_from_server_referer();
 			// outside iframe.
 		} else {
-            // phpcs:ignore
 			$params = $_GET;
 		}
 
@@ -193,8 +192,7 @@ class Vc_Post_Custom_Layout_Module extends Vc_Module {
 		if ( ! isset( $_SERVER['HTTP_REFERER'] ) ) {
 			return false;
 		}
-        // phpcs:ignore
-        $query = parse_url( $_SERVER['HTTP_REFERER'], PHP_URL_QUERY );
+		$query = parse_url( $_SERVER['HTTP_REFERER'], PHP_URL_QUERY ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		if ( ! $query ) {
 			return false;
 		}

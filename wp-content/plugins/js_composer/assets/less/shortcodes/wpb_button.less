@@ -1,0 +1,215 @@
+/* WPBakery Button
+---------------------------------------------------------- */
+
+@wpb-btn-border-radius-rounded: 5px;
+@wpb-btn-border-base: 1px;
+@wpb-btn-border-outline: 2px;
+@wpb-btn-shadow-width-xs-3d: 3px;
+@wpb-btn-shadow-width-sm-3d: 4px;
+@wpb-btn-shadow-width-md-3d: 5px;
+@wpb-btn-shadow-width-lg-3d: 5px;
+@wpb-btn-shadow-width-hover: 2px;
+@wpb-btn-color-initial: @blue;
+
+@wpb-btn-xs-padding-horizontal: 12; //px
+@wpb-btn-xs-padding-vertical: 8px;
+@wpb-btn-xs-font-size: 11px;
+@wpb-btn-xs-icon-size: 14px;
+
+@wpb-btn-sm-padding-horizontal: 16; //px
+@wpb-btn-sm-padding-vertical: 11px;
+@wpb-btn-sm-font-size: 12px;
+@wpb-btn-sm-icon-size: 14px;
+
+@wpb-btn-md-padding-horizontal: 20; //px
+@wpb-btn-md-padding-vertical: 14px;
+@wpb-btn-md-font-size: 14px;
+@wpb-btn-md-icon-size: 16px;
+
+@wpb-btn-lg-padding-horizontal: 25; //px
+@wpb-btn-lg-padding-vertical: 18px;
+@wpb-btn-lg-font-size: 16px;
+@wpb-btn-lg-icon-size: 20px;
+
+.make-wpb-btn-size(@font-size:false; @padding-vertical:false; @padding-horizontal:false;) {
+  & when not (@font-size = false) {
+    --wpb-btn-font-size: @font-size;
+    font-size: var(--wpb-btn-font-size, @font-size);
+  }
+  & when not (@padding-vertical = false) {
+    --wpb-btn-padding-top: @padding-vertical;
+    --wpb-btn-padding-bottom: @padding-vertical;
+    padding-top: var(--wpb-btn-padding-top, @padding-vertical);
+    padding-bottom: var(--wpb-btn-padding-bottom, @padding-vertical);
+  }
+  & when not (@padding-horizontal = false) {
+    --wpb-btn-padding-left: unit(@padding-horizontal, px);
+    --wpb-btn-padding-right: unit(@padding-horizontal, px);
+    padding-left: var(--wpb-btn-padding-left, unit(@padding-horizontal, px));
+    padding-right: var(--wpb-btn-padding-right, unit(@padding-horizontal, px));
+  }
+  &.wpb_btn-style-outline {
+    & when not (@padding-vertical = false) {
+      @outline-padding-vertical: (@padding-vertical - @wpb-btn-border-outline + @wpb-btn-border-base);
+      --wpb-btn-padding-top: @outline-padding-vertical;
+      --wpb-btn-padding-bottom: @outline-padding-vertical;
+      padding-top: var(--wpb-btn-padding-top, @outline-padding-vertical);
+      padding-bottom: var(--wpb-btn-padding-bottom, @outline-padding-vertical);
+    }
+    & when not (@padding-horizontal = false) {
+      @outline-padding-horizontal: (@padding-horizontal - @wpb-btn-border-outline + @wpb-btn-border-base);
+      --wpb-btn-padding-left: @outline-padding-horizontal;
+      --wpb-btn-padding-right: @outline-padding-horizontal;
+      padding-left: var(--wpb-btn-padding-left, @outline-padding-horizontal);
+      padding-right: var(--wpb-btn-padding-right, @outline-padding-horizontal);
+    }
+  }
+}
+
+.make-wpb-btn-icon-size(@padding-horizontal, @icon-size, @line-height) {
+  @padding-value: ceil((@padding-horizontal * 2 + @icon-size / 2));
+
+  .wpb_btn-icon {
+    --wpb-btn-icon-size: @icon-size;
+    --wpb-btn-icon-line-height: @line-height;
+    font-size: var(--wpb-btn-icon-size, @icon-size);
+    height: var(--wpb-btn-icon-line-height, @line-height);
+    line-height: var(--wpb-btn-icon-line-height, @line-height);
+  }
+}
+
+.wpb_btn-container {
+  display: var(--wpb-btn-container-display, block);
+  max-width: 100%;
+  text-align: var(--wpb-btn-container-text-align, initial);
+  vertical-align: var(--wpb-btn-container-vertical-align, baseline);
+}
+
+.wpb_btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 0;
+  cursor: pointer;
+  background-image: none;
+  background-color: var(--wpb-btn-background-color, transparent);
+  color: var(--wpb-btn-color, @wpb-btn-color-initial);
+  border: @wpb-btn-border-base solid var(--wpb-btn-border-color, transparent);
+  box-sizing: border-box;
+  word-wrap: break-word;
+  .user-select(none);
+  text-decoration: none;
+  position: relative;
+  top: 0;
+  transition: all .2s ease-in-out;
+  line-height: normal;
+  border-radius: var(--wpb-btn-border-radius, @wpb-btn-border-radius-rounded);
+  box-shadow: none;
+
+  .make-wpb-btn-size(@wpb-btn-md-font-size, @wpb-btn-md-padding-vertical, @wpb-btn-md-padding-horizontal);
+
+  &:active,
+  &.active {
+    outline: 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  &:hover,
+  &:focus {
+    border-color: var(--wpb-btn-hover-border-color, var(--wpb-btn-border-color, transparent));
+    text-decoration: none;
+    color: var(--wpb-btn-hover-color, var(--wpb-btn-color, darken(@wpb-btn-color-initial, 3%)));
+    background-color: var(--wpb-btn-hover-background-color, var(--wpb-btn-background-color, transparent));
+  }
+
+  .wpb_btn-icon {
+    vertical-align: top;
+    height: var(--wpb-btn-icon-line-height, @wpb-btn-md-font-size);
+    line-height: 1;
+    font-size: var(--wpb-btn-icon-size, @wpb-btn-md-icon-size);
+  }
+
+  .wpb_btn-placeholder {
+    display: inline-block;
+    vertical-align: top;
+    width: 0;
+  }
+
+  &.wpb_btn-block {
+    display: block;
+    width: 100%;
+    text-align: inherit;
+  }
+
+  &.wpb_btn-style-classic {
+    border-color: var(--wpb-btn-border-color, rgba(0, 0, 0, .1));
+  }
+
+  &.wpb_btn-style-modern {
+    #gradient > .vertical(@start-color: rgba(255, 255, 255, .2); @end-color: rgba(255, 255, 255, .01));
+  }
+
+  &.wpb_btn-style-3d {
+    --wpb-btn-shadow-width: @wpb-btn-shadow-width-md-3d;
+    --wpb-btn-shadow-hover-width: @wpb-btn-shadow-width-hover;
+    box-shadow: 0 var(--wpb-btn-shadow-width, @wpb-btn-shadow-width-md-3d) 0 var(--wpb-btn-shadow-color, transparent);
+
+    &:hover,
+    &:focus {
+      top: calc(var(--wpb-btn-shadow-width, @wpb-btn-shadow-width-md-3d) - var(--wpb-btn-shadow-hover-width, @wpb-btn-shadow-width-hover));
+      box-shadow: 0 var(--wpb-btn-shadow-hover-width, @wpb-btn-shadow-width-hover) 0 var(--wpb-btn-shadow-color, transparent);
+    }
+  }
+
+  &.wpb_btn-style-outline {
+    &,
+    &:hover,
+    &:focus {
+      border-width: @wpb-btn-border-outline;
+    }
+  }
+
+  &.wpb_btn-style-custom {
+    #gradient > .vertical-three-colors(@start-color: rgba(0, 0, 0, 0); @mid-color: rgba(0, 0, 0, 0.1); @color-stop: 50%; @end-color: rgba(0, 0, 0, 0.1));
+    background-repeat: repeat-x;
+    background-size: 200%;
+    background-position: 0 -100%;
+    &:hover,
+    &:focus {
+      background-position: 0 100%;
+    }
+  }
+
+  &.wpb_btn-size-xs {
+    --wpb-btn-shadow-width: @wpb-btn-shadow-width-xs-3d;
+    .make-wpb-btn-size(@wpb-btn-xs-font-size, @wpb-btn-xs-padding-vertical, @wpb-btn-xs-padding-horizontal);
+    .make-wpb-btn-icon-size(@wpb-btn-xs-padding-horizontal, @wpb-btn-xs-icon-size, @wpb-btn-xs-font-size);
+  }
+
+  &.wpb_btn-size-sm {
+    --wpb-btn-shadow-width: @wpb-btn-shadow-width-sm-3d;
+    .make-wpb-btn-size(@wpb-btn-sm-font-size, @wpb-btn-sm-padding-vertical, @wpb-btn-sm-padding-horizontal);
+    .make-wpb-btn-icon-size(@wpb-btn-sm-padding-horizontal, @wpb-btn-sm-icon-size, @wpb-btn-sm-font-size);
+  }
+
+  &.wpb_btn-size-md {
+    --wpb-btn-shadow-width: @wpb-btn-shadow-width-md-3d;
+    .make-wpb-btn-size(@wpb-btn-md-font-size, @wpb-btn-md-padding-vertical, @wpb-btn-md-padding-horizontal);
+    .make-wpb-btn-icon-size(@wpb-btn-md-padding-horizontal, @wpb-btn-md-icon-size, @wpb-btn-md-font-size);
+  }
+
+  &.wpb_btn-size-lg {
+    --wpb-btn-shadow-width: @wpb-btn-shadow-width-lg-3d;
+    .make-wpb-btn-size(@wpb-btn-lg-font-size, @wpb-btn-lg-padding-vertical, @wpb-btn-lg-padding-horizontal);
+    .make-wpb-btn-icon-size(@wpb-btn-lg-padding-horizontal, @wpb-btn-lg-icon-size, @wpb-btn-lg-font-size);
+  }
+
+  &:has(.wpb_btn-placeholder) {
+    gap: 0;
+  }
+}

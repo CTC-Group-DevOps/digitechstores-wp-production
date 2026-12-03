@@ -23,13 +23,33 @@ class CostEstimateContributors implements \IWPML_Action {
 
 	private $declaredPreferences;
 
-	public function __construct( \WCML_TP_Support $tpSupport ) {
-		$this->tpSupport = $tpSupport;
+	private $attributesSettings;
+
+	public function __construct( \WCML_TP_Support $tpSupport, array $attributesSettings = [] ) {
+		$this->tpSupport          = $tpSupport;
+		$this->attributesSettings = $attributesSettings;
 	}
 
 	public function add_hooks() {
 		add_filter( 'wpml_resolve_custom_field_preferences', [ $this, 'answerDeclaredPreferences' ], 10, 3 );
 		add_filter( 'wpml_tm_translation_job_data', [ $this, 'appendToPackage' ], 10, 2 );
+		add_filter( 'wpml_tea_translatable_taxonomies', [ $this, 'addTranslatableAttributes' ] );
+	}
+
+	public function addTranslatableAttributes( $taxonomies ) {
+		if ( ! is_array( $taxonomies ) || ! function_exists( 'wc_get_attribute_taxonomy_names' ) ) {
+			return $taxonomies;
+		}
+
+		$attributes = wc_get_attribute_taxonomy_names();
+
+		foreach ( (array) $attributes as $taxonomy ) {
+			if ( ( $this->attributesSettings[ $taxonomy ] ?? 1 ) && ! in_array( $taxonomy, $taxonomies, true ) ) {
+				$taxonomies[] = $taxonomy;
+			}
+		}
+
+		return $taxonomies;
 	}
 
 	public function appendToPackage( $package, $post ) {

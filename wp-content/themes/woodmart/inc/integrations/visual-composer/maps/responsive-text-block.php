@@ -181,7 +181,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_responsive_text_block' ) ) {
 						'left'   => WOODMART_ASSETS_IMAGES . '/settings/align/left.jpg',
 						'right'  => WOODMART_ASSETS_IMAGES . '/settings/align/right.jpg',
 					),
-					'std'              => 'center',
+					'settings'         => array( 'default' => 'center' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',
 				),
@@ -288,3 +288,29 @@ if ( ! function_exists( 'woodmart_get_vc_map_responsive_text_block' ) ) {
 		);
 	}
 }
+
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound, PEAR.NamingConventions.ValidClassName.Invalid, Universal.Files.SeparateFunctionsFromOO.Mixed, Generic.Files.OneObjectStructurePerFile.MultipleFound
+
+if ( class_exists( 'WPBakeryShortCode' ) ) {
+	/**
+	 * Shortcode name must be in format: WPBakeryShortCode_[your_base_name_from_mapping]
+	 */
+	class WPBakeryShortCode_woodmart_responsive_text_block extends WPBakeryShortCode {
+		/**
+		 * Show only the text content in the backend editor, like the default WPBakery text block.
+		 * The element icon is visible only in the compact view.
+		 *
+		 * @param string $title Element title.
+		 * @return string
+		 */
+		protected function outputTitle( $title ) { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+			if ( ! method_exists( $this, 'output_compact_view_icon' ) ) {
+				return parent::outputTitle( $title );
+			}
+
+			return $this->output_compact_view_icon( $title );
+		}
+	}
+}
+
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound, PEAR.NamingConventions.ValidClassName.Invalid, Universal.Files.SeparateFunctionsFromOO.Mixed, Generic.Files.OneObjectStructurePerFile.MultipleFound

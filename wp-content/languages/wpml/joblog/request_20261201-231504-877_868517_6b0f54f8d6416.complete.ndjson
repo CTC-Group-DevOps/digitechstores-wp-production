@@ -1,0 +1,4 @@
+{"type":"request_started","ts":1796166904.8775899410247802734375,"logUid":"6b0f54f8d6416","requestUrl":"background:wpml-tea-jobless-status-recovery","requestParams":{"background":"wpml-tea-jobless-status-recovery"},"requestDateTime":"2026-12-01T23:15:04Z","blogId":0,"timestamp_utc":"2026-12-01T23:15:04.877Z","elapsed_ms":0,"php_pid":868517}
+{"type":"group_started","ts":1796166904.8795909881591796875,"groupId":5,"label":"Translate Everything: pairs left with a status and no job","data":[],"timestamp_utc":"2026-12-01T23:15:04.879Z","elapsed_ms":2,"php_pid":868517}
+{"type":"group_finished","ts":1796166904.8795909881591796875,"groupId":5,"timestamp_utc":"2026-12-01T23:15:04.879Z","elapsed_ms":2,"php_pid":868517}
+{"type":"request_finished","ts":1796166904.8795909881591796875,"hasErrorLogs":false,"requestParams":{"background":"wpml-tea-jobless-status-recovery"},"stringIdsByBatchId":[],"ids":[],"timestamp_utc":"2026-12-01T23:15:04.879Z","elapsed_ms":2,"php_pid":868517}

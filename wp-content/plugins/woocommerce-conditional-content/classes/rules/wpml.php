@@ -1,6 +1,6 @@
 <?php
 
-class WC_Conditional_Content_Rule_Wpml_Language extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Wpml_Language extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'wpml_language' );
@@ -20,23 +20,39 @@ class WC_Conditional_Content_Rule_Wpml_Language extends WC_Conditional_Content_R
 		return 'Text';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result = false;
-		if ( defined( 'ICL_LANGUAGE_CODE' ) ) {
-			$value = $rule_data['condition'] ?? '';
-			switch ( $rule_data['operator'] ?? '' ) {
-				case 'in' :
-					$result = ICL_LANGUAGE_CODE == $value;
-					break;
-				case 'notin' :
-					$result = ICL_LANGUAGE_CODE != $value;
-					break;
-				default :
-					$result = false;
-					break;
-			}
+	/**
+	 * The active WPML language code, which the collector reports as null
+	 * when WPML is not running.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'locale.language' => array() );
+	}
+
+	/**
+	 * Whether the active language is (or is not) the configured one. Without
+	 * WPML the fact is null and the rule decides false, as before.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries locale.language, a code or null.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $facts['locale.language'] ) ) {
+			return false;
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		$value = $rule_data['condition'] ?? '';
+
+		switch ( $rule_data['operator'] ?? '' ) {
+			case 'in':
+				return $facts['locale.language'] == $value;
+			case 'notin':
+				return $facts['locale.language'] != $value;
+			default:
+				return false;
+		}
 	}
 }

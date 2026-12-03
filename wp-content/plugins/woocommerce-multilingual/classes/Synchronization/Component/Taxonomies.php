@@ -4,6 +4,7 @@ namespace WCML\Synchronization\Component;
 
 use WCML\Terms\SuspendWpmlFiltersFactory;
 use WCML\Utilities\DB;
+use WCML\Utilities\WCTaxonomies;
 use WPML_Non_Persistent_Cache;
 class Taxonomies extends Synchronizer {
 
@@ -21,6 +22,8 @@ class Taxonomies extends Synchronizer {
 		$taxonomies         = $taxonomyExceptions;
 		if ( $this->sitepress->get_setting( 'sync_post_taxonomies' ) ) {
 			$taxonomies = get_object_taxonomies( 'product' );
+		} else {
+			$taxonomies = array_merge( $taxonomies, $this->getAttributeTaxonomiesOf( $productId ) );
 		}
 
 		$found    = false;
@@ -45,10 +48,9 @@ class Taxonomies extends Synchronizer {
 				if ( ! $terms && ! in_array( $taxonomy, $taxonomySyncEmpty, true ) ) {
 					continue;
 				}
-				$useTermIds = \WCML_Terms::PRODUCT_BRAND === $taxonomy;
 				foreach ( $terms as $term ) {
 					if ( in_array( $term->taxonomy, $taxonomyExceptions, true ) ) {
-						$exceptionTerms[] = $useTermIds ? (int) $term->term_id : $term->name;
+						$exceptionTerms[] = (int) $term->term_id;
 						continue;
 					}
 					$ttIds[] = $term->term_taxonomy_id;
@@ -64,11 +66,45 @@ class Taxonomies extends Synchronizer {
 
 	}
 
+	private function getAttributeTaxonomiesOf( $productId ) {
+		$cacheKey   = 'attribute_taxonomies_' . $productId;
+		$found      = false;
+		$taxonomies = WPML_Non_Persistent_Cache::get( $cacheKey, __CLASS__, $found );
+		if ( $found ) {
+			return $taxonomies;
+		}
+
+		$taxonomies = [];
+		$attributes = get_post_meta( $productId, Attributes::PRODUCT_ATTRIBUTES_META_KEY, true );
+		if ( is_array( $attributes ) ) {
+			foreach ( $attributes as $attributeData ) {
+				$taxonomy = is_array( $attributeData ) ? ( $attributeData['name'] ?? '' ) : '';
+				if (
+					! empty( $attributeData['is_taxonomy'] )
+					&& is_string( $taxonomy )
+					&& WCTaxonomies::isProductAttribute( $taxonomy )
+					&& taxonomy_exists( $taxonomy )
+				) {
+					$taxonomies[] = $taxonomy;
+				}
+			}
+		}
+		$taxonomies = array_values( array_unique( $taxonomies ) );
+
+		WPML_Non_Persistent_Cache::set( $cacheKey, $taxonomies, __CLASS__ );
+
+		return $taxonomies;
+	}
+
 	private function setTranslatedTerms( $ttIds, $language, $taxonomy, $translationId ) {
-		$ttIdsTrans = [];
+		$ttIdsTrans  = [];
+		$isAttribute = WCTaxonomies::isProductAttribute( $taxonomy );
 
 		foreach ( $ttIds as $ttId ) {
 			$ttIdTrans = $this->elementTranslations->element_id_in( $ttId, $language );
+			if ( ! $ttIdTrans && $isAttribute ) {
+				$ttIdTrans = $ttId;
+			}
 			if ( $ttIdTrans ) {
 				$ttIdsTrans[] = $ttIdTrans;
 			}

@@ -41,7 +41,9 @@ $params = [
 		'heading' => esc_html__( 'Add default text', 'js_composer' ),
 		'param_name' => 'mention_no_default',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'add' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'dependency' => [
 			'element' => 'type',
 			'value' => 'mention',
@@ -105,7 +107,9 @@ $params = [
 		'heading' => esc_html__( 'Add default text', 'js_composer' ),
 		'param_name' => 'hashtag_no_default',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'add' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'dependency' => [
 			'element' => 'type',
 			'value' => 'hashtag',
@@ -156,7 +160,9 @@ $params = [
 		'heading' => esc_html__( 'Add custom URL', 'js_composer' ),
 		'param_name' => 'hashtag_no_url',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'add' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'dependency' => [
 			'element' => 'type',
 			'value' => 'hashtag',
@@ -193,7 +199,9 @@ $params = [
 		'heading' => esc_html__( 'Show username', 'js_composer' ),
 		'param_name' => 'follow_show_username',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => 'yes',
+		'settings' => [
+			'default' => 'yes',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'dependency' => [
 			'element' => 'type',
@@ -207,7 +215,9 @@ $params = [
 		'heading' => esc_html__( 'Show followers count', 'js_composer' ),
 		'param_name' => 'show_followers_count',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'dependency' => [
 			'element' => 'type',
@@ -222,7 +232,9 @@ $params = [
 		'heading' => esc_html__( 'Share custom URL', 'js_composer' ),
 		'param_name' => 'share_use_page_url',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'use_custom' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'dependency' => [
 			'element' => 'type',
@@ -236,7 +248,9 @@ $params = [
 		'heading' => esc_html__( 'Share custom title', 'js_composer' ),
 		'param_name' => 'share_text_page_title',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'use_custom' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'dependency' => [
 			'element' => 'type',
@@ -312,7 +326,9 @@ $params = [
 		'heading' => esc_html__( 'Use large button', 'js_composer' ),
 		'param_name' => 'large_button',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'description' => esc_html__( 'Do you like to display a larger X button?', 'js_composer' ),
 		'section' => 'general',
@@ -322,7 +338,9 @@ $params = [
 		'heading' => esc_html__( 'Opt-out of tailoring', 'js_composer' ),
 		'param_name' => 'disable_tailoring',
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'description' => esc_html__( 'Tailored suggestions make building a great timeline. Would you like to disable this feature?', 'js_composer' ),
 		'section' => 'general',
@@ -366,6 +384,7 @@ $params = [
 		'section' => 'general',
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'X button', 'js_composer' ),

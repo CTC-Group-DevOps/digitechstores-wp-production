@@ -22,13 +22,14 @@ $move_access = vc_user_access()->part( 'dragndrop' )->checkStateAny( true, null 
 <div class="vc_controls<?php echo ! empty( esc_attr( $extended_css ) ) ? ' ' . esc_attr( $extended_css ) : ''; ?>">
 	<div class="vc_controls-<?php echo esc_attr( $position ); ?>">
 		<a class="<?php echo esc_attr( $name_css_class ); ?>">
+				<i class="vc-composer-icon vc-c-param-group-dragndrop"></i>
 				<span class="vc_btn-content"
-				<?php //phpcs:ignore ?>
+				<?php // phpcs:ignore Squiz.PHP.EmbeddedPhp.ContentBeforeOpen ?>
 				title="<?php
 				if ( $all_access && $move_access ) :
 					$drag_icon_class = 'vc-composer-icon vc-c-param-group-dragndrop';
 					printf( esc_attr__( 'Drag to move %s', 'js_composer' ), esc_attr( strtolower( $name ) ) );
-					//phpcs:ignore
+					// phpcs:ignore Squiz.PHP.EmbeddedPhp.ContentAfterEnd
 					?>"><i class="<?php echo esc_attr( $drag_icon_class ); ?>"></i>
 					<?php
 					else :
@@ -77,6 +78,11 @@ $move_access = vc_user_access()->part( 'dragndrop' )->checkStateAny( true, null 
 				<a class="vc_control-btn vc_control-btn-delete" href="#"
 						title="<?php printf( esc_attr__( 'Delete %s', 'js_composer' ), esc_attr( strtolower( $name ) ) ); ?>">
 					<span class="vc_btn-content"><i class="vc-composer-icon vc-c-trash"></i></span>
+				</a>
+			<?php elseif ( 'toggle' === $control ) : ?>
+				<a class="vc_control-btn vc_control-btn-toggle" href="#" data-vc-control="toggle"
+						title="<?php printf( esc_attr__( 'Toggle %s', 'js_composer' ), esc_attr( strtolower( $name ) ) ); ?>">
+					<span class="vc_btn-content"><i class="vc-composer-icon vc-c-chevron-down"></i></span>
 				</a>
 			<?php endif ?>
 		<?php endforeach ?>

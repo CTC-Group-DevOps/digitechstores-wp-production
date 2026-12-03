@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Product meta-box data for the 'Bundle' type.
  *
  * @class    WC_PB_Meta_Box_Product_Data
- * @version  8.5.16
+ * @version  8.7.0
  */
 class WC_PB_Meta_Box_Product_Data {
 
@@ -77,23 +77,13 @@ class WC_PB_Meta_Box_Product_Data {
 	 */
 	public static function maybe_add_non_purchasable_notice() {
 
-		global $post_id;
+		global $post;
 
-		// Get admin screen ID.
-		$screen    = get_current_screen();
-		$screen_id = $screen ? $screen->id : '';
-
-		if ( 'product' !== $screen_id || isset( $_GET['tutorial'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['tutorial'] ) || ! WC_PB_Helpers::is_product_bundle_edit_page() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return;
 		}
 
-		$product_type = WC_Product_Factory::get_product_type( $post_id );
-
-		if ( 'bundle' !== $product_type ) {
-			return;
-		}
-
-		$product = wc_get_product( $post_id );
+		$product = wc_get_product( $post->ID );
 
 		if ( ! $product ) {
 			return;
@@ -833,6 +823,23 @@ class WC_PB_Meta_Box_Product_Data {
 						$item_data['discount'] = '';
 					}
 
+					// Sign-up fee discounts are separate from recurring-price discounts. The field is only shown for
+					// subscriptions: other items keep their saved value, e.g. while Subscriptions is inactive.
+					if ( $is_subscription ) {
+						$item_data['sign_up_discount'] = '';
+						// An explicit 0 is kept: only a blank field clears the discount.
+						$posted_sign_up_discount = is_scalar( $data['sign_up_discount'] ?? null ) ? trim( (string) $data['sign_up_discount'] ) : '';
+						if ( 'yes' === $item_data['priced_individually'] && '' !== $posted_sign_up_discount ) {
+							$sign_up_discount = wc_format_decimal( $posted_sign_up_discount );
+							if ( ! is_numeric( $sign_up_discount ) || $sign_up_discount < 0 || $sign_up_discount > 100 ) {
+								/* translators: %d: Bundled item position. */
+								self::add_admin_error( sprintf( __( 'The <strong>Sign-up fee discount</strong> of bundled item %d was not valid and has been reset. Please enter a number between 0-100.', 'woocommerce-product-bundles' ), absint( $data['menu_order'] ?? 0 ) + 1 ) );
+							} else {
+								$item_data['sign_up_discount'] = $sign_up_discount;
+							}
+						}
+					}
+
 					// Save data related to variable items.
 					if ( in_array( $product_type, array( 'variable', 'variable-subscription' ), true ) ) {
 
@@ -979,6 +986,8 @@ class WC_PB_Meta_Box_Product_Data {
 
 					// Save position data.
 					$item_data['menu_order'] = absint( $data['menu_order'] );
+
+					$item_data['thumbnail_id'] = isset( $data['thumbnail_id'] ) ? absint( $data['thumbnail_id'] ) : 0;
 
 					/**
 					 * Filter processed data before saving/updating WC_Bundled_Item_Data objects.
@@ -1187,6 +1196,7 @@ class WC_PB_Meta_Box_Product_Data {
 		$is_priced_individually  = isset( $item_data['priced_individually'] ) && 'yes' === $item_data['priced_individually'] ? 'yes' : '';
 		$is_shipped_individually = isset( $item_data['shipped_individually'] ) && 'yes' === $item_data['shipped_individually'] ? 'yes' : '';
 		$item_discount           = isset( $item_data['discount'] ) && (float) $item_data['discount'] > 0 ? wc_format_localized_decimal( $item_data['discount'] ) : '';
+		$item_sign_up_discount   = isset( $item_data['sign_up_discount'] ) && is_numeric( $item_data['sign_up_discount'] ) ? wc_format_localized_decimal( (string) $item_data['sign_up_discount'] ) : '';
 		$is_optional             = isset( $item_data['optional'] ) ? $item_data['optional'] : '';
 		$step                    = isset( $item_data['step'] ) ? $item_data['step'] : 'any';
 
@@ -1254,6 +1264,13 @@ class WC_PB_Meta_Box_Product_Data {
 				<input id="discount_<?php echo esc_attr( (string) $loop ); ?>" type="text" class="input-text item_discount wc_input_decimal" size="5" name="bundle_data[<?php echo esc_attr( (string) $loop ); ?>][discount]" value="<?php echo esc_attr( $item_discount ); ?>" />
 				<?php echo wc_help_tip( __( 'Discount applied to the price of this bundled product when Priced Individually is checked. If the bundled product has a Sale Price, the discount is applied on top of the Sale Price.', 'woocommerce-product-bundles' ) ); ?>
 			</div>
+			<?php if ( $is_subscription ) : ?>
+				<div class="form-field">
+					<label for="sign_up_discount_<?php echo esc_attr( (string) $loop ); ?>"><?php echo esc_html__( 'Sign-up fee discount %', 'woocommerce-product-bundles' ); ?></label>
+					<input id="sign_up_discount_<?php echo esc_attr( (string) $loop ); ?>" type="text" class="input-text item_discount wc_input_decimal" size="5" name="bundle_data[<?php echo esc_attr( (string) $loop ); ?>][sign_up_discount]" value="<?php echo esc_attr( (string) $item_sign_up_discount ); ?>" />
+					<?php echo wc_help_tip( __( 'Discount applied only to the subscription sign-up fee. Leave empty to keep the original fee.', 'woocommerce-product-bundles' ) ); ?>
+				</div>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -1358,6 +1375,17 @@ class WC_PB_Meta_Box_Product_Data {
 
 			?>
 				<textarea name="bundle_data[<?php echo esc_attr( (string) $loop ); ?>][description]" placeholder="" rows="2" cols="20"><?php echo esc_textarea( $description ); ?></textarea>
+			</div>
+		</div>
+		<div class="thumbnail_override">
+			<div class="form-field">
+				<label><?php esc_html_e( 'Override Thumbnail', 'woocommerce-product-bundles' ); ?></label>
+				<?php $thumbnail_id = isset( $item_data['thumbnail_id'] ) ? absint( $item_data['thumbnail_id'] ) : 0; ?>
+				<input type="hidden" name="bundle_data[<?php echo esc_attr( (string) $loop ); ?>][thumbnail_id]" value="<?php echo esc_attr( (string) $thumbnail_id ); ?>" />
+				<span class="thumbnail_preview"><?php echo $thumbnail_id ? wp_get_attachment_image( $thumbnail_id, array( 60, 60 ) ) : ''; ?></span>
+				<button type="button" class="button wc-pb-set-thumbnail"><?php esc_html_e( 'Set thumbnail', 'woocommerce-product-bundles' ); ?></button>
+				<button type="button" class="button-link wc-pb-remove-thumbnail" <?php echo $thumbnail_id ? '' : 'hidden'; ?>><?php esc_html_e( 'Remove', 'woocommerce-product-bundles' ); ?></button>
+				<?php echo wc_help_tip( __( 'Use a different thumbnail for this item in this bundle, including its variations.', 'woocommerce-product-bundles' ) ); ?>
 			</div>
 		</div>
 		<div class="hide_thumbnail">
@@ -1561,9 +1589,9 @@ class WC_PB_Meta_Box_Product_Data {
 						 * Use this filter to modify the bundled item data when the product is being edited.
 						 *
 						 * @since 5.8.0
-						 * @param  array   $item_data
-						 * @param  string  $context
-						 * @param  int     $product_id
+						 * @param  array    $item_data
+						 * @param  string   $context
+						 * @param  int|null $product_id
 						 */
 						$item_data = apply_filters( 'woocommerce_add_bundled_product_item_data', $item->get_data(), 'edit', $item->get_product_id() );
 
@@ -1676,8 +1704,9 @@ class WC_PB_Meta_Box_Product_Data {
 	/**
 	 * Add admin notices.
 	 *
-	 * @param  string $content Notice content.
-	 * @param  mixed  $args   Notice arguments.
+	 * @param  string       $content Notice content.
+	 * @param  array|string $args   Notice arguments.
+	 * @phpstan-param array{type: string, dismiss_class?: string, unique_context?: string, save_notice?: bool}|string $args
 	 * @return void
 	 */
 	public static function add_admin_notice( $content, $args ) {

@@ -87,7 +87,7 @@ class VIFEWC_Frontend_Frontend {
 					if ( ! isset( $value ) && in_array( 'user_meta', $save_as ) ) {
 						$customer_id = $customer_id ?? $order->get_customer_id();
 						if ( $customer_id && metadata_exists( 'user', $customer_id, $meta_key ) ) {
-							$value = get_post_meta( $customer_id, $meta_key, true );
+							$value = get_user_meta( $customer_id, $meta_key, true );
 						}
 					}
 					if ( $value !== null ) {
@@ -217,12 +217,13 @@ class VIFEWC_Frontend_Frontend {
 			return;
 		}
 		$update = false;
-		foreach ( self::$cache['checkout_validation'] as $key => $field ) {
-			if ( ! isset( $data[ $key ] ) || empty( $field['is_custom'] ) ) {
+		foreach ( self::$cache['checkout_validation'] as $form_key => $field ) {
+			if ( ! isset( $data[ $form_key ] ) || empty( $field['is_custom'] ) ) {
 				continue;
 			}
-			$key = $field['meta_key'] ?? $key;
-			if (!$key){
+			$meta_key = $field['meta_key'] ?? $form_key;
+			$meta_key = apply_filters( 'vifewc_checkout_create_order_meta_key', $meta_key, $form_key, $field, $order, $data );
+			if ( ! $meta_key ) {
 				continue;
 			}
 			$save_as = $field['save_as'] ?? array();
@@ -230,12 +231,13 @@ class VIFEWC_Frontend_Frontend {
 				continue;
 			}
 			$update = true;
-			$order->delete_meta_data(  '_'.$key );
-			$order->update_meta_data( $field['meta_key'] ?? $key, $data[ $key ] );
+			$order->delete_meta_data( $meta_key );
+			$order->update_meta_data( $meta_key, $data[ $form_key ] );
 		}
-		if ($update) {
+		if ( $update ) {
 			$order->save();
 		}
+		do_action( 'vifewc_checkout_create_order_done', $order, $data, $update );
 		unset( self::$cache['checkout_validation'] );
 	}
 
@@ -306,6 +308,7 @@ class VIFEWC_Frontend_Frontend {
 			case 'text':
 			case 'textarea':
 			case 'password':
+				$value      = is_string( $value ) ? $value : ( null === $value ? '' : (string) $value );
 				$val_length = strlen( $value );
 				$minlength  = intval( $field['minlength'] ?? 0 );
 				$maxlength  = intval( $field['maxlength'] ?? 0 );
@@ -371,6 +374,9 @@ class VIFEWC_Frontend_Frontend {
 				}
 				break;
 		}
+
+		$errors = apply_filters( 'vifewc_validate_field_errors', $errors, $field, $value, $field_label, $required );
+		do_action( 'vifewc_validate_field_done', $errors, $field, $value, $field_label, $required );
 
 		return $errors;
 	}
@@ -635,15 +641,27 @@ class VIFEWC_Frontend_Frontend {
 		do_action( "woocommerce_after_{$section}" );
 	}
 	public static function enable_order_notes_field($result){
-		if (empty(apply_filters( 'woocommerce_order_fields', array(), 'order' ))){
+		if ( ! isset( self::$cache['order_fields_empty'] ) ) {
+			self::$cache['order_fields_empty'] = empty( apply_filters( 'woocommerce_order_fields', array(), 'order' ) );
+		}
+		if ( self::$cache['order_fields_empty'] ) {
 			$result = false;
 		}
+		$result = apply_filters( 'vifewc_enable_order_notes_field', $result );
+		do_action( 'vifewc_enable_order_notes_field_done', $result );
+
 		return $result;
 	}
 	public static function cart_needs_shipping_address($result){
-		if (empty(apply_filters( 'woocommerce_shipping_fields', array(), 'shipping' ))){
+		if ( ! isset( self::$cache['shipping_fields_empty'] ) ) {
+			self::$cache['shipping_fields_empty'] = empty( apply_filters( 'woocommerce_shipping_fields', array(), 'shipping' ) );
+		}
+		if ( self::$cache['shipping_fields_empty'] ) {
 			$result = false;
 		}
+		$result = apply_filters( 'vifewc_cart_needs_shipping_address', $result );
+		do_action( 'vifewc_cart_needs_shipping_address_done', $result );
+
 		return $result;
 	}
 	public static function vifewc_woocommerce_checkout_fields( $fields ) {
@@ -746,13 +764,22 @@ class VIFEWC_Frontend_Frontend {
 	}
 
 	public function vifewc_wp_enqueue_scripts() {
-		if ( ! self::enable() && ( ! is_customize_preview() && ! is_checkout() && ! is_wc_endpoint_url( 'edit-address' ) ) ) {
+		if ( ! self::enable() && ! is_customize_preview() ) {
 			return;
 		}
 		$has_sidebar_checkout = class_exists( 'VIWCAIO_CART_ALL_IN_ONE_Frontend_Sidebar_Cart_Content' )
 		                        && VIWCAIO_CART_ALL_IN_ONE_Frontend_Sidebar_Cart_Content::$sc_checkout
 		                        &&
 		                        ! empty( VIWCAIO_CART_ALL_IN_ONE_Frontend_Sidebar_Cart_Content::$cache['sidebar_checkout_assign_page'] );
+		$load_assets = is_customize_preview()
+		               || is_checkout()
+		               || is_wc_endpoint_url( 'edit-address' )
+		               || is_wc_endpoint_url( 'edit-account' )
+		               || $has_sidebar_checkout;
+		$load_assets = apply_filters( 'vifewc_load_frontend_assets', $load_assets, $has_sidebar_checkout );
+		if ( ! $load_assets ) {
+			return;
+		}
 		if ( is_customize_preview() || is_checkout() || $has_sidebar_checkout ) {
 			$des = $has_sidebar_checkout ? array( 'jquery', 'vi-wcaio-sc-checkout' ) : array( 'jquery', 'wc-checkout' );
 			self::$settings::enqueue_script(
@@ -769,14 +796,27 @@ class VIFEWC_Frontend_Frontend {
 		);
 		$section_settings = self::get_params( 'section_settings' );
 		$css              = '';
-		foreach ( $section_settings as $section_id => $section_setting ) {
-			if ( ! empty( $section_setting['title_color'] ) ) {
-				$css .= ".vifewc-section-title-$section_id, .vifewc-section-title-$section_id * {color: {$section_setting['title_color']}!important;}";
+		if ( is_array( $section_settings ) ) {
+			foreach ( $section_settings as $section_id => $section_setting ) {
+				if ( empty( $section_setting['title_color'] ) ) {
+					continue;
+				}
+				$color = sanitize_hex_color( $section_setting['title_color'] );
+				if ( ! $color && is_string( $section_setting['title_color'] ) && preg_match( '/^rgba?\([^)]+\)$/', trim( $section_setting['title_color'] ) ) ) {
+					$color = preg_replace( '/[^rgba0-9.,%\s()]/i', '', $section_setting['title_color'] );
+				}
+				if ( ! $color ) {
+					continue;
+				}
+				$section_class = sanitize_html_class( $section_id );
+				$css          .= ".vifewc-section-title-{$section_class}, .vifewc-section-title-{$section_class} * {color: {$color}!important;}";
 			}
 		}
+		$css = apply_filters( 'vifewc_frontend_inline_css', $css, $section_settings );
 		wp_add_inline_style( 'vifewc-frontend', $css );
+		do_action( 'vifewc_frontend_assets_enqueued', $has_sidebar_checkout );
 		if ( is_customize_preview() ) {
-			if ( ! wc_ship_to_billing_address_only() && ! WC()->cart->needs_shipping() ) {
+			if ( WC()->cart && ! wc_ship_to_billing_address_only() && ! WC()->cart->needs_shipping() ) {
 				$product_ids = wc_get_products( array(
 					'type'         => array( 'simple', ),
 					'status'       => 'publish',

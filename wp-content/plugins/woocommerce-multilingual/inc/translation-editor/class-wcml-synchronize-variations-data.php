@@ -4,6 +4,7 @@ use WCML\Synchronization\Component\VariationSource;
 use WCML\Terms\SuspendWpmlFiltersFactory;
 use WCML\Utilities\CustomFieldPreferences;
 use WCML\Utilities\DB;
+use WCML\Utilities\SerializedMeta;
 use WCML\Utilities\SyncHash;
 use WPML\FP\Fns;
 use WPML\FP\Obj;
@@ -219,7 +220,19 @@ class WCML_Synchronize_Variations_Data {
 				];
 			}
 
+			if ( ! empty( $args['editor_translations'] ) && ! $args['is_duplicate'] ) {
+				$editor_translations = $args['editor_translations'];
+				self::sync_emptied_translatable_fields(
+					$original_variation_id,
+					$variation_id,
+					function ( $meta_key ) use ( $editor_translations, $original_variation_id ) {
+						return isset( $editor_translations[ md5( $meta_key . $original_variation_id ) ] );
+					}
+				);
+			}
+
 			$this->woocommerce_wpml->media->sync_variation_thumbnail_id( $original_variation_id, $variation_id, $lang );
+			$this->woocommerce_wpml->media->sync_variation_gallery( $original_variation_id, $variation_id, $lang );
 
 			$this->woocommerce_wpml->downloadable->sync_files_to_translations( $original_variation_id, $variation_id, $args['editor_translations'] );
 
@@ -253,6 +266,8 @@ class WCML_Synchronize_Variations_Data {
 				wp_cache_delete( $current_post_variation->ID, 'post_meta' );
 			}
 		}
+
+		\WCML\Synchronization\TranslationPriceData::clearAndRefresh( [ $tr_product_id ] );
 	}
 
 	public function get_variation_id_by_lang( $lang, $original_variation_id ) {
@@ -355,7 +370,7 @@ class WCML_Synchronize_Variations_Data {
 			}
 
 			$meta_value = reset( $meta );
-			if ( ! $meta_value ) {
+			if ( false === $meta_value ) {
 				$meta_value = '';
 			}
 
@@ -409,6 +424,55 @@ class WCML_Synchronize_Variations_Data {
 		WCML_Synchronize_Product_Data::syncDeletedCustomFields( $original_variation_id, $variation_id );
 
 		return $delayedFields;
+	}
+
+	public static function sync_emptied_translatable_fields( $original_variation_id, $translated_variation_id, callable $is_handled ) {
+		if ( ! $original_variation_id || ! $translated_variation_id || (int) $original_variation_id === (int) $translated_variation_id ) {
+			return;
+		}
+
+		$original_meta   = get_post_custom( $original_variation_id );
+		$original_meta   = is_array( $original_meta ) ? $original_meta : [];
+		$translated_meta = get_post_custom( $translated_variation_id );
+		$translated_meta = is_array( $translated_meta ) ? $translated_meta : [];
+
+		$meta_keys = array_filter(
+			array_unique( array_map( 'strval', array_merge( array_keys( $original_meta ), array_keys( $translated_meta ) ) ) ),
+			function ( $meta_key ) {
+				return '' !== $meta_key && 0 !== strpos( $meta_key, 'attribute_' ) && SyncHash::META_KEY !== $meta_key;
+			}
+		);
+		if ( ! $meta_keys ) {
+			return;
+		}
+
+		$modes = CustomFieldPreferences::modes( array_values( $meta_keys ) );
+
+		foreach ( $meta_keys as $meta_key ) {
+			if ( WPML_TRANSLATE_CUSTOM_FIELD !== $modes[ $meta_key ] || $is_handled( $meta_key ) ) {
+				continue;
+			}
+
+			$original_rows   = isset( $original_meta[ $meta_key ] ) ? array_values( (array) $original_meta[ $meta_key ] ) : [];
+			$translated_rows = isset( $translated_meta[ $meta_key ] ) ? array_values( (array) $translated_meta[ $meta_key ] ) : [];
+
+			foreach ( $original_rows as $original_row ) {
+				if ( ! empty( SerializedMeta::decode( $original_row ) ) ) {
+					continue 2;
+				}
+			}
+
+			if ( $translated_rows === $original_rows ) {
+				continue;
+			}
+
+			delete_post_meta( $translated_variation_id, $meta_key );
+
+			$is_single = count( $original_rows ) === 1;
+			foreach ( $original_rows as $original_row ) {
+				add_post_meta( $translated_variation_id, $meta_key, SerializedMeta::decode( $original_row ), $is_single );
+			}
+		}
 	}
 
 	public function delete_removed_variation_attributes( $orig_product_id, $variation_id ) {

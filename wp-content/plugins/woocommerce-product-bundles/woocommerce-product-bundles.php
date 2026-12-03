@@ -3,7 +3,7 @@
  * Plugin Name: WooCommerce Product Bundles
  * Plugin URI: https://woocommerce.com/products/product-bundles/
  * Description: Offer product bundles, bulk discount packages, and assembled products.
- * Version: 8.5.16
+ * Version: 8.7.1
  * Author: WooCommerce
  * Author URI: https://woocommerce.com/
  *
@@ -14,8 +14,8 @@
  *
  * Requires at least: 7.0
  *
- * WC requires at least: 11.1
- * WC tested up to: 11.2
+ * WC requires at least: 11.2
+ * WC tested up to: 11.3
  *
  * Requires Plugins: woocommerce
  *
@@ -36,7 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Main plugin class.
  *
  * @class    WC_Bundles
- * @version  8.5.16
+ * @version  8.7.1
  *
  * @property-read WC_PB_Compatibility $compatibility
  * @property-read WC_PB_Modules       $modules
@@ -51,14 +51,14 @@ class WC_Bundles {
 	 *
 	 * @var string
 	 */
-	public $version = '8.5.16';
+	public $version = '8.7.1';
 
 	/**
 	 * Minimum WooCommerce version required.
 	 *
 	 * @var string
 	 */
-	public $required = '11.1.0';
+	public $required = '11.2.0';
 
 	/**
 	 * The single instance of the class.

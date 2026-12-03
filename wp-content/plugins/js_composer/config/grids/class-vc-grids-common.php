@@ -43,7 +43,7 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 		/**
 		 * Buttons params.
 		 *
-		 * @var array
+		 * @var array|null
 		 */
 		protected static $btn3Params;
 		/**
@@ -70,7 +70,7 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 		 */
 		protected static function initData() {
 			self::$btn3Params = vc_map_integrate_shortcode(
-				'vc_btn',
+				'wpb_btn',
 				'btn_',
 				esc_html__( 'Load more button', 'js_composer' ),
 				[
@@ -88,15 +88,19 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 				],
 				true
 			);
+			$defaults = [
+				'btn_style' => 'flat',
+				'btn_align' => 'center',
+				'btn_custom_background' => '#5472D2',
+				'btn_custom_text' => '#fff',
+				'btn_custom_hover_background' => '#3c5ecc',
+				'btn_custom_hover_text' => '#f7f7f7',
+			];
 			foreach ( self::$btn3Params as $key => $value ) {
 				if ( 'btn_title' === $value['param_name'] ) {
 					self::$btn3Params[ $key ]['value'] = esc_html__( 'Load more', 'js_composer' );
-				} elseif ( 'btn_color' === $value['param_name'] ) {
-					self::$btn3Params[ $key ]['std'] = 'blue';
-				} elseif ( 'btn_style' === $value['param_name'] ) {
-					self::$btn3Params[ $key ]['std'] = 'flat';
-				} elseif ( 'btn_align' === $value['param_name'] ) {
-					self::$btn3Params[ $key ]['std'] = 'center';
+				} elseif ( isset( $defaults[ $value['param_name'] ] ) ) {
+					self::$btn3Params[ $key ]['settings']['default'] = $defaults[ $value['param_name'] ];
 				}
 			}
 		}
@@ -160,7 +164,9 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 					'type' => 'colorpicker',
 					'heading' => esc_html__( 'Arrows color', 'js_composer' ),
 					'param_name' => 'arrows_color',
-					'std' => '#5472D2',
+					'settings' => [
+						'default' => '#5472D2',
+					],
 					'group' => esc_html__( 'Pagination', 'js_composer' ),
 					'dependency' => [
 						'element' => 'arrows_design',
@@ -171,6 +177,7 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 					'section' => 'pagination_arrows',
 				],
 			];
+			self::$paginationArrowsConfig = vc_config()->attach_deprecated_default( self::$paginationArrowsConfig );
 
 			return self::$paginationArrowsConfig;
 		}
@@ -212,7 +219,9 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 						esc_html__( 'Stripes Dark', 'js_composer' ) => 'pagination_stripes_dark',
 						esc_html__( 'Stripes Light', 'js_composer' ) => 'pagination_stripes_light',
 					],
-					'std' => 'radio_dots',
+					'settings' => [
+						'default' => 'radio_dots',
+					],
 					'group' => esc_html__( 'Pagination', 'js_composer' ),
 					'dependency' => [
 						'element' => 'style',
@@ -225,7 +234,9 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 					'type' => 'colorpicker',
 					'heading' => esc_html__( 'Pagination color', 'js_composer' ),
 					'param_name' => 'paging_color',
-					'std' => '#EBEBEB',
+					'settings' => [
+						'default' => '#EBEBEB',
+					],
 					'group' => esc_html__( 'Pagination', 'js_composer' ),
 					'dependency' => [
 						'element' => 'paging_design',
@@ -235,6 +246,7 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 					'section' => 'pagination_style',
 				],
 			];
+			self::$paginationDesignConfig = vc_config()->attach_deprecated_default( self::$paginationDesignConfig );
 
 			return self::$paginationDesignConfig;
 		}
@@ -256,7 +268,9 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 					'param_name' => 'loop',
 					'description' => esc_html__( 'Allow items to be repeated in infinite loop (carousel).', 'js_composer' ),
 					'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-					'std' => '',
+					'settings' => [
+						'default' => '',
+					],
 					'group' => esc_html__( 'Pagination', 'js_composer' ),
 					'dependency' => [
 						'element' => 'style',
@@ -318,6 +332,7 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 					'section' => 'pagination_animation',
 				],
 			];
+			self::$paginationAnimationConfig = vc_config()->attach_deprecated_default( self::$paginationAnimationConfig );
 
 			return self::$paginationAnimationConfig;
 		}
@@ -342,7 +357,7 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 				'nav_menu_item',
 				'vc_grid_item',
 			];
-			if ( is_array( $post_types ) && ! empty( $post_types ) ) {
+			if ( $post_types ) {
 				foreach ( $post_types as $post_type ) {
 					if ( ! in_array( $post_type, $excluded_post_types, true ) ) {
 						$label = ucfirst( $post_type );
@@ -366,9 +381,9 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 
 			if ( 'vc_edit_form' === vc_post_param( 'action' ) ) {
 				$vc_taxonomies_types = vc_taxonomies_types();
-				if ( is_array( $vc_taxonomies_types ) && ! empty( $vc_taxonomies_types ) ) {
+				if ( $vc_taxonomies_types ) {
 					foreach ( $vc_taxonomies_types as $t => $data ) {
-						if ( 'post_format' !== $t && is_object( $data ) ) {
+						if ( 'post_format' !== $t ) {
 							$taxonomies_for_filter[ $data->labels->name . '(' . $t . ')' ] = $t;
 						}
 					}
@@ -481,8 +496,8 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 						'heading' => esc_html__( 'Items per row', 'js_composer' ),
 						'param_name' => 'items_per_row',
 						'value' => '3',
-						'std' => '3',
 						'settings' => [
+							'default' => '3',
 							'min' => 1,
 							'max' => 6,
 						],
@@ -495,10 +510,10 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 						'heading' => esc_html__( 'Gap', 'js_composer' ),
 						'param_name' => 'gap',
 						'settings' => [
+							'default' => '30px',
 							'units' => true,
 							'min' => 0,
 						],
-						'std' => '30px',
 						'description' => esc_html__( 'Select gap between grid elements.', 'js_composer' ),
 						'edit_field_class' => 'vc_col-xs-6',
 						'section' => 'items',
@@ -558,7 +573,9 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 						'heading' => esc_html__( 'Show filter', 'js_composer' ),
 						'param_name' => 'show_filter',
 						'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-						'std' => '',
+						'settings' => [
+							'default' => '',
+						],
 						'description' => esc_html__( 'Append filter to grid.', 'js_composer' ),
 						'section' => 'styles',
 					],
@@ -751,7 +768,9 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 						'heading' => esc_html__( 'Alignment', 'js_composer' ),
 						'param_name' => 'filter_align',
 						'value'       => vc_config()->get_text_align_param_value( [ 'justify' ] ),
-						'std' => 'center',
+						'settings' => [
+							'default' => 'center',
+						],
 						'dependency' => [
 							'element' => 'show_filter',
 							'value' => [ 'yes' ],
@@ -766,7 +785,9 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 						'heading' => esc_html__( 'Size', 'js_composer' ),
 						'param_name' => 'filter_size',
 						'value' => vc_config()->get_size_param_value( [ 'xs', 'sm', 'md', 'lg' ] ),
-						'std' => 'md',
+						'settings' => [
+							'default' => 'md',
+						],
 						'description' => esc_html__( 'Select filter size.', 'js_composer' ),
 						'dependency' => [
 							'element' => 'show_filter',
@@ -780,7 +801,9 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 						'type' => 'colorpicker',
 						'heading' => esc_html__( 'Color', 'js_composer' ),
 						'param_name' => 'filter_color',
-						'std' => '#EBEBEB',
+						'settings' => [
+							'default' => '#EBEBEB',
+						],
 						'param_holder_class' => 'vc_colored-dropdown',
 						'dependency' => [
 							'element' => 'show_filter',
@@ -846,6 +869,7 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 				vc_config()->get_css_animation_config(),
 				vc_config()->get_design_options_tab( [ 'margin-bottom' => '35px' ] )
 			);
+			self::$basicGrid = vc_config()->attach_deprecated_default( self::$basicGrid );
 
 			self::$basicGrid = array_merge( self::$basicGrid );
 
@@ -885,9 +909,9 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 					'type' => 'number',
 					'heading' => esc_html__( 'Items per row', 'js_composer' ),
 					'param_name' => 'items_per_row',
-					'value' => '6',
-					'std' => '6',
+					'value' => '3',
 					'settings' => [
+						'default' => '3',
 						'min' => 1,
 						'max' => 6,
 					],
@@ -900,10 +924,10 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 					'heading' => esc_html__( 'Gap', 'js_composer' ),
 					'param_name' => 'gap',
 					'settings' => [
+						'default' => '5px',
 						'units' => true,
 						'min' => 0,
 					],
-					'std' => '5px',
 					'description' => esc_html__( 'Select gap between grid items.', 'js_composer' ),
 					'edit_field_class' => 'vc_col-xs-6',
 					'section' => 'styles',
@@ -1046,6 +1070,7 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 					],
 				],
 			], vc_config()->get_css_animation_config(), vc_config()->get_design_options_tab( [ 'margin-bottom' => '35px' ] ) );
+			self::$mediaGrid = vc_config()->attach_deprecated_default( self::$mediaGrid );
 
 			self::$mediaGrid = array_merge( self::$mediaGrid );
 
@@ -1079,12 +1104,15 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 					esc_html__( 'Default', 'js_composer' ) => 'zoomIn',
 					esc_html__( 'Fade In', 'js_composer' ) => 'fadeIn',
 				],
-				'std' => 'zoomIn',
+				'settings' => [
+					'default' => 'zoomIn',
+				],
 				'description' => esc_html__( 'Select initial loading animation for grid item.', 'js_composer' ),
 				'edit_field_class' => 'vc_col-xs-6',
 				'section' => 'items',
 			];
 			self::$masonryGrid[ $animation ] = $masonry_animation;
+			self::$masonryGrid = vc_config()->attach_deprecated_default( self::$masonryGrid );
 
 			$key = self::arraySearch( self::$masonryGrid, 'group', esc_html__( 'Pagination', 'js_composer' ) );
 			while ( $key ) {
@@ -1136,8 +1164,8 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 					esc_html__( 'Default', 'js_composer' ) => 'zoomIn',
 					esc_html__( 'Fade In', 'js_composer' ) => 'fadeIn',
 				],
-				'std' => 'zoomIn',
 				'settings' => [
+					'default' => 'zoomIn',
 					'type' => [
 						'in',
 						'other',
@@ -1148,6 +1176,7 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 				'section' => 'styles',
 			];
 			self::$masonryMediaGrid[ $animation ] = $masonry_animation;
+			self::$masonryMediaGrid = vc_config()->attach_deprecated_default( self::$masonryMediaGrid );
 
 			self::$masonryMediaGrid = array_merge( self::$masonryMediaGrid );
 
@@ -1157,7 +1186,7 @@ if ( ! class_exists( 'VcGridsCommon' ) ) {
 		/**
 		 * Function to search array.
 		 *
-		 * @param array $initial
+		 * @param mixed $initial
 		 * @param string $column
 		 * @param string $value
 		 */

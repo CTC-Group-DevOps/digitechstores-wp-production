@@ -26,7 +26,7 @@ $custom_tag = 'script';
 	value="<?php esc_html_e( 'Crunching...', 'js_composer' ); ?>"/>
 <input type="hidden" name="vc_grid_item_editor" value="true"/>
 <<?php echo esc_attr( $custom_tag ); ?>>
-	window.vc_post_id = <?php echo esc_attr( get_the_ID() ); ?>;
+	window.vc_post_id = <?php echo esc_attr( (string) get_the_ID() ); ?>;
 	<?php
 
 

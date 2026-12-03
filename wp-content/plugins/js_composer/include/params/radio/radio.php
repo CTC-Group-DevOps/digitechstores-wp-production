@@ -22,14 +22,14 @@ if ( ! function_exists( 'vc_radio_form_field' ) ) :
 	 * @since 9.0
 	 */
 	function vc_radio_form_field( $settings, $value, $tag = '', $param_id = '' ) {
-		$class = isset( $settings['class'] ) ? $settings['class'] : '';
+		$class = $settings['class'] ?? '';
 		$options = isset( $settings['value'] ) && is_array( $settings['value'] ) ? $settings['value'] : [
 			esc_html__( 'Option 1', 'js_composer' ) => 'option_1',
 			esc_html__( 'Option 2', 'js_composer' ) => 'option_2',
 		];
-		$heading = isset( $settings['heading'] ) ? $settings['heading'] : '';
+		$heading = $settings['heading'] ?? '';
 		$direction = isset( $settings['settings']['direction'] ) && 'vertical' === $settings['settings']['direction'] ? 'vertical' : 'horizontal';
-		$current_value = '' !== $value ? $value : ( isset( $settings['std'] ) ? $settings['std'] : '' );
+		$current_value = '' !== $value ? $value : ( $settings['settings']['default'] ?? '' );
 
 		return vc_get_template( 'params/radio/template.php', [
 			'settings' => $settings,

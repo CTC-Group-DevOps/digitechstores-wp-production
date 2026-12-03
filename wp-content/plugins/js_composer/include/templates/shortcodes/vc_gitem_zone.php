@@ -53,7 +53,7 @@ $css_class_mini = 'vc_gitem-zone-mini';
 // Set css classes for shortcode main html element wrapper and background block.
 $css_class .= vc_shortcode_custom_css_class( $css, ' ' ) . ( strlen( $el_class ) ? ' ' . $el_class : '' );
 preg_match( '/background(\-image)?\s*\:\s*[^\s]*?\s*url\(\'?([^\)]+)\'?\)/', $css, $img_matches );
-$background_image_css_editor = isset( $img_matches[2] ) ? $img_matches[2] : false;
+$background_image_css_editor = $img_matches[2] ?? false;
 if ( 'custom' === $height_mode ) {
 	if ( strlen( $height ) > 0 ) {
 		if ( preg_match( '/^\d+$/', $height ) ) {

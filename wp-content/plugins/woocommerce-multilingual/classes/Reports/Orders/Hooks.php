@@ -2,6 +2,7 @@
 
 namespace WCML\Reports\Orders;
 
+use WCML\Reports\Language\Names;
 use WCML\Utilities\Resources;
 use WCML\Rest\Functions;
 
@@ -20,10 +21,11 @@ class Hooks implements \IWPML_Backend_Action {
 			[
 				'name' => 'wcmlReports',
 				'data' => [
-					'strings' => [
-						/* translators: Column heading for the language of an order or a product, in the WooCommerce analytics reports and their exported files. Noun. */
+					'strings'       => [
+						/* translators: Language of an order or a product, in the WooCommerce analytics reports and their exported files. Used as a column heading and as the label of the language filter. Noun. */
 						'languageLabel' => __( 'Language', 'woocommerce-multilingual' ),
 					],
+					'languageNames' => Names::get(),
 				],
 			]
 		);

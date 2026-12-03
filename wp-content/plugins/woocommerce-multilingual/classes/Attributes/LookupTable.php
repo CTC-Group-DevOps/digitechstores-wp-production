@@ -19,6 +19,10 @@ class LookupTable implements \IWPML_Action {
 
 	private $filtersSuspend;
 
+	private $queuedRefreshes = [];
+
+	private $removedLanguageRows = [];
+
 	public function __construct( \SitePress $sitepress ) {
 		$this->sitepress = $sitepress;
 	}
@@ -26,6 +30,9 @@ class LookupTable implements \IWPML_Action {
 	public function add_hooks() {
 		Hooks::onAction( 'save_post' )
 			->then( spreadArgs( [ $this, 'triggerUpdateForTranslations' ] ) );
+
+		Hooks::onAction( 'wpml_translation_update' )
+			->then( spreadArgs( [ $this, 'triggerUpdateForLanguageChange' ] ) );
 
 		Hooks::onAction( 'woocommerce_run_product_attribute_lookup_update_callback', self::PRIORITY_BEFORE_LOOKUP_CALLBACK )
 			->then( [ $this, 'suspendTermsFilters' ] );
@@ -42,21 +49,105 @@ class LookupTable implements \IWPML_Action {
 	}
 
 	public function triggerUpdateForTranslations( $productId ) {
-		if (
-			'product' === get_post_type( $productId )
-			&& 'publish' === get_post_status( $productId )
-			&& ! $this->sitepress->is_original_content_filter( false, $productId, 'post_product' )
-		) {
-			$savedOnBlogId = get_current_blog_id();
+		if ( 'product' !== get_post_type( $productId ) || 'publish' !== get_post_status( $productId ) ) {
+			return;
+		}
 
-			Hooks::onAction( 'shutdown' )
-				->then( function() use ( $productId, $savedOnBlogId ) {
-					$this->refreshLookupTable( $productId, $savedOnBlogId );
-				} );
+		$hasLanguageRow = (bool) $this->sitepress->get_language_for_element( $productId, 'post_product' );
+		if ( $hasLanguageRow && ! $this->isTranslation( $productId ) ) {
+			return;
+		}
+
+		$this->queueRefresh( $productId );
+	}
+
+	private function isTranslation( $productId ) {
+		return (bool) $this->sitepress->get_language_for_element( $productId, 'post_product' )
+			&& ! $this->sitepress->is_original_content_filter( false, $productId, 'post_product' );
+	}
+
+	public function triggerUpdateForLanguageChange( $args ) {
+		$elementType = Obj::prop( 'element_type', $args );
+		$elementId   = (int) Obj::prop( 'element_id', $args );
+
+		if ( ! $elementId || ! in_array( $elementType, [ 'post_product', 'post_product_variation' ], true ) ) {
+			return;
+		}
+
+		$type   = Obj::prop( 'type', $args );
+		$rowKey = get_current_blog_id() . ':' . $elementType . ':' . $elementId;
+
+		if ( 'before_delete' === $type ) {
+			$this->removedLanguageRows[ $rowKey ] = true;
+		} elseif (
+			( 'update' === $type || ( 'insert' === $type && isset( $this->removedLanguageRows[ $rowKey ] ) ) )
+			&& $this->rowsAreInAnotherLanguage( $elementId, $elementType )
+		) {
+			$productId = 'post_product_variation' === $elementType ? (int) wp_get_post_parent_id( $elementId ) : $elementId;
+
+			if ( $productId ) {
+				$this->queueRefresh( $productId, false );
+			}
 		}
 	}
 
-	private function refreshLookupTable( $productId, $savedOnBlogId ) {
+	private function rowsAreInAnotherLanguage( $elementId, $elementType ) {
+		global $wpdb;
+
+		$language = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT language_code FROM {$wpdb->prefix}icl_translations WHERE element_id = %d AND element_type = %s",
+				$elementId,
+				$elementType
+			)
+		);
+		if ( ! $language ) {
+			return false;
+		}
+
+		if ( 'post_product_variation' === $elementType ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT DISTINCT term_id, taxonomy FROM {$wpdb->prefix}wc_product_attributes_lookup WHERE product_id = %d",
+					$elementId
+				)
+			);
+		} else {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT DISTINCT term_id, taxonomy FROM {$wpdb->prefix}wc_product_attributes_lookup WHERE product_or_parent_id = %d",
+					$elementId
+				)
+			);
+		}
+
+		foreach ( $rows ?: [] as $row ) {
+			if ( (int) Ids::convert( (int) $row->term_id, $row->taxonomy, true, $language ) !== (int) $row->term_id ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function queueRefresh( $productId, $decideAtShutdown = true ) {
+		$savedOnBlogId = get_current_blog_id();
+		$key           = $savedOnBlogId . ':' . $productId;
+
+		if ( isset( $this->queuedRefreshes[ $key ] ) ) {
+			$this->queuedRefreshes[ $key ] = $this->queuedRefreshes[ $key ] && $decideAtShutdown;
+
+			return;
+		}
+		$this->queuedRefreshes[ $key ] = $decideAtShutdown;
+
+		Hooks::onAction( 'shutdown' )
+			->then( function() use ( $productId, $savedOnBlogId, $key ) {
+				$this->refreshLookupTable( $productId, $savedOnBlogId, (bool) $this->queuedRefreshes[ $key ] );
+			} );
+	}
+
+	private function refreshLookupTable( $productId, $savedOnBlogId, $decideAtShutdown = true ) {
 		$savedOnAnotherBlog    = get_current_blog_id() !== $savedOnBlogId;
 		$hasTermsClausesFilter = null;
 
@@ -65,6 +156,10 @@ class LookupTable implements \IWPML_Action {
 		}
 
 		try {
+			if ( $decideAtShutdown && ! $this->isTranslation( $productId ) ) {
+				return;
+			}
+
 			$product = wc_get_product( $productId );
 
 			if ( $product ) {
@@ -120,7 +215,7 @@ class LookupTable implements \IWPML_Action {
 
 		if ( $language ) {
 			$getTranslatedOptions = function( $attribute, $taxonomy ) use ( $language ) {
-				$attribute->set_options( Ids::convert( $attribute->get_options(), $taxonomy, true, $language ) );
+				$attribute->set_options( array_values( array_unique( (array) Ids::convert( $attribute->get_options(), $taxonomy, true, $language ) ) ) );
 
 				return $attribute;
 			};

@@ -5,6 +5,8 @@
  * This template can be overridden by copying it to yourtheme/vc_templates/vc_gitem_post_data.php.
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
+ *
+ * @version 9.1
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,13 +27,18 @@ $font_container_data = [];
 $google_fonts_data = [];
 extract( $this->getAttributes( $atts ) );
 
+/**
+ * Returned from $this->getAttributes()
+ *
+ * @var array $font_container_data
+ */
 $font_container_data['values']['color'] = $color;
 $font_container_data['values']['text_align'] = $text_align;
 extract( $this->getStyles( $el_class, $css, $google_fonts_data, $font_container_data, $atts ) );
 
 $data_source = $this->getDataSource( $atts );
 if ( isset( $atts['link'] ) && '' !== $atts['link'] && 'none' !== $atts['link'] ) {
-	$link_html = vc_gitem_create_link( $atts );
+	$link_html = Vc_Grid_Item::create_link( $atts );
 }
 $use_custom_fonts = isset( $atts['use_custom_fonts'] ) && 'yes' === $atts['use_custom_fonts'];
 

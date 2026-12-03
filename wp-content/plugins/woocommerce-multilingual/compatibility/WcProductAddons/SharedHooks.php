@@ -3,6 +3,7 @@
 namespace WCML\Compatibility\WcProductAddons;
 
 use WPML\FP\Fns;
+use WCML\Utilities\Resources;
 
 class SharedHooks implements \IWPML_Action {
 
@@ -24,8 +25,8 @@ class SharedHooks implements \IWPML_Action {
 		$isProductNewPage = 'post-new.php' === $pagenow && isset( $_GET['post_type'] ) && 'product' === $_GET['post_type'];
 
 		if ( $isProductPage || $isProductNewPage || self::isGlobalAddonEditPage() ) {
-			wp_enqueue_script( 'wcml-product-addons', WCML_PLUGIN_URL . '/compatibility/res/js/wcml-product-addons' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION );
-			wp_enqueue_style( 'wcml-product-addons', WCML_PLUGIN_URL . '/compatibility/res/css/wcml-product-addons.css', [ 'wpml-dialog' ], WCML_VERSION );
+			wp_enqueue_script( 'wcml-product-addons', WCML_PLUGIN_URL . '/compatibility/res/js/wcml-product-addons' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/compatibility/res/js/wcml-product-addons' . WCML_JS_MIN . '.js' ) );
+			wp_enqueue_style( 'wcml-product-addons', WCML_PLUGIN_URL . '/compatibility/res/css/wcml-product-addons.css', [ 'wpml-dialog' ], Resources::getAssetVersion( '/compatibility/res/css/wcml-product-addons.css' ) );
 		}
 	}
 
@@ -36,7 +37,7 @@ class SharedHooks implements \IWPML_Action {
 			   isset( $_GET['post_type'] ) &&
 			   'product' === $_GET['post_type'] &&
 			   isset( $_GET['page'] ) &&
-			   ( 'global_addons' === $_GET['page'] || 'addons' === $_GET['page'] );
+			   'addons' === $_GET['page'];
 	}
 
 	public function triggerGlobalAddonUpdated( $metaId, $id, $metaKey, $addons ) {
@@ -50,7 +51,8 @@ class SharedHooks implements \IWPML_Action {
 	}
 
 	public static function getProductAddons( $productId ) {
-		$data = get_post_meta( $productId, self::ADDONS_OPTION_KEY, true );
-		return $data ? maybe_unserialize( $data ) : [];
+		$data = \WCML\Utilities\SerializedMeta::decode( get_post_meta( $productId, self::ADDONS_OPTION_KEY, true ) );
+
+		return is_array( $data ) ? $data : [];
 	}
 }

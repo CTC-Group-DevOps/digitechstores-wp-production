@@ -5,8 +5,149 @@
 @import "../shortcodes/tta/vc_tta-icon-controls.less";
 @import "../shortcodes/tta/vc_tta-mixins.less";
 
+@wpb-tta-container-padding: @wpb_element_wrapper_padding;
+
+.wpb-tta-responsive-controls() {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: @vc_border_radius;
+
+  > .vc_control-btn {
+    flex: 0 0 auto;
+  }
+
+  > .vc_element-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  &.wpb-controls-compact {
+    > .vc_control-btn:not(.vc_element-name):not(.wpb-tta-controls-menu) {
+      > .vc_btn-content {
+        width: @wpb-backend-control-compact-width;
+      }
+    }
+
+    > .vc_control-btn-copypaste {
+      .vc_copypaste-select + .select2-container .select2-selection {
+        padding: 9px 3px;
+      }
+
+      .select2-selection__rendered,
+      .select2-selection__rendered::before {
+        width: @wpb-backend-control-icon-size;
+        height: @wpb-backend-control-icon-size;
+        line-height: @wpb-backend-control-icon-size;
+      }
+    }
+  }
+
+  &.wpb-controls-menu-visible {
+    > .vc_control-btn-prepend,
+    > .vc_control-btn-edit,
+    > .vc_control-btn-clone,
+    > .vc_control-btn-copy,
+    > .vc_control-btn-paste,
+    > .vc_control-btn-copypaste,
+    > .vc_control-btn-delete,
+    > .vc_control-btn-toggle {
+      display: none !important;
+    }
+
+    > .wpb-tta-controls-menu {
+      display: inline-flex !important;
+    }
+  }
+
+  &.wpb-controls-name-hidden {
+    > .vc_element-name {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 100%;
+
+      > .vc_btn-content {
+        display: block !important;
+        box-sizing: border-box;
+        width: 100% !important;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+    }
+  }
+
+  > .wpb-tta-controls-menu {
+    display: none !important;
+    vertical-align: middle;
+
+    .wpb_backend_controls_select(
+      ~'.wpb-tta-controls-select';
+      @vc_backend_control_size;
+      @vc_backend_controls_inactive_color;
+      @vc_backend_controls_active_color;
+      @vc_backend_control_size
+    );
+
+    .wpb-tta-controls-select + .select2-container .select2-selection {
+      border-top-right-radius: @vc_border_radius;
+      border-bottom-right-radius: @vc_border_radius;
+    }
+  }
+}
+
+.wpb-tta-responsive-controls-wrapper() {
+  > .wpb-tta-controls-menu {
+    display: none !important;
+  }
+
+  &.wpb-controls-compact,
+  &.wpb-controls-menu-visible,
+  &.wpb-controls-name-hidden {
+    .wpb-tta-responsive-controls();
+  }
+}
+
+.wpb-tta-controls-select-dropdown.select2-dropdown {
+  .wpb_backend_controls_dropdown(
+    ~'.wpb-tta-controls-select-option';
+    @wpb-backend-control-icon-size;
+    160px;
+    @wpb-backend-controls-dropdown-padding;
+    @vc_border_radius
+  );
+}
+
+.wpb-tta-panel-control-btn() {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: @vc_backend_controls_inactive_color;
+  font-size: @wpb_font-size-sm !important;
+  font-weight: @wpb_font-weight !important;
+  font-family: @wpb_font-family-primary !important;
+
+  &:first-of-type {
+    border-radius: @vc_border_radius;
+  }
+
+  &:last-of-type {
+    border-radius: @vc_border_radius;
+  }
+
+  .vc_btn-content {
+    color: @textGray !important;
+  }
+}
+
 .vc_tta-container {
-  margin: 22px 0 0 0;
+  margin: 5px 0 0 0;
 }
 
 .vc_tta-color-backend-accordion-white {
@@ -26,16 +167,16 @@
 
 .vc_tta-color-backend-tabs-white {
   .vc_tta-make-panel-color(
-  @background :#e6e6e6;
-  @background-active: #fff;
-  @background-hover: darken(#fff, 1%);
-  @text: #6f777d;
+  @background: @vc_backend_controls_inactive_color;
+  @background-active: @vc_backend_controls_inactive_color;
+  @background-hover: @vc_backend_controls_active_color;
+  @text: @textGray;
   );
   .vc_tta-make-tabs-color(
-  @background :#e6e6e6;
-  @background-active: #fff;
-  @background-hover: darken(#fff, 1%);
-  @text: #6f777d;
+  @background: @vc_backend_controls_inactive_color;
+  @background-active: @vc_backend_controls_inactive_color;
+  @background-hover: @vc_backend_controls_active_color;
+  @text: @textGray;
   );
 }
 
@@ -52,108 +193,202 @@
 }
 
 .vc_tta.vc_general .vc_tta-panel-body {
-  -webkit-transition: none;
   transition: none;
+  transform: none;
+  padding: @wpb-tta-container-padding @wpb-tta-container-padding 0;
+  border-radius: @vc_border_radius;
 }
 
 // ==================
 
 // TTA Containers
-.wpb_vc_tta_tabs, .wpb_vc_tta_pageable, .wpb_vc_tta_tour, .wpb_vc_tta_accordion, .wpb_vc_tta_toggle {
+.wpb_vc_tta_tabs,
+.wpb_vc_tta_pageable,
+.wpb_vc_tta_tour,
+.wpb_vc_tta_accordion,
+.wpb_vc_tta_toggle {
   > .vc_controls {
     .vc_tab-controls();
+
+    > .vc_controls-content-widget {
+      .wpb-tta-responsive-controls-wrapper();
+    }
   }
   &.vc_shortcodes_container {
-    background: none;
-
-    > .wpb_element_wrapper > .vc_container_for_children {
-      margin: 0;
-      outline: 0;
+    > .wpb_element_wrapper  {
+      display: block;
+      background: transparent;
+      > .vc_container_for_children {
+        margin: 0;
+        outline: 0;
+      }
     }
   }
 }
 
 // ==================
+
+.wpb-tta-section-container() {
+  background: none;
+  margin: 0;
+
+  > .wpb_element_wrapper {
+    display: block;
+    border-radius: @vc_border_radius;
+
+    > .vc_tta-panel-body {
+      > .vc_controls {
+        display: flex;
+        justify-content: center;
+        position: relative;
+        height: @vc_backend_control_size;
+        .vc_controls-visible;
+
+        > .vc_control-container {
+          .wpb-tta-responsive-controls-wrapper();
+        }
+      }
+
+      .wpb_vc_column_inner {
+        > .vc_controls {
+          background-color: @vc_column_bg;
+        }
+
+        > .wpb_element_wrapper {
+          background-color: @vc_column_bg;
+          padding: 0;
+        }
+      }
+
+      .wpb_vc_row_inner > .vc_controls > .column_move {
+        background-color: @vc_column_bg;
+      }
+    }
+  }
+}
+
+.wpb-tta-section-controls() {
+  margin: 0;
+  padding: 0;
+
+  .vc_tta-panel-body > .vc_controls {
+    justify-content: flex-start;
+  }
+
+  .vc_tta-panel-body > .vc_controls .vc_control-btn {
+    .wpb-tta-panel-control-btn();
+
+    &.vc_control-btn-toggle {
+      display: inline-block;
+    }
+  }
+}
 
 // Section
-.wpb_vc_tta_section {
-  background: none;
+.wpb_vc_tta_section.vc_shortcodes_container {
+  .wpb-tta-section-container();
+
   > .wpb_element_wrapper > .vc_tta-panel-body {
-    > .vc_controls {
-      position: relative;
-      height: 45px;
-      margin-top: -12px;
-      .vc_controls-visible;
+    padding-top: 0;
+
+    > .vc_controls .vc_control-btn-toggle {
+      display: none;
+
+      .vc-c-chevron-down {
+        font-size: 8px;
+        transform: rotate(180deg);
+      }
     }
+
     > .wpb_column_container {
-      margin: 0;
-    }
-    .wpb_vc_column_inner {
-      > .vc_controls {
-        background-color: @vc_column_bg;
-      }
-      > .wpb_element_wrapper {
-        background-color: @vc_column_bg;
-        padding: 14px;
-      }
-    }
-    .wpb_vc_row_inner {
-      > .vc_controls {
-        > .column_move {
-          background-color: @vc_column_bg;
-        }
-      }
+      margin: 1px 0 0;
     }
   }
 }
 
-.wpb_vc_tta_toggle_section {
-  background: none;
+.wpb_vc_tta_toggle_section.vc_shortcodes_container {
+  .wpb-tta-section-container();
+
   > .wpb_element_wrapper > .vc_tta-panel-body {
-    > .vc_controls {
-      position: relative;
-      height: 45px;
-      margin-top: -12px;
-      .vc_controls-visible;
-    }
+    padding: 0;
+
     > .wpb_column_container {
-      margin: 0;
-    }
-    .wpb_vc_column_inner {
-      > .vc_controls {
-        background-color: @vc_column_bg;
-      }
-      > .wpb_element_wrapper {
-        background-color: @vc_column_bg;
-        padding: 14px;
-      }
-    }
-    .wpb_vc_row_inner {
-      > .vc_controls {
-        > .column_move {
-          background-color: @vc_column_bg;
-        }
-      }
+      margin: 0 10px 0;
     }
   }
 }
 
+// Bottom "append" control of a section is only shown when the section is expanded
+.wpb_vc_tta_section.vc_shortcodes_container,
+.wpb_vc_tta_toggle_section.vc_shortcodes_container {
+  > .wpb_element_wrapper > .vc_tta-panel-body > .bottom-controls {
+    display: none;
+    justify-content: center !important;
+  }
+
+  &.vc_active > .wpb_element_wrapper > .vc_tta-panel-body > .bottom-controls {
+    display: flex;
+  }
+}
 // ==================
 
-// Tours, Tabs
+// Pageable container, Toggle container, Tours, Tabs
+.wpb_vc_tta_pageable,
+.wpb_vc_tta_toggle,
+.wpb_vc_tta_tour,
 .wpb_vc_tta_tabs {
-  .vc_tta-tabs-list li {
-    vertical-align: top; // actually fixes placeholder position
+  .vc_tta.vc_general .vc_tta-tab {
+    border-bottom: 1px solid #fff;
+    margin-top: 0;
+
+    &.vc_active {
+      border-bottom-color: @vc_backend_controls_inactive_color;
+    }
+    > a {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: @wpb-tta-container-padding;
+      border: 0;
+      font-size: @wpb_font-size-sm !important;
+      font-weight: @wpb_font-weight !important;
+      font-family: @wpb_font-family-primary !important;
+      cursor: move;
+    }
+
+    &.vc_active:hover a {
+      cursor: move;
+    }
+
+    .vc_tta-title-text {
+      margin: 0;
+    }
   }
-  .wpb_vc_tta_section > .wpb_element_wrapper > .vc_tta-panel-body > .vc_controls {
-    margin-top: -5px;
-  }
-  .vc_tta.vc_general .vc_tta-tab > a {
-    padding: 10px 14px;
+
+  .vc_tta-tabs .vc_tta-panels {
+    border-top-left-radius: 0 !important;
+
+    .vc_shortcodes_container {
+      background-color: @vc_backend_controls_inactive_color;
+      margin: 0;
+      padding: 0;
+    }
   }
 }
 
-.wpb_vc_tta_tabs, .wpb_vc_tta_tour {
+.wpb_vc_tta_tour {
+  .vc_tta.vc_general .vc_tta-tab {
+    margin: 0 0 1px;
+    border-right: 1px solid @white;
+    &.vc_active {
+      border-bottom: none;
+      border-right-color: @vc_backend_controls_inactive_color;
+    }
+  }
+}
+
+.wpb_vc_tta_tabs,
+.wpb_vc_tta_tour {
   .vc_tta.vc_general .wpb_vc_tta_section.vc_tta-panel {
     display: none;
     &.vc_active {
@@ -162,11 +397,84 @@
   }
 }
 
+// Accordion view for TTA elements on smaller widths
+.wpb_vc_tta_tabs,
+.wpb_vc_tta_pageable,
+.wpb_vc_tta_tour,
+.wpb_vc_tta_toggle {
+  &.wpb-tta-accordion-view {
+    .vc_tta.vc_general {
+      .vc_tta-tabs-container {
+        display: none !important;
+      }
+
+      .vc_tta-panels {
+        background: transparent;
+        border-radius: @vc_border_radius !important;
+        border-top-left-radius: @vc_border_radius !important;
+      }
+
+      .wpb_vc_tta_section.vc_tta-panel,
+      .wpb_vc_tta_toggle_section.vc_tta-panel {
+        display: block;
+        border-radius: @vc_border_radius;
+
+        .vc_tta-panel-body {
+          display: block;
+          padding: 0;
+          margin-bottom: 5px;
+          border-radius: @vc_border_radius !important;
+          background: @vc_backend_controls_inactive_color;
+          overflow: visible;
+
+          &:has(> div.vc_empty-container) {
+            padding-bottom: .1px !important; // to make space around the empty container
+          }
+        }
+
+        > .wpb_element_wrapper > .vc_tta-panel-body > .wpb_column_container {
+          display: none;
+          margin: 0 10px 0;
+          padding-bottom: 0;
+        }
+
+        &.vc_active {
+          > .wpb_element_wrapper > .vc_tta-panel-body > .wpb_column_container {
+            display: block;
+          }
+
+          .vc_controls .vc_control-btn-toggle .vc-c-chevron-down {
+            font-size: 8px;
+            transform: rotate(0);
+          }
+        }
+      }
+    }
+
+    .wpb_vc_tta_section.vc_shortcodes_container,
+    .wpb_vc_tta_toggle_section.vc_shortcodes_container {
+      .wpb-tta-section-controls();
+
+      .vc_tta-panel-body > .vc_controls {
+        height: @vc_backend_control_size;
+        margin-top: 0;
+      }
+
+      .vc_tta-panel-body > .vc_controls .vc_control-btn-toggle .vc-c-chevron-down {
+        font-size: 8px;
+        transform: rotate(180deg);
+      }
+    }
+  }
+}
+
 // Tour
 .wpb_vc_tta_tour {
-  .wpb_vc_tta_section > .wpb_element_wrapper > .vc_tta-panel-body > .vc_controls {
-    height: 48px;
-    margin-top: 0;
+  .vc_tta.vc_tta-tabs-position-left,
+  .vc_tta.vc_tta-tabs-position-right {
+    > .vc_tta-panels-container {
+      min-width: 0;
+    }
   }
 }
 
@@ -175,8 +483,52 @@
 // Accordion
 @vc_tta_accordion_add_control_color: #b0b4b8;
 .wpb_vc_tta_accordion {
+  .vc_tta.vc_general .vc_tta-panel-body {
+    display: block;
+    padding: 0;
+    background: @vc_backend_controls_inactive_color;
+    overflow: visible;
+
+    &:has(> div.vc_empty-container) {
+      padding-bottom: .1px !important; // to make space around the empty container
+    }
+  }
+  .vc_tta.vc_general .wpb_vc_tta_section.vc_tta-panel {
+    display: block;
+
+    .vc_tta-panel-body {
+      border-radius: @vc_border_radius !important;
+      margin-bottom: 5px;
+    }
+
+    > .wpb_element_wrapper > .vc_tta-panel-body > .wpb_column_container {
+      display: none;
+      margin: 0 10px 0;
+      padding-bottom: 0;
+    }
+
+    &.vc_active {
+      > .wpb_element_wrapper > .vc_tta-panel-body > .wpb_column_container {
+        display: block;
+      }
+
+      .vc_controls .vc_control-btn-toggle .vc-c-chevron-down {
+        font-size: 8px;
+        transform: rotate(0);
+      }
+    }
+  }
+
   .wpb_vc_tta_section.vc_shortcodes_container {
-    margin: 0;
+    .wpb-tta-section-controls();
+  }
+
+  .vc_tta-section-append a {
+    display: block;
+  }
+
+  .vc_control-container {
+    border-radius: @vc_border_radius;
   }
 }
 
@@ -190,6 +542,50 @@
     }
     &:after {
       border-color: @vc_tta_accordion_add_control_color;
+    }
+  }
+}
+
+.vc_tta-section-append .vc-composer-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+  color: @textGray;
+}
+
+.vc_tta.vc_general .vc_tta-tabs-list {
+  display: flex;
+  align-items: center;
+}
+
+// Absolute flex children ignore DOM order, so keep the placeholder in flow
+.vc_tta.vc_general.vc_tta-tabs-position-top,
+.vc_tta.vc_general.vc_tta-tabs-position-bottom {
+  .vc_tta-tabs-list .vc_placeholder-tta-tab,
+  .vc_tta-tabs-list .vc_placeholder-tab {
+    position: relative;
+    flex-shrink: 0;
+    align-self: stretch;
+    height: auto;
+  }
+}
+
+.wpb_vc_tta_tour {
+  .vc_tta.vc_general .vc_tta-tabs-list {
+    flex-direction: column;
+    align-items: stretch;
+
+    .vc_tta-tab {
+      border-bottom: 0;
+
+      > a {
+        width: 100%;
+      }
+
+      &.vc_tta-section-append a {
+        display: inline-flex;
+        justify-content: center;
+      }
     }
   }
 }

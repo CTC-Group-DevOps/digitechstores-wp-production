@@ -20,9 +20,9 @@ $this->buildTemplate( $atts, $content );
 $settings = $this->getSettings();
 $element_class = empty( $settings['element_default_class'] ) ? '' : $settings['element_default_class'];
 $css_class = trim( 'vc_general ' . esc_attr( implode( ' ', $this->getTemplateVariable( 'css-class' ) ) ) . ' ' . esc_attr( $element_class ) );
-$currency = isset( $atts['currency'] ) ? $atts['currency'] : '';
-$price = isset( $atts['price'] ) ? $atts['price'] : '';
-$period = isset( $atts['period'] ) ? $atts['period'] : '';
+$currency = $atts['currency'] ?? '';
+$price = $atts['price'] ?? '';
+$period = $atts['period'] ?? '';
 $element_id = uniqid( 'vc-pricing-table-' );
 
 $output = '<section ' . ( ! empty( $atts['el_id'] ) ? ' id="' . esc_attr( $atts['el_id'] ) . '"' : '' ) . '>';

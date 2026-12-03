@@ -92,7 +92,7 @@ function wcml_register_script( $handle, $src, $deps = [], $args = [] ) {
 		$args = $args['in_footer'] ?? false;
 	}
 
-	return wp_register_script( $handle, WCML_PLUGIN_URL . '/' . $src, $deps, WCML_VERSION, $args );
+	return wp_register_script( $handle, WCML_PLUGIN_URL . '/' . $src, $deps, \WCML\Utilities\Resources::getAssetVersion( '/' . $src ), $args );
 }
 
 if ( ! function_exists( 'wcml_bold_names' ) ) {

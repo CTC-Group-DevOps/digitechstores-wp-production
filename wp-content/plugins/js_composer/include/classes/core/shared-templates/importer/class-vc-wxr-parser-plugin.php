@@ -42,7 +42,7 @@ class Vc_WXR_Parser_Plugin {
 	/**
 	 * Remaps.
 	 *
-	 * @var int
+	 * @var int|bool
 	 */
 	protected $remaps = 0;
 
@@ -96,7 +96,7 @@ class Vc_WXR_Parser_Plugin {
 			return;
 		}
 		$post = get_post( $currentPost );
-		if ( empty( $post ) || ! is_object( $post ) || 'vc4_templates' !== $post->post_type ) {
+		if ( empty( $post ) || 'vc4_templates' !== $post->post_type ) {
 			return;
 		}
 		// We ready to remap attributes in processed attachments.
@@ -106,12 +106,14 @@ class Vc_WXR_Parser_Plugin {
 
 		if ( $this->remaps ) {
 			$post->post_content = $newContent;
-			wp_update_post( $post );
+			wp_update_post( (array) $post->to_array() );
 		}
 	}
 
 	/**
 	 * Process attachments and remap IDs.
+	 *
+	 * @phpstan-impure
 	 *
 	 * @param array $attachments
 	 * @param string $content
@@ -208,7 +210,7 @@ class Vc_WXR_Parser_Plugin {
 	 * Walk through attributes and remap IDs.
 	 *
 	 * @param mixed $attributeValue
-	 * @param string $key
+	 * @param int $key
 	 * @param array $data
 	 */
 	public function attributesWalker( &$attributeValue, $key, $data ) {

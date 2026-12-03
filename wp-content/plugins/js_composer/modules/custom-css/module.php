@@ -18,7 +18,7 @@ require_once vc_manager()->path( 'MODULES_DIR', 'custom-css/class-vc-custom-css-
  *
  * @since 7.7
  */
-class Vc_Custom_Css_Module extends Vc_Module {
+class Vc_Custom_Css_Module extends Vc_Module implements Wpb_Module_Post_Meta_Interface {
 
 	/**
 	 * Module settings that specify functionality common for some modules.
@@ -227,7 +227,7 @@ class Vc_Custom_Css_Module extends Vc_Module {
 		}
 
 		if ( ! $wp_filesystem->put_contents( $filename, $css_string, FS_CHMOD_FILE ) ) {
-			if ( is_wp_error( $wp_filesystem->errors ) && $wp_filesystem->errors->get_error_code() ) {
+			if ( $wp_filesystem->errors->get_error_code() ) {
 				add_settings_error( vc_settings()::$field_prefix . 'custom_css', $wp_filesystem->errors->get_error_code(), esc_html__( 'Something went wrong: custom.css could not be created.', 'js_composer' ) . $wp_filesystem->errors->get_error_message() );
 			} elseif ( ! $wp_filesystem->connect() ) {
 				add_settings_error( vc_settings()::$field_prefix . 'custom_css', $wp_filesystem->errors->get_error_code(), esc_html__( 'custom.css could not be created. Connection error.', 'js_composer' ) );

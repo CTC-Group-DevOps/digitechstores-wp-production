@@ -118,15 +118,10 @@ class Vc_Grid_Item_Preview {
 	/**
 	 * Used for filter: vc_gitem_zone_image_block_link
 	 *
-	 * @param string $link
-	 *
 	 * @return string
 	 * @since 4.5
 	 */
-	public function disableGitemZoneLink( $link ) {
-		if ( null === $link ) {
-			_deprecated_argument( __METHOD__, '7.9', '$link' );
-		}
+	public function disableGitemZoneLink() {
 		return '';
 	}
 
@@ -136,8 +131,6 @@ class Vc_Grid_Item_Preview {
 	public function enqueue() {
 		wpbakery()->frontCss();
 		wpbakery()->frontJsRegister();
-		wp_enqueue_script( 'prettyphoto' );
-		wp_enqueue_style( 'prettyphoto' );
 		wp_enqueue_style( 'js_composer_front' );
 		wp_enqueue_script( 'wpb_composer_front_js' );
 
@@ -181,8 +174,8 @@ class Vc_Grid_Item_Preview {
 	 */
 	public function getTheCategories( $categories, $post_id ) {
 		$ret = $categories;
-		if ( ! $post_id || ( $post_id && $post_id === $this->post_id ) ) {
-			$cat = get_categories( 'number=5' );
+		if ( ! $post_id || $post_id === $this->post_id ) {
+			$cat = get_categories( [ 'number' => 5 ] );
 			if ( empty( $ret ) && ! empty( $cat ) ) {
 				$ret += $cat;
 			}

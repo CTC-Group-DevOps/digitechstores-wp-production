@@ -118,13 +118,11 @@ abstract class Vc_Access {
 	 *
 	 * @return $this
 	 */
-	public function check( $func ) {
+	public function check( callable $func ) {
 		if ( $this->getValidAccess() ) {
 			$args = func_get_args();
 			$args = array_slice( $args, 1 );
-			if ( is_callable( $func ) ) {
-				$this->setValidAccess( call_user_func_array( $func, $args ) );
-			}
+			$this->setValidAccess( call_user_func_array( $func, $args ) );
 		}
 
 		return $this;
@@ -173,7 +171,7 @@ abstract class Vc_Access {
 	 *
 	 * @param string $nonce
 	 *
-	 * @return Vc_Access
+	 * @return $this
 	 */
 	public function checkAdminNonce( $nonce = '' ) {
 		return $this->check( 'vc_verify_admin_nonce', $nonce );
@@ -184,7 +182,7 @@ abstract class Vc_Access {
 	 *
 	 * @param string $nonce
 	 *
-	 * @return Vc_Access
+	 * @return $this
 	 */
 	public function checkPublicNonce( $nonce = '' ) {
 		return $this->check( 'vc_verify_public_nonce', $nonce );

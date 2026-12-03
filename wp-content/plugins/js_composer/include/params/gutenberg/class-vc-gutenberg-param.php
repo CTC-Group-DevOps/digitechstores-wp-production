@@ -34,20 +34,20 @@ class Vc_Gutenberg_Param {
 	 * Initialize the class.
 	 */
 	public function initialize() {
-		global $pagenow, $wp_version;
+		global $pagenow;
 
-		if ( version_compare( $wp_version, '4.9.8', '>' ) ) {
-			// Always register the post type to avoid capability check errors.
-			$this->registerGutenbergAttributeType();
-			$use_block_editor = 'post-new.php' === $pagenow && vc_user_access()->wpAll( 'edit_posts' )->get() && vc_request_param( 'post_type' ) === $this->postTypeSlug;
-			if ( $use_block_editor ) {
-				add_filter( 'use_block_editor_for_post_type', '__return_true', 11, 2 );
-				// @see Vc_Gutenberg_Param::removeAdminUi
-				add_action('admin_enqueue_scripts', [
-					$this,
-					'removeAdminUI',
-				]);
-			}
+		// Always register the post type to avoid capability check errors.
+		$this->registerGutenbergAttributeType();
+		$use_block_editor = 'post-new.php' === $pagenow && vc_user_access()->wpAll( 'edit_posts' )->get() && vc_request_param( 'post_type' ) === $this->postTypeSlug;
+		if ( $use_block_editor ) {
+			add_filter( 'use_block_editor_for_post_type', '__return_true', 11, 2 );
+			// WP 7.1+ isolates the block editor document, which blocks access from our modal.
+			add_filter( 'wp_client_side_media_processing_enabled', '__return_false' );
+			// @see Vc_Gutenberg_Param::removeAdminUi
+			add_action('admin_enqueue_scripts', [
+				$this,
+				'removeAdminUI',
+			]);
 		}
 	}
 
@@ -83,6 +83,9 @@ class Vc_Gutenberg_Param {
 
             .gutenberg .gutenberg__editor .edit-post-layout .editor-post-publish-panel, html .block-editor-page .edit-post-layout .editor-post-publish-panel, html .block-editor-page .edit-post-header__settings {
                 display: none;
+            }
+            .editor-header__back-button, .editor-post-save-draft, .editor-header__post-preview-button, .editor-post-publish-panel__toggle, .editor-post-publish-button__button {
+                display: none !important;
             }
             .editor-post-title {
                 display: none !important;
@@ -131,7 +134,6 @@ class Vc_Gutenberg_Param {
 			'capability_type' => 'page',
 			'has_archive' => false,
 			'hierarchical' => false,
-			'menu_position' => null,
 			'show_in_rest' => true,
 			'supports' => [ 'editor' ],
 		];

@@ -248,6 +248,13 @@
   .vc_edit_color_option_variants(~'purple', @purple, #ffffff);
   .vc_edit_color_option_variants(~'white', @white, #666666);
   .vc_edit_color_option_variants(~'custom', @white, #000000);
+  // Legacy colors of deprecated [vc_cta_button]
+  .vc_edit_color_option_variants(~'btn-primary', #0074cc, #ffffff);
+  .vc_edit_color_option_variants(~'btn-info', #49afcd, #ffffff);
+  .vc_edit_color_option_variants(~'btn-success', #5bb75b, #ffffff);
+  .vc_edit_color_option_variants(~'btn-warning', #faa732, #ffffff);
+  .vc_edit_color_option_variants(~'btn-inverse', #414141, #ffffff);
+  .vc_edit_color_option_variants(~'btn-danger', #da4f49, #ffffff);
 }
 
 // Color field extension for progress bar shortcode only
@@ -259,34 +266,6 @@
   .vc_edit_color_option_variants(~'bar_red', #da4f49, #ffffff);
   .vc_edit_color_option_variants(~'bar_black', #414141, #ffffff);
   .vc_edit_color_option_variants(~'bar_grey', #e0e0e0, #ffffff);
-}
-
-option, select {
-  &.btn-primary {
-    &:extend(.wpb_vc_button .btn-primary);
-    border-width: 0;
-  }
-  &.btn-info {
-    &:extend(.wpb_vc_button .btn-info);
-    border-width: 0;
-    text-shadow: none;
-  }
-  &.btn-success {
-    &:extend(.wpb_vc_button .btn-success);
-    border-width: 0;
-  }
-  &.btn-warning {
-    &:extend(.wpb_vc_button .btn-warning);
-    border-width: 0;
-  }
-  &.btn-inverse {
-    &:extend(.wpb_vc_button .btn-inverse);
-    border-width: 0;
-  }
-  &.btn-danger {
-    &:extend(.wpb_vc_button .btn-danger);
-    border-width: 0;
-  }
 }
 
 .vc_shortcode-edit-form-deprecated-message {
@@ -370,8 +349,14 @@ option, select {
   }
 }
 
-.wpb-modal-section:not(:has(> :not(.vc_edit-form-hidden-field-wrapper))) {
+// Collapse a section that shows no params, whether they are hidden-type
+// fields or hidden by an unmet dependency, and drop its delimiter.
+.wpb-modal-section:not(:has(> .vc_shortcode-param:not(.vc_dependent-hidden))) {
   padding: 0;
+
+  &::after {
+    display: none;
+  }
 }
 
 .wpb-modal-section:has(+ .vc_shortcode-param) {
@@ -390,12 +375,39 @@ option, select {
   }
 }
 
+// Drop the delimiter of the last section that still shows params when every
+// section below it is empty, so no dangling divider is left at the modal end.
+.wpb-modal-section:not(:has(~ .wpb-modal-section > .vc_shortcode-param:not(.vc_dependent-hidden)))::after {
+  display: none;
+}
+
 #vc_ui-panel-post-settings .wpb_form-link-container {
   margin-bottom: 0;
+
+  .wpb_form-link {
+    font-size: 0; // reset font-size to remove space between inline elements (prefix and slug in post url)
+  }
+
+  .wpb-post-url--prefix,
+  .wpb-post-url--slug {
+    font-size: 14px;
+  }
 }
 
 .vc_wrapper-param-type-attach_image[data-vc-shortcode-param-name="image"].vc_dependent-hidden + .wpb-single-image-add-caption,
 .wpb-modal-section:has(.vc_wrapper-param-type-attach_image[data-vc-shortcode-param-name="image"].vc_dependent-hidden) .wpb-single-image-add-caption {
   width: 100% !important;
   margin-top: 0;
+}
+
+.wpb-param-deprecation-notice {
+  max-width: 400px;
+  margin-bottom: 10px;
+  padding: 12px 15px;
+  border-radius: 4px;
+  background-color: #ff7a77;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
 }

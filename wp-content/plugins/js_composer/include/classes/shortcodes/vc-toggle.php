@@ -20,7 +20,41 @@ class WPBakeryShortCode_Vc_Toggle extends WPBakeryShortCode {
 	 * @return string
 	 */
 	public function outputTitle( $title ) {
-		return '';
+		return $this->output_compact_view_icon( $title );
+	}
+
+	/**
+	 * Override of the singleParamHtmlHolder method to
+	 * inject plus and minus toggle icons into the title param holder
+	 * in the backend editor.
+	 *
+	 * @param array $param
+	 * @param string $value
+	 *
+	 * @since 9.1
+	 * @return string
+	 */
+	public function singleParamHtmlHolder( $param, $value ) {
+		$output = parent::singleParamHtmlHolder( $param, $value );
+
+		$class = $param['class'] ?? '';
+		if ( false === strpos( $class, 'vc_toggle_title' ) ) {
+			return $output;
+		}
+
+		$param_name = $param['param_name'] ?? '';
+		$type = $param['type'] ?? '';
+		$holder = $param['holder'] ?? '';
+
+		$open_tag = '<' . $holder . ' class="wpb_vc_param_value ' . $param_name . ' ' . $type . ' ' . $class . '" name="' . $param_name . '">';
+
+		$plus = vc_get_template( 'icons/plus-ico-rounded.tpl.php' );
+		$minus = vc_get_template( 'icons/minus-ico-rounded.tpl.php' );
+
+		$icons = '<span class="vc_toggle_icon vc_toggle_icon_plus">' . $plus . '</span>';
+		$icons .= '<span class="vc_toggle_icon vc_toggle_icon_minus" style="display: none;">' . $minus . '</span>';
+
+		return str_replace( $open_tag, $open_tag . $icons, $output );
 	}
 
 	/**

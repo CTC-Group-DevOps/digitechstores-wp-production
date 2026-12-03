@@ -45,7 +45,7 @@ class Vc_Manager {
 	 * Vc is network plugin or not.
 	 *
 	 * @since 4.2
-	 * @var bool
+	 * @var bool|null
 	 */
 	private $is_network_plugin = null;
 
@@ -69,18 +69,9 @@ class Vc_Manager {
 	 * Directory name in theme folder where composer should search for alternative templates of the shortcode.
 	 *
 	 * @since 4.2
-	 * @var string
+	 * @var string|false
 	 */
 	private $custom_user_templates_dir = false;
-
-	/**
-	 * Set updater mode
-	 *
-	 * @since 4.2
-	 * @deprecated 9.0
-	 * @var bool
-	 */
-	private $disable_updater = false;
 
 	/**
 	 * Modules and objects instances list
@@ -100,7 +91,7 @@ class Vc_Manager {
 	/**
 	 * Core singleton class
 	 *
-	 * @var self - pattern realization
+	 * @var self|null - pattern realization
 	 */
 	private static $instance;
 
@@ -189,7 +180,8 @@ class Vc_Manager {
 		require_once $this->path( 'CORE_DIR', 'class-vc-sort.php' ); // used by wpb-map.
 		require_once $this->path( 'CORE_DIR', 'class-wpb-map.php' );
 		require_once $this->path( 'CORE_DIR', 'class-vc-shared-library.php' );
-		require_once $this->path( 'CORE_DIR', 'class-vc-css-manager.php' );
+		require_once $this->path( 'CORE_DIR', 'class-wpb-assets-optimization-manager.php' );
+		require_once $this->path( 'SHORTCODES_DIR', 'core/service/class-wpb-element-assets-service.php' );
 		require_once $this->path( 'HELPERS_DIR', 'helpers_api.php' );
 		require_once $this->path( 'DEPRECATED_DIR', 'helpers_deprecated.php' );
 		require_once $this->path( 'PARAMS_DIR', 'params.php' );
@@ -276,6 +268,7 @@ class Vc_Manager {
 		 * Set version of VC if required.
 		 */
 		$this->setVersion();
+		$this->initPluginVersionMigration();
 		// Load required.
 		! vc_is_updater_disabled() && vc_updater()->init();
 		/**
@@ -301,6 +294,17 @@ class Vc_Manager {
 		new Vc_Modifications();
 
 		do_action( 'vc_after_init' );
+	}
+
+	/**
+	 * Register plugin version update callbacks.
+	 *
+	 * @since 9.1
+	 */
+	public function initPluginVersionMigration() {
+		require_once vc_path_dir( 'MIGRATIONS_DIR', 'class-wpb-plugin-version-migration.php' );
+		$version_migration = new Wpb_Plugin_Version_Migration();
+		$version_migration->init();
 	}
 
 	/**
@@ -403,7 +407,7 @@ class Vc_Manager {
 		 * 3. admin_frontend_editor_ajax - set by request param
 		 * 4. admin_backend_editor_ajax - set by request param
 		 * 5. admin_updater - set by vc_action
-		 * 6. page_editable - set by vc_action or transient with vc_action param
+		 * 6. page_editable - set by vc_editable param with a valid nonce
 		 */
 		if ( is_admin() && is_user_logged_in() ) {
 			$this->mode = $this->getAdminMode();
@@ -413,15 +417,21 @@ class Vc_Manager {
 					(int) vc_request_param( 'vc_post_id' ),
 				])->validateDie()->part( 'frontend_editor' )->can()->validateDie();
 				$this->mode = 'page_editable';
-		} elseif (
-				get_transient( 'vc_action' ) === 'vc_editable'
-				&& isset( $_SERVER['HTTP_SEC_FETCH_DEST'] )
-				&& 'iframe' === $_SERVER['HTTP_SEC_FETCH_DEST'] ) {
-
-			delete_transient( 'vc_action' );
-			$this->mode = 'page_editable';
 		} else {
 			$this->mode = 'page';
+		}
+	}
+
+	/**
+	 * Delegate a missing post to core post.php edit screen, which handles it natively.
+	 *
+	 * @since 9.1
+	 * @param int $post_id
+	 */
+	public function validate_frontend_editor_post( $post_id ) {
+		if ( ! get_post( $post_id ) ) {
+			wp_safe_redirect( admin_url( 'post.php?action=edit&post=' . $post_id ) );
+			exit;
 		}
 	}
 
@@ -432,9 +442,11 @@ class Vc_Manager {
 	 */
 	public function getAdminMode() {
 		if ( 'vc_inline' === vc_action() ) {
+			$post_id = (int) vc_request_param( 'post_id' );
+			$this->validate_frontend_editor_post( $post_id );
 			vc_user_access()->wpAny( [
 				'edit_post',
-				(int) vc_request_param( 'post_id' ),
+				$post_id,
 			] )->validateDie()->part( 'frontend_editor' )->can()->validateDie();
 			$mode = 'admin_frontend_editor';
 		} elseif ( ( vc_user_access()->wpAny( 'edit_posts', 'edit_pages' )->get() ) && ( 'vc_upgrade' === vc_action() || ( 'update-selected' === vc_get_param( 'action' ) && $this->pluginName() === vc_get_param( 'plugins' ) ) ) ) {
@@ -480,7 +492,7 @@ class Vc_Manager {
 	/**
 	 * Setter for paths
 	 *
-	 * @param string $paths
+	 * @param array $paths
 	 * @since  4.2
 	 * @access protected
 	 */

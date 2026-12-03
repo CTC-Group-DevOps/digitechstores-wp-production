@@ -139,8 +139,8 @@ class Vc_Navbar {
 		/**
 		 * Filters list of navbar controls.
 		 *
-		 * @param array $this->controls
-		 * @param Vc_Navbar $this
+		 * @param array $controls
+		 * @param Vc_Navbar $navbar
 		 *
 		 * @since 7.7
 		 */
@@ -207,9 +207,7 @@ class Vc_Navbar {
 
 		$has_layout_module = vc_modules_manager()->is_module_on( [ 'vc-post-custom-layout' ] );
 
-		// Backend editor: only show if layout module is enabled.
-		// Frontend editor: show if post settings access OR layout module is enabled.
-		$should_show = vc_is_frontend_editor() ? ( $has_post_settings_access || $has_layout_module ) : $has_layout_module;
+		$should_show = vc_is_frontend_editor() || $has_layout_module;
 
 		if ( ! $should_show ) {
 			return '';

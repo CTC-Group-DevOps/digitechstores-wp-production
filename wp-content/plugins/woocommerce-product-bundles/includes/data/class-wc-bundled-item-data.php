@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Could be modified to extend WC_Data in the future. For now, all required functionality is self-contained to maintain WC back-compat.
  *
  * @class    WC_Bundled_Item_Data
- * @version  8.5.16
+ * @version  8.7.0
  */
 class WC_Bundled_Item_Data {
 
@@ -53,6 +53,7 @@ class WC_Bundled_Item_Data {
 		'optional'                              => 'no',
 		'hide_thumbnail'                        => 'no',
 		'discount'                              => null,
+		'sign_up_discount'                      => null,
 		'override_variations'                   => 'no',
 		'override_default_variation_attributes' => 'no',
 		'allowed_variations'                    => null,
@@ -66,6 +67,7 @@ class WC_Bundled_Item_Data {
 		'disable_addons'                        => 'no',
 		'stock_status'                          => null,
 		'max_stock'                             => null,
+		'max_variation_stock'                   => null,
 	);
 
 	/**
@@ -85,7 +87,9 @@ class WC_Bundled_Item_Data {
 		'description'                           => 'strval',
 		'optional'                              => 'yes_or_no',
 		'hide_thumbnail'                        => 'yes_or_no',
+		'thumbnail_id'                          => 'absint',
 		'discount'                              => 'format_decimal_if_not_empty',
+		'sign_up_discount'                      => 'format_decimal_if_not_empty',
 		'override_variations'                   => 'yes_or_no',
 		'override_default_variation_attributes' => 'yes_or_no',
 		'allowed_variations'                    => 'maybe_unserialize',
@@ -99,6 +103,7 @@ class WC_Bundled_Item_Data {
 		'disable_addons'                        => 'yes_or_no',
 		'stock_status'                          => 'strval',
 		'max_stock'                             => 'absint_if_not_empty',
+		'max_variation_stock'                   => 'absint_if_not_empty',
 	);
 
 	/**
@@ -314,7 +319,8 @@ class WC_Bundled_Item_Data {
 		$item_data = new self();
 		$data      = array_intersect_key( $data, $item_data->meta_data_type_fn );
 
-		unset( $data['stock_status'], $data['max_stock'] );
+		// Attachment IDs are site-local and cannot be restored on another site.
+		unset( $data['stock_status'], $data['max_stock'], $data['max_variation_stock'], $data['thumbnail_id'] );
 
 		foreach ( $data as $key => $value ) {
 			if ( 'allowed_variations' === $key ) {
@@ -369,6 +375,11 @@ class WC_Bundled_Item_Data {
 	private function create() {
 
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$wpdb->insert(
 			$wpdb->prefix . 'woocommerce_bundled_items',
@@ -398,6 +409,11 @@ class WC_Bundled_Item_Data {
 	private function update() {
 
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$wpdb->update(
 			$wpdb->prefix . 'woocommerce_bundled_items',
@@ -508,6 +524,11 @@ class WC_Bundled_Item_Data {
 
 		if ( $this->get_id() ) {
 			global $wpdb;
+			/**
+			 * WordPress database abstraction object.
+			 *
+			 * @var \wpdb $wpdb
+			 */
 			/**
 			 * Action hook triggered before a bundled item is deleted.
 			 *
@@ -685,7 +706,7 @@ class WC_Bundled_Item_Data {
 			}
 
 			if ( $invalidate_stock_status ) {
-				unset( $this->meta_data['stock_status'], $this->meta_data['max_stock'] );
+				unset( $this->meta_data['stock_status'], $this->meta_data['max_stock'], $this->meta_data['max_variation_stock'] );
 			}
 
 			// Update or delete meta from the db depending on their presence.

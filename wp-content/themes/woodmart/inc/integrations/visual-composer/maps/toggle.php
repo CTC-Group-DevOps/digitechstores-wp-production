@@ -47,7 +47,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_toggle' ) ) {
 					'type'       => 'textfield',
 					'heading'    => esc_html__( 'Toggle title', 'woodmart' ),
 					'param_name' => 'element_title',
-					'std'        => esc_html__( 'Title', 'woodmart' ),
+					'settings'   => array( 'default' => esc_html__( 'Title', 'woodmart' ) ),
 				),
 
 				array(

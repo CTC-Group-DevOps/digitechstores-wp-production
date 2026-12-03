@@ -90,7 +90,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						esc_html__( 'Navigation', 'woodmart' ) => 'navigation',
 						esc_html__( 'Grid', 'woodmart' ) => 'grid',
 					),
-					'std'              => 'grid',
+					'settings'         => array( 'default' => 'grid' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 
@@ -104,7 +104,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						esc_html__( 'Custom query', 'woodmart' ) => 'custom_query',
 						esc_html__( 'WooCommerce query', 'woodmart' ) => 'wc_query',
 					),
-					'std'              => 'custom_query',
+					'settings'         => array( 'default' => 'custom_query' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 
@@ -356,7 +356,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'type',
 						'value'   => array( 'grid' ),
@@ -381,7 +381,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'type',
 						'value'   => array( 'grid' ),
@@ -406,7 +406,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'type',
 						'value'   => array( 'grid' ),
@@ -460,7 +460,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						esc_html__( 'Accordion', 'woodmart' ) => 'yes',
 						esc_html__( 'Hidden sidebar', 'woodmart' ) => 'side-hidden',
 					),
-					'std'              => 'yes',
+					'settings'         => array( 'default' => 'yes' ),
 					'dependency'       => array(
 						'element' => 'type',
 						'value'   => array( 'navigation' ),
@@ -477,7 +477,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						esc_html__( 'Dropdown', 'woodmart' )  => 'dropdown',
 						esc_html__( 'Drilldown', 'woodmart' ) => 'drilldown',
 					),
-					'std'              => 'dropdown',
+					'settings'         => array( 'default' => 'dropdown' ),
 					'dependency'       => array(
 						'element' => 'mobile_accordion',
 						'value'   => array( 'side-hidden' ),
@@ -498,7 +498,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						esc_html__( 'Slide', 'woodmart' ) => 'slide',
 						esc_html__( 'Fade in', 'woodmart' ) => 'fade-in',
 					),
-					'std'              => 'slide',
+					'settings'         => array( 'default' => 'slide' ),
 					'dependency'       => array(
 						'element' => 'mobile_accordion',
 						'value'   => array( 'side-hidden' ),
@@ -519,7 +519,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						esc_html__( 'Arrow', 'woodmart' ) => 'only_arrow',
 						esc_html__( 'Label and arrow', 'woodmart' ) => 'item_and_arrow',
 					),
-					'std'              => 'only_arrow',
+					'settings'         => array( 'default' => 'only_arrow' ),
 					'dependency'       => array(
 						'element' => 'mobile_accordion',
 						'value'   => array( 'side-hidden' ),
@@ -544,7 +544,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						'left'  => WOODMART_ASSETS_IMAGES . '/settings/sidebar-layout/left.png',
 						'right' => WOODMART_ASSETS_IMAGES . '/settings/sidebar-layout/right.png',
 					),
-					'std'              => 'left',
+					'settings'         => array( 'default' => 'left' ),
 					'dependency'       => array(
 						'element' => 'mobile_accordion',
 						'value'   => array( 'side-hidden' ),
@@ -586,7 +586,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						esc_html__( 'Dark', 'woodmart' )  => 'dark',
 						esc_html__( 'Light', 'woodmart' ) => 'light',
 					),
-					'std'              => 'default',
+					'settings'         => array( 'default' => 'default' ),
 					'dependency'       => array(
 						'element' => 'mobile_accordion',
 						'value'   => array( 'side-hidden' ),
@@ -767,7 +767,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 					'style'            => array(
 						'dark' => '#2d2a2a',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'categories_design',
 						'value'   => array( 'default', 'mask-subcat' ),
@@ -1007,7 +1007,7 @@ if ( ! function_exists( 'woodmart_get_vc_shortcode_categories' ) ) {
 						'element' => 'type',
 						'value'   => array( 'navigation' ),
 					),
-					'std'        => 'default',
+					'settings'   => array( 'default' => 'default' ),
 				),
 
 				array(

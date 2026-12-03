@@ -17,8 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function vc_autocomplete_taxonomies_field_render( $term ) {
 	$vc_taxonomies_types = vc_taxonomies_types();
-	// phpcs:ignore WordPress.WP.DeprecatedParameters.Get_termsParam2Found
-	$terms = get_terms( array_keys( $vc_taxonomies_types ), [
+	$terms = get_terms( [
+		'taxonomy' => array_keys( $vc_taxonomies_types ),
 		'include' => [ $term['value'] ],
 		'hide_empty' => false,
 	] );
@@ -36,7 +36,7 @@ function vc_autocomplete_taxonomies_field_render( $term ) {
  *
  * @param string $search_string
  *
- * @return array|bool
+ * @return array
  * @since 4.5.2
  */
 function vc_autocomplete_taxonomies_field_search( $search_string ) {
@@ -48,11 +48,11 @@ function vc_autocomplete_taxonomies_field_search( $search_string ) {
 		return [];
 	}
 
-	// phpcs:ignore
-	$vc_taxonomies = get_terms( $vc_taxonomies_types, array(
+	$vc_taxonomies = get_terms( [
+		'taxonomy' => $vc_taxonomies_types,
 		'hide_empty' => false,
 		'search' => $search_string,
-	) );
+	] );
 
 	if ( is_array( $vc_taxonomies ) && ! empty( $vc_taxonomies ) ) {
 		$vc_taxonomies = wpb_sort_terms_by_relevance( $vc_taxonomies, $search_string );
@@ -133,7 +133,7 @@ function vc_include_field_search( $search_string ) {
 	}
 	add_filter( 'posts_search', 'vc_search_by_title_only', 500, 2 );
 	$posts = get_posts( $args );
-	if ( is_array( $posts ) && ! empty( $posts ) ) {
+	if ( $posts ) {
 		foreach ( $posts as $post ) {
 			$data[] = [
 				'value' => $post->ID,
@@ -171,8 +171,8 @@ function vc_include_field_render( $value ) {
  * @return array
  */
 function vc_exclude_field_search( $data_arr ) {
-	$query = isset( $data_arr['query'] ) ? $data_arr['query'] : null;
-	$term = isset( $data_arr['term'] ) ? $data_arr['term'] : '';
+	$query = $data_arr['query'] ?? null;
+	$term = $data_arr['term'] ?? '';
 	$data = [];
 	$args = ! empty( $query ) ? [
 		's' => $term,
@@ -188,7 +188,7 @@ function vc_exclude_field_search( $data_arr ) {
 	}
 	add_filter( 'posts_search', 'vc_search_by_title_only', 500, 2 );
 	$posts = get_posts( $args );
-	if ( is_array( $posts ) && ! empty( $posts ) ) {
+	if ( $posts ) {
 		foreach ( $posts as $post ) {
 			$data[] = [
 				'value' => $post->ID,

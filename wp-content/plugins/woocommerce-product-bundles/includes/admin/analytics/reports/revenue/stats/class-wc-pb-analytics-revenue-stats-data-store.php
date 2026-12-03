@@ -18,7 +18,7 @@ use Automattic\WooCommerce\Admin\API\Reports\SqlQuery;
 /**
  * WC_PB_Analytics_Revenue_Stats_Data_Store class.
  *
- * @version 8.5.16
+ * @version 8.5.17
  */
 class WC_PB_Analytics_Revenue_Stats_Data_Store extends WC_PB_Analytics_Revenue_Data_Store {
 
@@ -78,6 +78,11 @@ class WC_PB_Analytics_Revenue_Stats_Data_Store extends WC_PB_Analytics_Revenue_D
 	 */
 	protected function update_sql_query_params( $query_args ) {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$products_where_clause      = '';
 		$products_from_clause       = '';
@@ -152,8 +157,15 @@ class WC_PB_Analytics_Revenue_Stats_Data_Store extends WC_PB_Analytics_Revenue_D
 			$db_interval_count       = count( $db_intervals );
 			$expected_interval_count = TimeInterval::intervals_between( $query_args['after'], $query_args['before'], $query_args['interval'] );
 			$total_pages             = (int) ceil( $expected_interval_count / $params['per_page'] );
+			// Same empty report WooCommerce returns for a page out of range.
 			if ( $query_args['page'] < 1 || $query_args['page'] > $total_pages ) {
-				return array();
+				return (object) array(
+					'totals'    => null,
+					'intervals' => array(),
+					'total'     => $expected_interval_count,
+					'pages'     => $total_pages,
+					'page_no'   => (int) $query_args['page'],
+				);
 			}
 
 			$intervals = array();

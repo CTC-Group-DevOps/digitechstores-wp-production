@@ -1,6 +1,6 @@
 <?php
 
-class WC_Conditional_Content_Rule_Schedule_Date extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Schedule_Date extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'schedule_date' );
@@ -19,40 +19,52 @@ class WC_Conditional_Content_Rule_Schedule_Date extends WC_Conditional_Content_R
 		return 'Date';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result  = false;
-		if ( isset( $rule_data['condition'] ) && isset( $rule_data['operator'] ) ) {
+	/**
+	 * The site's calendar date. The collector uses current_time() rather than
+	 * date(), which reads the SERVER timezone. On a UTC host with an Auckland
+	 * store these differ by a calendar day, so a schedule started or ended a
+	 * day early or late for every store not on server time.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'now.site_date' => array() );
+	}
 
-			if ( ! is_scalar( $rule_data['condition'] ) ) {
-				return $this->return_is_match( false, $rule_data, $arguments );
-			}
-
-			$date = strtotime( (string) $rule_data['condition'] );
-
-			switch ( $rule_data['operator'] ) {
-				case '>=' :
-					// current_time() rather than date(), which reads the SERVER
-					// timezone. On a UTC host with an Auckland store these differ
-					// by a calendar day, so a schedule started or ended a day
-					// early or late for every store not on server time.
-					$result = strtotime( current_time( 'Y-m-d' ) ) >= $date;
-					break;
-				case '<=' :
-					$result = strtotime( current_time( 'Y-m-d' ) ) <= $date;
-					break;
-				default:
-					$result = false;
-					break;
-			}
+	/**
+	 * Compares the site's date against the configured one: '>=' is the date
+	 * the window starts on, '<=' the date it ends on.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries now.site_date.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $rule_data['condition'], $rule_data['operator'], $facts['now.site_date'] ) || ! is_scalar( $rule_data['condition'] ) ) {
+			return false;
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		$date = strtotime( (string) $rule_data['condition'] );
+		$now  = strtotime( (string) $facts['now.site_date'] );
+		if ( false === $date || false === $now ) {
+			return false;
+		}
+
+		switch ( $rule_data['operator'] ) {
+			case '>=':
+				return $now >= $date;
+			case '<=':
+				return $now <= $date;
+			default:
+				return false;
+		}
 	}
 
 }
 
 
-class WC_Conditional_Content_Rule_Schedule_Day extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Schedule_Day extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'schedule_day' );
@@ -87,34 +99,39 @@ class WC_Conditional_Content_Rule_Schedule_Day extends WC_Conditional_Content_Ru
 		return 'Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result = false;
-		if ( isset( $rule_data['condition'] ) && isset( $rule_data['operator'] ) ) {
+	/**
+	 * The site's day of the week, 0..6. Server timezone again: a UTC host
+	 * serving an Auckland store reported Saturday while the store was on
+	 * Sunday, which is why the collector uses current_time().
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'now.site_day' => array() );
+	}
 
-			$date = intval( $rule_data['condition'] );
-
-			switch ( $rule_data['operator'] ) {
-				case '==' :
-					// Server timezone again: a UTC host serving an Auckland
-					// store reported Saturday while the store was on Sunday.
-					$result = current_time( 'w' ) == $date;
-					break;
-				case '!=' :
-					$result = current_time( 'w' ) != $date;
-					break;
-				default:
-					$result = false;
-					break;
-			}
+	/**
+	 * Compares the site's day of the week against the configured one.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries now.site_day.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $rule_data['condition'], $rule_data['operator'], $facts['now.site_day'] ) ) {
+			return false;
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		$day = intval( $rule_data['condition'] );
+
+		return WCCC_Compare::truth( $facts['now.site_day'] == $day, $rule_data['operator'] ?? '' );
 	}
 
 }
 
 
-class WC_Conditional_Content_Rule_Schedule_Time extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Schedule_Time extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'schedule_time' );
@@ -137,45 +154,57 @@ class WC_Conditional_Content_Rule_Schedule_Time extends WC_Conditional_Content_R
 		return 'Text';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result = false;
-		if ( isset( $rule_data['condition'] ) && isset( $rule_data['operator'] ) ) {
-			if ( ! is_scalar( $rule_data['condition'] ) ) {
-				return $this->return_is_match( false, $rule_data, $arguments );
-			}
+	/**
+	 * The site's wall-clock time. Already site-local, so the collector is not
+	 * a timezone fix: date_i18n() runs its output through translation filters,
+	 * which is a strange thing to then hand to strtotime(). current_time() is
+	 * the same value without that exposure.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'now.site_time' => array() );
+	}
 
-			$time = strtotime( (string) $rule_data['condition'] );
-			// Already site-local, so this is not a timezone fix: date_i18n()
-			// runs its output through translation filters, which is a strange
-			// thing to then hand to strtotime(). current_time() is the same
-			// value without that exposure.
-			$now  = strtotime( current_time( 'H:i:s' ) );
-			switch ( $rule_data['operator'] ) {
-				case '==' :
-					$result = $time == $now;
-					break;
-				case '!=' :
-					$result = $time != $now;
-					break;
-				case '>' :
-					$result = $time < $now;
-					break;
-				case '<' :
-					$result = $now < $time;
-					break;
-				case '>=' :
-					$result = $time <= $now;
-					break;
-				case '<=' :
-					$result = $now <= $time;
-					break;
-				default:
-					$result = false;
-					break;
-			}
+	/**
+	 * Compares the site's time of day against the configured one. The operator
+	 * directions are exactly the old switch's: '>' reads "now is past the
+	 * configured time".
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries now.site_time.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $rule_data['condition'], $rule_data['operator'], $facts['now.site_time'] ) || ! is_scalar( $rule_data['condition'] ) ) {
+			return false;
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		// Base 0 pins both parses to the same day, so the result depends on
+		// the two strings and nothing else.
+		$time = strtotime( (string) $rule_data['condition'], 0 );
+		$now  = strtotime( (string) $facts['now.site_time'], 0 );
+		if ( false === $time || false === $now ) {
+			return false;
+		}
+
+		switch ( $rule_data['operator'] ) {
+			case '==':
+				return $time == $now;
+			case '!=':
+				return $time != $now;
+			case '>':
+				return $time < $now;
+			case '<':
+				return $now < $time;
+			case '>=':
+				return $time <= $now;
+			case '<=':
+				return $now <= $time;
+			default:
+				return false;
+		}
 	}
 
 }

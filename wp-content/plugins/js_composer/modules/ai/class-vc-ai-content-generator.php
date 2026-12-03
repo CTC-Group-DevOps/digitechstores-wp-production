@@ -91,7 +91,8 @@ class Vc_Ai_Content_Generator {
 	/**
 	 * Check if all form required fields are provided.
 	 *
-	 * @param array $data
+	 * @param mixed $data Ultimately sourced from raw request data (see vc_request_param()),
+	 *                    so its type is not guaranteed.
 	 * @return bool
 	 */
 	public function check_required_fields( $data ) {

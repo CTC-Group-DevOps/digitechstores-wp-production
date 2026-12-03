@@ -1,10 +1,46 @@
 *** WooCommerce Conditional Content Changelog ***
+2026.11.22 - version 3.0.2
+    * Fix: In the Elementor Pro Theme Builder, a content block in a header or footer template shows its own content in the editor.
+    * Fix: A page with a content block loads with Elementor 1.0 to 1.2 active.
+
+2026.11.21 - version 3.0.1
+    * Fix: On a page built with Elementor, a content block at a hook location, in a sidebar or printed by the template tag shows its own content.
+    * Fix: Content blocks placed with the shortcode show their content and their Style in the Elementor editor.
+    * Update: The Single Product locations read "After sale flash" and "After product images". Content appears where it did before.
+    * Update: The description of the Always rule reads "Matches every time."
+
+2026.11.21 - version 3.0.0
+    * New: The Conditional Content block places a content block anywhere in the site editor and the post editor. Choose "Manual placement only" as the location of a content block you place this way.
+    * New: Display conditions on any block. Choose a condition set in a block's settings to show or hide that block.
+    * New: Condition Sets are named groups of rules that blocks share.
+    * New: Blocks with cart rules show and hide as the shopper changes the cart, on the same page view.
+    * New: The [woocommerce_conditional_content id="123"] shortcode places a content block in page builders, widgets and the classic editor. Copy it from the content block's edit screen.
+    * New: Style and Tone for a content block. Choose Notice, Outline, Callout or Banner, and a Neutral, Info, Success, Warning or custom color, on the content block's edit screen. The message takes that look wherever it appears.
+    * New: Classic Cart, Classic Checkout, Order Received and Classic Mini Cart locations.
+    * New: Page, Post Type and Singular or Archive rules, for content on any page of the site.
+    * New: Product Brand, Total Spent and Days Since Last Order rules.
+    * New: The editor outlines blocks that have display conditions.
+    * Update: Sale Date operators read "starts on or before" and "ends on or after". Existing rules work as before.
+    * Update: The Type setting (Once or In Loop) is removed from the content block screen. Existing content blocks display as before.
+    * Update: A rule from a deactivated add-on shows as unavailable in the rule builder and is kept when you save.
+    * Update: Tested up to WooCommerce 11.3.
+    * Fix: Stock Level rules match only products that manage stock. Please review any Stock Level rule - a message behind "Stock Level is less than" was also shown on products with no stock quantity, and now shows only where a quantity exists.
+    * Fix: A rule that cannot be read never matches, and its rule group does not match. This covers a rule from a deactivated add-on, an operator that does not belong to the rule, and a Date or Time rule with a blank or unreadable value. Please review content blocks that hold such a rule - they were shown as if the rule was absent.
+    * Fix: Stock Level "is less or equal to" rules saved before version 2.1.1 now match.
+    * Fix: Stock and Sale rules find the product the same way the other product rules do, including inside product grids.
+    * Fix: A content block whose stored rules are damaged is hidden. It caused an error page on PHP 8.
+    * Fix: Saving a content block with a Custom Action keeps its Accepted Function Args value. The field showed 1 for a stored 0 and saved 1.
+    * Dev: wccc_matches() asks a condition set from code. New hooks: wccc_register_facts, wccc_should_defer, wccc_block_supports_conditions, wccc_evaluate_rate_limit, wccc_evaluate_client_ip.
+    * Dev: The built-in rule classes declare is_match() final. A class that extends a built-in rule and overrides is_match() causes a PHP error on load. Register your own rule type with the wc_conditional_content_get_rule_types filter instead.
+    * Dev: "Always" rules pass through the woocommerce_conditional_content_is_match filter.
+    * Dev: Rule types are saved as letters, numbers and underscores, and operators as letters, numbers, underscores and the characters < > = !.
+
 2026.10.18 - version 2.3.16
     * Update: Requires PHP 7.4, matching WooCommerce.
     * Update: Tested up to WooCommerce 11.2.
 
 2026.09.21 - version 2.3.15
-    * Fix: Rule group and rule keys are sanitised on save.
+    * Fix: Rule group and rule keys are sanitized on save.
 
 2026.08.29 - version 2.3.14
     * Fix: Schedule rules now use your store's timezone instead of the server's. Please review any Date, Day or Time rule - on a store whose timezone differs from its server, scheduled content has been starting and ending on the wrong day, and day-of-week rules have been firing on the wrong day.

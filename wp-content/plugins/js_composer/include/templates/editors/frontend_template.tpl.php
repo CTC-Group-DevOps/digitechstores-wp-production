@@ -12,8 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <div id="vc_template-html">
 	<?php
-	// @codingStandardsIgnoreLine
-	print apply_filters( 'vc_frontend_template_the_content', $editor->parseShortcodesString( $editor->getTemplateContent() ) );
+	print apply_filters( 'vc_frontend_template_the_content', $editor->parseShortcodesString( $editor->getTemplateContent() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	?>
 	<div data-type="files">
 		<?php

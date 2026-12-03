@@ -1,7 +1,7 @@
 <?php
 
 
-class WC_Conditional_Content_Rule_Taxonomy_Product_Category extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Taxonomy_Product_Category extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'taxonomy_product_category' );
@@ -33,22 +33,40 @@ class WC_Conditional_Content_Rule_Taxonomy_Product_Category extends WC_Condition
 		return 'Chosen_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
+	/**
+	 * The subset of the selected terms that is the archive being rendered,
+	 * so is_product_category() runs in the collector and not here.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		$ids = isset( $rule_data['condition'] ) && is_array( $rule_data['condition'] ) ? array_values( $rule_data['condition'] ) : array();
 
-		$result = false;
+		return array( 'archive.product_category_ids' => array( 'term_ids' => $ids ) );
+	}
 
-		if ( isset( $rule_data['condition'] ) && is_array( $rule_data['condition'] ) && isset( $rule_data['operator'] ) ) {
-			$in = false;
-
-			foreach ( $rule_data['condition'] as $term ) {
-				if ( is_product_category( $term ) ) {
-					$in = true;
-				}
-			}
-			$result = $rule_data['operator'] == 'in' ? $in : !$in;
+	/**
+	 * Whether any of the selected categories is the current archive.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries archive.product_category_ids, the
+	 *                         matching subset of the requested term ids, or
+	 *                         false when the page is unknown, which matches nothing.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		if ( false === ( $facts['archive.product_category_ids'] ?? null ) ) {
+			return false;
+		}
+
+		$in = ! empty( $facts['archive.product_category_ids'] );
+
+		return WCCC_Compare::membership( (bool) $in, $rule_data['operator'] ?? '' );
 	}
 
 }

@@ -1,7 +1,7 @@
 <?php
 
 
-class WC_Conditional_Content_Rule_Users_Authentication extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Users_Authentication extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'users_authentication' );
@@ -29,30 +29,53 @@ class WC_Conditional_Content_Rule_Users_Authentication extends WC_Conditional_Co
 		return 'Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result = false;
-		if ( ! empty( $rule_data['condition'] ) ) {
+	/**
+	 * Whether the visitor is logged in.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'customer.is_logged_in' => array() );
+	}
 
-			if ($rule_data['condition'] == 'logged-in') {
-				if ( ( $rule_data['operator'] ?? '' ) == '==' ) {
-					$result = is_user_logged_in();
-				} else if ( ( $rule_data['operator'] ?? '' ) == '!=' ) {
-					$result = ! is_user_logged_in();
-				}
-			} elseif ($rule_data['condition'] == 'logged-out') {
-				if ( ( $rule_data['operator'] ?? '' ) == '==' ) {
-					$result = !is_user_logged_in();
-				} else if ( ( $rule_data['operator'] ?? '' ) == '!=' ) {
-					$result = is_user_logged_in();
-				}
+	/**
+	 * Whether the visitor's authentication state is (or is not) the selected
+	 * one. The condition is 'logged-in' or 'logged-out'; anything else is false.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries customer.is_logged_in.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $rule_data['condition'] ) || ! isset( $facts['customer.is_logged_in'] ) ) {
+			return false;
+		}
+
+		$logged_in = (bool) $facts['customer.is_logged_in'];
+		$operator  = $rule_data['operator'] ?? '';
+
+		if ( 'logged-in' == $rule_data['condition'] ) {
+			if ( '==' == $operator ) {
+				return $logged_in;
+			}
+			if ( '!=' == $operator ) {
+				return ! $logged_in;
+			}
+		} elseif ( 'logged-out' == $rule_data['condition'] ) {
+			if ( '==' == $operator ) {
+				return ! $logged_in;
+			}
+			if ( '!=' == $operator ) {
+				return $logged_in;
 			}
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		return false;
 	}
 }
 
-class WC_Conditional_Content_Rule_Users_Role extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Users_Role extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'users_role' );
@@ -86,25 +109,48 @@ class WC_Conditional_Content_Rule_Users_Role extends WC_Conditional_Content_Rule
 		return 'Chosen_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result = false;
+	/**
+	 * A current_user_can() result per selected role, which is what this rule
+	 * has always asked - a super admin passes every capability check without
+	 * holding any of the roles.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		$names = array();
 		if ( ! empty( $rule_data['condition'] ) && is_array( $rule_data['condition'] ) ) {
 			foreach ( $rule_data['condition'] as $role ) {
 				// current_user_can() reads a numeric capability as a legacy user
 				// level and emits a deprecation notice for it. Roles are always
 				// slugs; a number here means the condition was left behind by a
 				// different rule type that stored term ids.
-				if ( ! is_string( $role ) || is_numeric( $role ) ) {
-					continue;
+				if ( is_string( $role ) && ! is_numeric( $role ) ) {
+					$names[] = $role;
 				}
-
-				$result |= current_user_can( $role );
 			}
 		}
 
-		$result = ( $rule_data['operator'] ?? '' ) == 'in' ? (bool) $result : ! $result;
+		return array( 'customer.can' => array( 'capabilities' => $names ) );
+	}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+	/**
+	 * Whether the visitor holds (or does not hold) any of the selected roles.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries customer.can, role name => bool.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		$result = false;
+		foreach ( ( $facts['customer.can'] ?? array() ) as $can ) {
+			if ( $can ) {
+				$result = true;
+				break;
+			}
+		}
+
+		return WCCC_Compare::membership( (bool) $result, $rule_data['operator'] ?? '' );
 	}
 
 	public function sort_attribute_taxonomies( $taxa, $taxb ) {
@@ -113,7 +159,7 @@ class WC_Conditional_Content_Rule_Users_Role extends WC_Conditional_Content_Rule
 
 }
 
-class WC_Conditional_Content_Rule_Users_User extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Users_User extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'users_user' );
@@ -146,16 +192,33 @@ class WC_Conditional_Content_Rule_Users_User extends WC_Conditional_Content_Rule
 		return 'Chosen_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
+	/**
+	 * The current user's id.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'customer.id' => array() );
+	}
+
+	/**
+	 * Whether the visitor is (or is not) one of the selected users. Compared
+	 * loosely, as before: the stored ids are strings.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries customer.id.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
 		// A stored condition is whatever was last written to post meta, and
 		// in_array() fatals on a non-array haystack.
-		if ( ! isset( $rule_data['condition'] ) || ! is_array( $rule_data['condition'] ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+		if ( ! isset( $rule_data['condition'] ) || ! is_array( $rule_data['condition'] ) || ! isset( $facts['customer.id'] ) ) {
+			return false;
 		}
 
-		$result = in_array( get_current_user_id(), $rule_data['condition'] );
-		$result = ( $rule_data['operator'] ?? '' ) == 'in' ? $result : ! $result;
+		$in = in_array( $facts['customer.id'], $rule_data['condition'] );
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		return WCCC_Compare::membership( (bool) $in, $rule_data['operator'] ?? '' );
 	}
 }

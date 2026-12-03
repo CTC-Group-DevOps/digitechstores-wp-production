@@ -70,6 +70,16 @@ class WC_Conditional_Content_Display {
 					];
 				}
 
+				// The mini cart is refreshed by AJAX fragments, which carry the block into a page that never rendered it.
+				if ( 'mini-cart' === ( $settings['location'] ?? '' ) && null !== WCCC_Content_Style::for_post( $content->ID ) ) {
+					add_action( 'wp_enqueue_scripts', array( 'WCCC_Content_Style', 'enqueue' ) );
+				}
+
+				// The merchant placed this block in the editor; the hook path must not render it a second time.
+				if ( WCCC_Content_Block::is_manual( $settings ) ) {
+					continue;
+				}
+
 				$custom_hook     = false;
 				$custom_priority = false;
 				$accepted_args   = 0;
@@ -198,11 +208,14 @@ class WC_Conditional_Content_Display {
 				$display = apply_filters( 'woocommerce_conditional_content_get_should_display', $display, $content );
 				if ( $display ) {
 
+					$elementor = WCCC_Content_Style::unbind_elementor();
+
 					$content_result = apply_filters( 'woocommerce_conditional_content_the_content', apply_filters( 'the_content', $content->post_content ) );
+
+					WCCC_Content_Style::rebind_elementor( $elementor );
+
 					if ( $echo ) {
-						wc_get_template( 'contentblock.php', array(
-							'content' => $content
-						), 'woocommerce-conditional-content', WC_Conditional_Content::plugin_path() . '/templates/' );
+						echo WCCC_Content_Style::render( $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The content block template's own output.
 					}
 
 					return $content_result;
@@ -227,7 +240,7 @@ class WC_Conditional_Content_Display {
 		if ( isset( self::$contents[ $name ] ) ) {
 			foreach ( self::$contents[ $name ] as $content ) {
 				if ( $this->match_groups( $content, $arguments ) ) {
-					wc_get_template( 'contentblock.php', array( 'content' => $content ), 'woocommerce-conditional-content', WC_Conditional_Content::plugin_path() . '/templates/' );
+					echo WCCC_Content_Style::render( $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The content block template's own output.
 				}
 			}
 		}
@@ -235,7 +248,7 @@ class WC_Conditional_Content_Display {
 		if ( isset( self::$loop_contents[ $name ] ) ) {
 			foreach ( self::$loop_contents[ $name ] as $content ) {
 				if ( $this->match_groups( $content, $arguments ) ) {
-					wc_get_template( 'contentblock.php', array( 'content' => $content ), 'woocommerce-conditional-content', WC_Conditional_Content::plugin_path() . '/templates/' );
+					echo WCCC_Content_Style::render( $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The content block template's own output.
 				}
 			}
 		}
@@ -245,31 +258,22 @@ class WC_Conditional_Content_Display {
 		}
 	}
 
+	/**
+	 * Whether a content block's stored rules match the current request.
+	 *
+	 * The walk itself lives in WCCC_Evaluator: this reads the block's stored
+	 * rule groups and builds the subject from the triggering hook's arguments.
+	 *
+	 * @param WP_Post    $content   The content block.
+	 * @param array|null $arguments Arguments passed to the action / filter which
+	 *                              triggered this attempted match.
+	 * @return bool
+	 */
 	public function match_groups( $content, $arguments = null ): bool {
-		$display = false;
-
-		$groups = get_post_meta( $content->ID, 'wccc_rule', true );
-		if ( $groups && count( $groups ) ) {
-			foreach ( $groups as $group_id => $group ) {
-				$result = null;
-
-				foreach ( $group as $rule_id => $rule ) {
-					$rule_object = woocommerce_conditional_content_get_rule_object( $rule['rule_type'] );
-					if ( is_object( $rule_object ) ) {
-						$match  = $rule_object->is_match( $rule, $arguments );
-						$result = ( $result !== null ? ( $result & $match ) : $match );
-					}
-				}
-
-				if ( $result ) {
-					$display = true;
-				}
-			}
-		} else {
-			$display = true; //Always display the content if no rules have been configured.
-		}
-
-		return $display;
+		return WCCC_Evaluator::evaluate(
+			get_post_meta( $content->ID, 'wccc_rule', true ),
+			WCCC_Subject::from_globals( $arguments )
+		);
 	}
 
 }

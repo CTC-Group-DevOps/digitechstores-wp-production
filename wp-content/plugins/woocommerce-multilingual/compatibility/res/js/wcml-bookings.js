@@ -60,6 +60,17 @@ jQuery( function( $ ){
                 $(this).after($('.wcml_lock_img').clone().removeClass('wcml_lock_img').show());
             });
 
+            // The rule dates (a date picker) and the rule costs are text inputs (wpmldev-12221).
+            var $text_inputs = $( '#bookings_pricing input[type="text"], ' +
+                '#accommodation_bookings_rates input[type="text"], ' +
+                '#bookings_availability input[type="text"]' );
+            $text_inputs.each( function(){
+                $( this ).prop( 'readonly', true );
+                $( this ).after( $( '.wcml_lock_img' ).clone().removeClass( 'wcml_lock_img' ).show() );
+            } );
+            // lock_settings comes with lock_fields.js (wcml_after_load_lock_fields_js), which defines wcml_lock_widgets().
+            wcml_lock_widgets( $text_inputs );
+
             var buttons = [ 'add_resource', 'add_row','remove_booking_resource','remove_booking_person','add_person' ];
 
             for (i = 0; i < buttons.length; i++) {
@@ -70,10 +81,6 @@ jQuery( function( $ ){
             $('.add_row').removeAttr('data-row');
 
             $('form#post input[type="submit"]').click(function(){
-
-                for (i = 0; i < non_standard_fields.ids.length; i++) {
-                    $('#'+non_standard_fields.ids[i]).prop('disabled', false);
-                }
 
                 $('#bookings_pricing select, #bookings_resources select, #bookings_availability select,#bookings_persons input[type="checkbox"]').each(function(){
                     $(this).prop('disabled', false);

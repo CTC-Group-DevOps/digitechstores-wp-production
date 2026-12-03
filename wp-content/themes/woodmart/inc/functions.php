@@ -1158,7 +1158,12 @@ if ( ! function_exists( 'woodmart_get_grid_attrs' ) ) {
 			$style_attrs .= '--wd-gap-sm:' . $settings['spacing_mobile'] . 'px;';
 		}
 
-		return $style_attrs;
+		// This value is only ever used as a style="" attribute value, and the spacing
+		// settings can come from untrusted AJAX input (e.g. the public blog shortcode
+		// handler). Escape here so no caller can be broken out of the attribute.
+		// esc_attr leaves ":", ";", digits and "-" untouched, so valid CSS custom
+		// properties are unaffected.
+		return esc_attr( $style_attrs );
 	}
 }
 

@@ -216,7 +216,9 @@ class WCML_Exchange_Rates {
 				}
 			}
 
+			$previous_lifting_charge          = (float) Obj::propOr( 0, 'lifting_charge', $this->settings );
 			$this->settings['lifting_charge'] = is_numeric( $post_data['lifting_charge'] ) ? $post_data['lifting_charge'] : 0;
+			$lifting_charge_changed           = (float) $this->settings['lifting_charge'] !== $previous_lifting_charge;
 
 			if ( isset( $post_data['update-schedule'] ) ) {
 				$this->settings['schedule'] = sanitize_text_field( $post_data['update-schedule'] );
@@ -246,7 +248,9 @@ class WCML_Exchange_Rates {
 				if ( $currentService ) {
 					$currentService->resetConnectionCache();
 				}
+			}
 
+			if ( $active_key_changed || $active_service_changed || $lifting_charge_changed ) {
 				add_action( 'init', [ $this, 'update_rates_on_service_or_key_changed' ], 5 );
 			}
 		} else {

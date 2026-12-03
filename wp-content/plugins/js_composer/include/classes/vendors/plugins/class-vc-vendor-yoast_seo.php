@@ -73,8 +73,7 @@ class Vc_Vendor_YoastSeo {
 			 */
 			do_action( 'vc_vendor_yoastseo_filter_results' );
 			$this->parsed_content = do_shortcode( shortcode_unautop( $content ) );
-            // phpcs:ignore
-			wp_reset_query();
+			wp_reset_query(); // phpcs:ignore WordPress.WP.DiscouragedFunctions.wp_reset_query_wp_reset_query
 		}
 
 		return $this->parsed_content;

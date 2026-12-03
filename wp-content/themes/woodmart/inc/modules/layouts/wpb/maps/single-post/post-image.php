@@ -55,7 +55,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_post_image' ) ) {
 					'param_name'       => 'post_date',
 					'true_state'       => 'yes',
 					'false_state'      => 'no',
-					'std'              => 'no',
+					'settings'         => array( 'default' => 'no' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 

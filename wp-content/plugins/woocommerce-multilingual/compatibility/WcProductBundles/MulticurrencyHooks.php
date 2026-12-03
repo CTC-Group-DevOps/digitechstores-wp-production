@@ -4,6 +4,8 @@ namespace WCML\Compatibility\WcProductBundles;
 
 class MulticurrencyHooks implements \IWPML_Action {
 
+	const BASE_PRICE_KEY = '_wc_pb_base_price';
+
 	public function add_hooks() {
 		add_filter( 'wcml_price_custom_fields_filtered', [ $this, 'getPriceCustomFields' ], 10 );
 		add_filter( 'wcml_update_custom_prices_values', [ $this, 'updateBundlesCustomPricesValues' ], 10, 2 );
@@ -16,7 +18,7 @@ class MulticurrencyHooks implements \IWPML_Action {
 			[
 				'_wc_pb_base_regular_price',
 				'_wc_pb_base_sale_price',
-				'_wc_pb_base_price',
+				self::BASE_PRICE_KEY,
 				'_wc_sw_max_price',
 				'_wc_sw_max_regular_price',
 			]
@@ -37,7 +39,7 @@ class MulticurrencyHooks implements \IWPML_Action {
 
 	public function updateBundlesBasePrice( $postId, $productPrice, $customPrices, $code ) {
 		if ( isset( $customPrices['_wc_pb_base_regular_price'] ) ) {
-			update_post_meta( $postId, '_wc_pb_base_price_' . $code, $productPrice );
+			update_post_meta( $postId, self::BASE_PRICE_KEY . '_' . $code, $productPrice );
 		}
 	}
 }

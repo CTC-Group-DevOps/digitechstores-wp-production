@@ -4,7 +4,7 @@ Tags: commerce, ecommerce, woocommerce, multilingual, multicurrency
 License: GPLv2
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 5.6.3
+Stable tag: 5.9.1
 Requires PHP: 7.4
 
 Make your store multilingual and enable multiple currencies.
@@ -16,7 +16,7 @@ https://www.youtube.com/watch?v=-xi2STSsd1s
 
 = Free Multi-Currency Features =
 
-WPML Multilingual & Multicurrency for WooCommerce is the **only free plugin** that includes all of the following [multi-currency features](https://wpml.org/documentation/translating-your-contents/multi-currency-woocommerce/):
+WPML Multilingual & Multicurrency for WooCommerce is the **only free plugin** that includes all of the following [multi-currency features](https://wpml.org/documentation/translating-your-contents/multi-currency-and-payment-gateways-for-woocommerce/):
 
 * **Add Currencies:** show prices in over 200+ currencies.
 * **Currency Switcher:** display a currency switcher on product pages and widgets.
@@ -66,19 +66,20 @@ For the full list of compatible plugins, see [WPML’s Compatible WooCommerce Ex
 
 Looking for more info? Check out our guides for free and paid features:
 
-* [Multi-Currency Features for WooCommerce](https://wpml.org/documentation/translating-your-contents/multi-currency-woocommerce/)
+* [Multi-Currency Features for WooCommerce](https://wpml.org/documentation/translating-your-contents/multi-currency-and-payment-gateways-for-woocommerce/)
 * [Multilingual Features for WooCommerce](https://wpml.org/documentation/wpml-core-and-add-on-plugins/woocommerce-multilingual/)
 
 == Screenshots ==
 1. Currency switcher on the front-end
-2. Multicurrency
-3. Adding a currency
+2. Multicurrency settings in standalone mode
+3. Currency settings
 4. Adding currency switchers
 5. Currency switcher options
 6. Setting automatic exchange rates
 7. Setting custom prices in different currencies
 8. Setting custom shipping rates
 9. WPML Multilingual & Multicurrency for WooCommerce in standalone mode
+10. Multicurrency settings in WPML
 
 == Frequently Asked Questions ==
 = Does this work with other e-commerce plugins? =
@@ -93,19 +94,19 @@ Make sure that your theme is not hard-coding any URL. Always use API calls to re
 
 Some themes and plugins provide their own translations via localization files. WordPress loads these translations automatically.
 
-To change any of these translations, you need to scan the theme or plugin providing these files. Go to **WPML &rarr; Theme and Plugins Localization**, select the theme or plugin providing the checkout page, and scan it.
+To change any of these translations, you need to scan the theme or plugin providing these files. Go to **WPML &rarr; Translations &rarr; Strings &rarr; Translate texts in admin screens**, select the theme or plugin providing the checkout page, and scan it.
 
-After scanning, you should have the strings available in **WPML &rarr; String Translation**.
+After scanning, you should have the strings available in **WPML &rarr; Translations &rarr; Strings**.
 
 Read more about [translating cart and checkout pages](https://wpml.org/documentation/wpml-core-and-add-on-plugins/woocommerce-multilingual/translating-cart-and-checkout-pages/).
 
 = Can I have different URLs for the store in different languages? =
 
-Yes. You can translate the product permalink base, product category base, product tag base and the product attribute base on the Store URLs section.
+Yes. You can translate the product permalink base, product category base, product tag base and the product attribute base on the Store URLs section in **WooCommerce &rarr; WCML**.
 
 = Why do my product category pages return a 404 error? =
 
-In this case, you may need to translate the product category base. You can do that on the Store URLs section.
+In this case, you may need to translate the product category base. You can do that on the Store URLs section in **WooCommerce &rarr; WCML**.
 
 = Can I set the prices in the secondary currencies? =
 
@@ -129,7 +130,7 @@ WPML Multilingual & Multicurrency for WooCommerce is compatible with all major W
 
 = Setup =
 
-Install and activate “WPML Multilingual & Multicurrency for WooCommerce” on your WordPress site. Then, go to **WooCommerce &rarr; WPML Multilingual & Multicurrency for WooCommerce** and enable the multi-currency mode to add more currencies to your store. Read more about [setting up multiple currencies for your online store](https://wpml.org/documentation/translating-your-contents/multi-currency-woocommerce/).
+Install and activate “WPML Multilingual & Multicurrency for WooCommerce” on your WordPress site. Then, go to **WooCommerce &rarr; WCML** and enable the multi-currency mode to add more currencies to your store. Read more about [setting up multiple currencies for your online store](https://wpml.org/documentation/translating-your-contents/multi-currency-and-payment-gateways-for-woocommerce/).
 
 If you also use the WPML plugin for multilingual functionality, follow the setup wizard to translate the store pages, configure what attributes should be translated, enable the multi-currency mode and more. Read more about [translating your online store](https://wpml.org/documentation/wpml-core-and-add-on-plugins/woocommerce-multilingual/).
 

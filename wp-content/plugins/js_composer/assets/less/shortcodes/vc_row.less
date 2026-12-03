@@ -243,6 +243,7 @@
   margin-left: ~"calc(-1 * (30px + var(--wpb-column-gap)) / 2)";
   margin-right: ~"calc(-1 * (30px + var(--wpb-column-gap)) / 2)";
   > .vc_column_container {
+    box-sizing: border-box;
     padding: ~"calc(var(--wpb-column-gap) / 2)";
   }
 }
@@ -264,6 +265,7 @@
     margin-left: (-(@grid-gutter-width + @spacing)/2);
     margin-right: (-(@grid-gutter-width + @spacing)/2);
     > .vc_column_container {
+      box-sizing: border-box;
       padding: unit((@spacing/2), px);
     }
   }

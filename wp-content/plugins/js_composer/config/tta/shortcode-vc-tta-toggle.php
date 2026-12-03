@@ -17,7 +17,9 @@ $params = [
 			esc_html__( 'Top', 'js_composer' ) => 'top',
 			esc_html__( 'Bottom', 'js_composer' ) => 'bottom',
 		],
-		'std' => 'top',
+		'settings' => [
+			'default' => 'top',
+		],
 		'heading' => esc_html__( 'Toggle position', 'js_composer' ),
 		'description' => esc_html__( 'Select pageable navigation position.', 'js_composer' ),
 	],
@@ -40,7 +42,9 @@ $params = [
 	[
 		'type' => 'hidden',
 		'param_name' => 'no_fill_content_area',
-		'std' => true,
+		'settings' => [
+			'default' => true,
+		],
 	],
 	// we need this hidden values cos we use pagination when switch container with toggle.
 	[
@@ -54,6 +58,7 @@ $params = [
 		'value' => 'outline-square',
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Toggle container', 'js_composer' ),
@@ -66,6 +71,18 @@ return [
 	],
 	'category' => esc_html__( 'Content', 'js_composer' ),
 	'description' => esc_html__( 'Pageable content container', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_tta_toggle.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_flexslider.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+	],
 	'js_view' => 'VcBackendTtaPageableView',
 	'custom_markup' => '
 <div class="vc_tta-container vc_tta-o-non-responsive" data-vc-action="collapse">

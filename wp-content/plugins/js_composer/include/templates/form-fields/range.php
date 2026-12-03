@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <div class="wpb-range-container">
 	<?php
-	if ( ! empty( $unit ) && is_string( $unit ) ) :
+	if ( ! empty( $unit ) ) :
 		vc_include_template( 'editors/partials/param-unit-selector.tpl.php', [
 			'units'         => [ $unit ],
 			'selected_unit' => $unit,

@@ -131,37 +131,6 @@ class WCML_Table_Rate_Shipping implements \IWPML_Action {
 		return $terms;
 	}
 
-	public function show_pointer_info() {
-		$pointerFactory = new WCML\PointerUi\Factory();
-		$dashboardUrl   = \WCML\Utilities\AdminUrl::getWPMLTMDashboardStringDomain( \WCML_WC_Shipping::STRINGS_CONTEXT );
-
-		$pointerFactory
-			->create( [
-				'content'    => sprintf(
-					/* translators: %1$s and %2$s are opening and closing HTML link tags */
-					esc_html__( 'To translate the Method Title, go to the %1$sTranslation Dashboard%2$s.', 'woocommerce-multilingual' ),
-					'<a href="' . esc_url( $dashboardUrl ) . '">',
-					'</a>'
-				),
-				'selectorId' => 'woocommerce_table_rate_title',
-				'docLink'    => WCML_Tracking_Link::getWcmlTableRateShippingDoc(),
-			] )
-			->show();
-
-		$pointerFactory
-			->create( [
-				'content'    => sprintf(
-					/* translators: %1$s and %2$s are opening and closing HTML link tags */
-					esc_html__( 'To translate Labels, go to the %1$sTranslation Dashboard%2$s.', 'woocommerce-multilingual' ),
-					'<a href="' . esc_url( $dashboardUrl ) . '">',
-					'</a>'
-				),
-				'selectorId' => 'shipping_rates',
-				'docLink'    => WCML_Tracking_Link::getWcmlTableRateShippingDoc(),
-			] )
-			->show();
-	}
-
 	public function unregister_abort_messages_ajax() {
 		check_ajax_referer( 'delete-rate', 'security' );
 

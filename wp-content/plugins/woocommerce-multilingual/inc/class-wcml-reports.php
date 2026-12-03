@@ -1,13 +1,20 @@
 <?php
 
+use WCML\COT\Helper as COTHelper;
 use WCML\Utilities\DB;
 
-class WCML_Reports{
+class WCML_Reports implements \IWPML_Backend_Action {
+
+	const HPOS_ORDERS_ALIAS_PATTERN = '/\bAS\s+orders\s*$/i';
+
+	const SELECTED_ITEMS_SELECT_PATTERN = '/^SELECT SUM\( order_item_meta__(line_total|qty)\.meta_value\) as order_item_(amount|count)\b/';
+
+	const SELECTED_ITEMS_WHERE_PATTERN = '#order_item_meta__product_id_array\.meta_value IN \(([^\)]+)\)#';
 
     public $tab;
     public $report;
 
-    public function __construct(){
+    public function add_hooks(){
 
         add_action('init', [ $this, 'init' ] );
 
@@ -59,7 +66,7 @@ class WCML_Reports{
 
                 $query[ 'select' ] .= " , order_language.meta_value AS order_language , translations.trid";
 
-                $query[ 'join' ] .= " LEFT JOIN {$wpdb->postmeta} order_language ON posts.ID = order_language.post_id";
+                $query[ 'join' ] .= $this->get_order_language_join( $query );
                 $query[ 'where' ] .= " AND order_language.meta_key = 'wpml_language' ";
 
                 $query[ 'join' ] .= " LEFT JOIN {$wpdb->prefix}icl_translations translations ON translations.element_id = order_item_meta__product_id.meta_value";
@@ -88,13 +95,9 @@ class WCML_Reports{
                 $query[ 'select' ] .= ', translations.language_code AS language_code_' . preg_replace( '/[^a-z0-9_]/i', '', str_replace('-', '_', $current_language)  );
 
             }elseif(
-                $query[ 'select' ]==='SELECT SUM( order_item_meta__line_total.meta_value) as order_item_amount' ||
-                $query[ 'select' ]==='SELECT SUM( order_item_meta__qty.meta_value) as order_item_count'         ||
-                $query[ 'select' ]==='SELECT SUM( order_item_meta__qty.meta_value) as order_item_count, posts.post_date as post_date, order_item_meta__product_id.meta_value as product_id' ||
-                $query[ 'select' ]==='SELECT SUM( order_item_meta__line_total.meta_value) as order_item_amount, posts.post_date as post_date, order_item_meta__product_id.meta_value as product_id'
-
+                preg_match( self::SELECTED_ITEMS_SELECT_PATTERN, $query[ 'select' ] ) &&
+                preg_match( self::SELECTED_ITEMS_WHERE_PATTERN, $query[ 'where' ], $matches )
             ){
-                preg_match("#order_item_meta__product_id_array\.meta_value IN \(([^\)]+)\)#", $query[ 'where' ], $matches);
                 $product_ids = [];
                 $exp = array_map('trim', explode(',', $matches[1]));
                 foreach($exp as $e){
@@ -110,13 +113,25 @@ class WCML_Reports{
                     }
                 }
 
-                $query[ 'where' ] = preg_replace( "#order_item_meta__product_id_array\.meta_value IN \(([^\)]+)\)#", "order_item_meta__product_id_array.meta_value IN (" . DB::prepareIn( array_filter( $all_product_ids ), '%d' ) . ')', $query[ 'where' ] );
+                $query[ 'where' ] = preg_replace( self::SELECTED_ITEMS_WHERE_PATTERN, "order_item_meta__product_id_array.meta_value IN (" . DB::prepareIn( array_filter( $all_product_ids ), '%d' ) . ')', $query[ 'where' ] );
             }
 
         }
 
         return $query;
     }
+
+	private function get_order_language_join( $query ) {
+		global $wpdb;
+
+		if ( preg_match( self::HPOS_ORDERS_ALIAS_PATTERN, trim( (string) ( $query['from'] ?? '' ) ) ) ) {
+			$meta_table = COTHelper::getMetaTableName() ?: $wpdb->prefix . 'wc_orders_meta';
+
+			return " LEFT JOIN {$meta_table} order_language ON orders.id = order_language.order_id";
+		}
+
+		return " LEFT JOIN {$wpdb->postmeta} order_language ON posts.ID = order_language.post_id";
+	}
 
 
     public function combine_report_by_languages($results){

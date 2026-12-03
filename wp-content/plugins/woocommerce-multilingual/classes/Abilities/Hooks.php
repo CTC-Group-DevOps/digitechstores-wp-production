@@ -4,12 +4,14 @@ namespace WCML\Abilities;
 
 use WCML\StandAlone\IStandAloneAction;
 use WPML\FP\Obj;
+use function WCML\functions\getSitePress;
 
 class Hooks implements \IWPML_Backend_Action, \IWPML_Frontend_Action, \IWPML_AJAX_Action, \IWPML_REST_Action, \IWPML_CLI_Action, \IWPML_DIC_Action, IStandAloneAction {
 
 	const WOOCOMMERCE_NAMESPACE = 'woocommerce/';
 	const LANG_PARAM            = 'lang';
 	const CURRENCY_PARAM        = 'currency';
+	const LOG_SOURCE            = 'wcml';
 
 	const LANG_ABILITIES = [
 		'woocommerce/products-query',
@@ -42,7 +44,23 @@ class Hooks implements \IWPML_Backend_Action, \IWPML_Frontend_Action, \IWPML_AJA
 	}
 
 	public function addParamsToSchema( $args, $name ) {
-		if ( ! isset( $args['input_schema']['properties'] ) || ! is_array( $args['input_schema']['properties'] ) ) {
+		try {
+			return $this->addParams( $args, $name );
+		} catch ( \Throwable $e ) {
+			$this->logFailure( $name, $e );
+
+			return $args;
+		}
+	}
+
+	private function addParams( $args, $name ) {
+		if (
+			! is_array( $args )
+			|| ! isset( $args['input_schema'] )
+			|| ! is_array( $args['input_schema'] )
+			|| ! isset( $args['input_schema']['properties'] )
+			|| ! is_array( $args['input_schema']['properties'] )
+		) {
 			return $args;
 		}
 
@@ -92,7 +110,7 @@ class Hooks implements \IWPML_Backend_Action, \IWPML_Frontend_Action, \IWPML_AJA
 			$this->previousCurrency = $this->woocommerce_wpml->multi_currency->get_rest_currency();
 			$this->forcedCurrency   = $currency;
 			$this->woocommerce_wpml->multi_currency->set_rest_currency( $currency );
-			add_filter( 'wcml_client_currency', [ $this, 'forceCurrency' ] );
+			add_filter( 'wcml_scoped_client_currency', [ $this, 'forceCurrency' ] );
 		}
 	}
 
@@ -106,7 +124,7 @@ class Hooks implements \IWPML_Backend_Action, \IWPML_Frontend_Action, \IWPML_AJA
 		}
 
 		if ( null !== $this->previousCurrency && $this->woocommerce_wpml->multi_currency ) {
-			remove_filter( 'wcml_client_currency', [ $this, 'forceCurrency' ] );
+			remove_filter( 'wcml_scoped_client_currency', [ $this, 'forceCurrency' ] );
 			$this->woocommerce_wpml->multi_currency->set_rest_currency( $this->previousCurrency );
 			$this->previousCurrency = null;
 			$this->forcedCurrency   = null;
@@ -135,7 +153,24 @@ class Hooks implements \IWPML_Backend_Action, \IWPML_Frontend_Action, \IWPML_AJA
 	}
 
 	private function activeLanguageCodes() {
-		return array_keys( (array) apply_filters( 'wpml_active_languages', null ) );
+		$sitepress = getSitePress();
+		$codes     = array_map( 'strval', array_keys( (array) $sitepress->get_active_languages() ) );
+		$order     = array_map( 'strval', (array) $sitepress->get_setting( 'languages_order', [] ) );
+
+		return array_values( array_unique( array_merge( array_intersect( $order, $codes ), $codes ) ) );
+	}
+
+	private function logFailure( $name, \Throwable $e ) {
+		try {
+			if ( function_exists( 'wc_get_logger' ) ) {
+				wc_get_logger()->debug(
+					sprintf( 'The %s input schema was left without the lang and currency inputs: %s', $name, $e->getMessage() ),
+					[ 'source' => self::LOG_SOURCE ]
+				);
+			}
+		} catch ( \Throwable $ignored ) {
+			return;
+		}
 	}
 
 	private function activeCurrencyCodes() {

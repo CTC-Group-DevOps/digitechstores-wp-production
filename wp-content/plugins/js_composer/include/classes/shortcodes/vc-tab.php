@@ -3,6 +3,7 @@
  * Class that handles specific [vc_tab] shortcode.
  *
  * @see js_composer/include/templates/shortcodes/vc_tab.php
+ * @deprecated
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,6 +15,8 @@ require_once vc_path_dir( 'SHORTCODES_DIR', 'vc-column.php' );
 
 /**
  * Class WPBakeryShortCode_Vc_Tab
+ *
+ * @deprecated
  */
 class WPBakeryShortCode_Vc_Tab extends WPBakeryShortCode_Vc_Column {
 	/**
@@ -55,7 +58,7 @@ class WPBakeryShortCode_Vc_Tab extends WPBakeryShortCode_Vc_Column {
 	/**
 	 * Add main html block attributes.
 	 *
-	 * @param string $width
+	 * @param array $width
 	 * @param int $i
 	 * @return string
 	 * @throws \Exception
@@ -69,11 +72,20 @@ class WPBakeryShortCode_Vc_Tab extends WPBakeryShortCode_Vc_Column {
 	/**
 	 * Add container classes.
 	 *
-	 * @param string $width
-	 * @param int $i
+	 * @since 9.1 The `$width` and `$i` parameters are deprecated and unused.
+	 *
+	 * @param string $deprecated Not used.
+	 * @param string $deprecated_2 Not used.
 	 * @return string
 	 */
-	public function containerHtmlBlockParams( $width, $i ) {
+	public function containerHtmlBlockParams( $deprecated, $deprecated_2 ) {
+		if ( '' !== $deprecated ) {
+			_deprecated_argument( __METHOD__, '9.1', '$width' );
+		}
+		if ( '' !== $deprecated_2 ) {
+			_deprecated_argument( __METHOD__, '9.1', '$i' );
+		}
+
 		return 'class="wpb_column_container vc_container_for_children"';
 	}
 

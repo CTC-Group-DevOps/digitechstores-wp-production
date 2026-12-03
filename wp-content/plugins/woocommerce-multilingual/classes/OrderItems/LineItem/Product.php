@@ -16,7 +16,6 @@ class Product implements Translator {
 		if ( $productId && $productId !== $translatedProductId ) {
 			$item->set_product_id( $translatedProductId );
 			$item->set_name( get_post( $translatedProductId )->post_title );
-			$item->apply_changes();
 		}
 	}
 }

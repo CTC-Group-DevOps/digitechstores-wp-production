@@ -17,7 +17,7 @@ class WPBakeryShortCode_Vc_Video extends WPBakeryShortCode {
 	 * Get CSS file names for vc_video shortcode.
 	 *
 	 * @since 9.0
-	 * @return array
+	 * @return string|array
 	 */
 	public function get_shortcode_css_files() {
 		return [ 'vc_video_widget' ];

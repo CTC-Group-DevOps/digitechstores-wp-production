@@ -67,7 +67,7 @@ if ( ! function_exists( 'vcExtractDimensions' ) ) :
 	 *
 	 * @deprecated since 5.8
 	 */
-    function vcExtractDimensions( $dimensions ) { // phpcs:ignore
+	function vcExtractDimensions( $dimensions ) {
 		_deprecated_function( 'vcExtractDimensions', '5.8', 'vc_extract_dimensions' );
 
 		return vc_extract_dimensions( $dimensions );
@@ -82,7 +82,7 @@ if ( ! function_exists( 'fieldAttachedImages' ) ) :
 	 * @since 4.2
 	 * @deprecated since 2019, 5.8
 	 */
-    function fieldAttachedImages( $images = array() ) { // phpcs:ignore
+	function fieldAttachedImages( $images = [] ) {
 		_deprecated_function( 'fieldAttachedImages', '5.8', 'vc_field_attached_images' );
 
 		return vc_field_attached_images( $images );
@@ -97,7 +97,7 @@ if ( ! function_exists( 'getVcShared' ) ) :
 	 * @return array|string
 	 * @deprecated
 	 */
-    function getVcShared( $asset = '' ) { // phpcs:ignore
+	function getVcShared( $asset = '' ) {
 		_deprecated_function( 'getVcShared', '5.8', 'vc_get_shared' );
 
 		return vc_get_shared( $asset );
@@ -328,13 +328,17 @@ if ( ! function_exists( 'vc_siteAttachedImages' ) ) :
 	 * @since 4.11
 	 * @deprecated 8.8
 	 */
-    function vc_siteAttachedImages( $att_ids = array() ) { // phpcs:ignore
+	function vc_siteAttachedImages( $att_ids = [] ) {
 		_deprecated_function( __FUNCTION__, '8.8' );
 
 		$output = '';
 
 		$limit = (int) apply_filters( 'vc_site_attached_images_query_limit', - 1 );
-		$media_images = get_posts( 'post_type=attachment&orderby=ID&numberposts=' . $limit );
+		$media_images = get_posts( [
+			'post_type' => 'attachment',
+			'orderby' => 'ID',
+			'numberposts' => $limit,
+		] );
 		foreach ( $media_images as $image_post ) {
 			$thumb_src = wp_get_attachment_image_src( $image_post->ID );
 			$thumb_src = $thumb_src[0];
@@ -342,7 +346,7 @@ if ( ! function_exists( 'vc_siteAttachedImages' ) ) :
 			$class = ( in_array( $image_post->ID, $att_ids, true ) ) ? ' class="added"' : '';
 
 			$output .= '<li' . $class . '>
-						<img rel="' . esc_attr( $image_post->ID ) . '" src="' . esc_url( $thumb_src ) . '" />
+						<img rel="' . esc_attr( (string) $image_post->ID ) . '" src="' . esc_url( $thumb_src ) . '" />
 						<span class="img-added">' . esc_html__( 'Added', 'js_composer' ) . '</span>
 					</li>';
 		}
@@ -444,12 +448,12 @@ if ( ! function_exists( 'vc_map_integrate_get_atts' ) ) :
 
 		$params = vc_map_integrate_get_params( $base_shortcode, $integrated_shortcode, $field_prefix );
 		$atts = [];
-		if ( is_array( $params ) && ! empty( $params ) ) {
+		if ( ! empty( $params ) ) {
 			foreach ( $params as $param ) {
 				$value = '';
 				if ( isset( $param['value'] ) ) {
-					if ( isset( $param['std'] ) ) {
-						$value = $param['std'];
+					if ( isset( $param['settings']['default'] ) ) {
+						$value = $param['settings']['default'];
 					} elseif ( is_array( $param['value'] ) ) {
 						reset( $param['value'] );
 						$value = current( $param['value'] );
@@ -543,3 +547,496 @@ if ( ! function_exists( 'vc_navbar_undoredo' ) ) :
 		}
 	}
 endif;
+if ( ! function_exists( 'vc_vc_grid_item_form_field' ) ) :
+	/**
+	 * Output for grid item form field.
+	 *
+	 * @param array $settings
+	 * @param string $value
+	 * @return string
+	 * @deprecated 9.1 use Vc_Grid_Item::get_grid_item_form_field()
+	 */
+	function vc_vc_grid_item_form_field( $settings, $value ) {
+		_deprecated_function( 'vc_vc_grid_item_form_field', '9.1', 'Vc_Grid_Item::get_grid_item_form_field' );
+		require_once vc_path_dir( 'PARAMS_DIR', 'vc_grid_item/class-vc-grid-item.php' );
+
+		return Vc_Grid_Item::get_grid_item_form_field( $settings, $value );
+	}
+endif;
+if ( ! function_exists( 'vc_load_vc_grid_item_param' ) ) :
+	/**
+	 * Load vc_grid_item param
+	 *
+	 * @deprecated 9.1 use Vc_Grid_Item::load_grid_item_param()
+	 */
+	function vc_load_vc_grid_item_param() {
+		_deprecated_function( 'vc_load_vc_grid_item_param', '9.1', 'Vc_Grid_Item::load_grid_item_param' );
+		require_once vc_path_dir( 'PARAMS_DIR', 'vc_grid_item/class-vc-grid-item.php' );
+		Vc_Grid_Item::load_grid_item_param();
+	}
+endif;
+if ( ! function_exists( 'vc_gitem_post_data_get_link_target_frontend_editor' ) ) :
+	/**
+	 * Add target attribute to link.
+	 *
+	 * @param string $target
+	 * @return string
+	 * @deprecated 9.1 use Vc_Grid_Item::get_link_target_frontend_editor()
+	 */
+	function vc_gitem_post_data_get_link_target_frontend_editor( $target ) { // phpcs:ignore:Generic.CodeAnalysis.UnusedFunctionParameter.Found
+		_deprecated_function( 'vc_gitem_post_data_get_link_target_frontend_editor', '9.1', 'Vc_Grid_Item::get_link_target_frontend_editor' );
+		require_once vc_path_dir( 'PARAMS_DIR', 'vc_grid_item/class-vc-grid-item.php' );
+
+		return Vc_Grid_Item::get_link_target_frontend_editor();
+	}
+endif;
+if ( ! function_exists( 'vc_gitem_post_data_get_link_rel_frontend_editor' ) ) :
+	/**
+	 * Add rel attribute to link.
+	 *
+	 * @param string $rel
+	 * @return string
+	 * @deprecated 9.1 use Vc_Grid_Item::get_link_rel_frontend_editor()
+	 */
+	function vc_gitem_post_data_get_link_rel_frontend_editor( $rel ) {
+		_deprecated_function( 'vc_gitem_post_data_get_link_rel_frontend_editor', '9.1', 'Vc_Grid_Item::get_link_rel_frontend_editor' );
+		require_once vc_path_dir( 'PARAMS_DIR', 'vc_grid_item/class-vc-grid-item.php' );
+
+		return Vc_Grid_Item::get_link_rel_frontend_editor( $rel );
+	}
+endif;
+if ( ! function_exists( 'vc_gitem_create_link' ) ) :
+	/**
+	 * Create link.
+	 *
+	 * @param array $atts
+	 * @param string $default_class
+	 * @param string $title
+	 * @return string
+	 * @deprecated 9.1 use Vc_Grid_Item::create_link()
+	 */
+	function vc_gitem_create_link( $atts, $default_class = '', $title = '' ) {
+		_deprecated_function( 'vc_gitem_create_link', '9.1', 'Vc_Grid_Item::create_link' );
+		require_once vc_path_dir( 'PARAMS_DIR', 'vc_grid_item/class-vc-grid-item.php' );
+
+		return Vc_Grid_Item::create_link( $atts, $default_class, $title );
+	}
+endif;
+if ( ! function_exists( 'vc_gitem_create_link_real' ) ) :
+	/**
+	 * Create real link.
+	 *
+	 * @param array $atts
+	 * @param WP_Post $post
+	 * @param string $default_class
+	 * @param string $title
+	 * @return string
+	 * @deprecated 9.1 use Vc_Grid_Item::create_link_real()
+	 */
+	function vc_gitem_create_link_real( $atts, $post, $default_class = '', $title = '' ) {
+		_deprecated_function( 'vc_gitem_create_link_real', '9.1', 'Vc_Grid_Item::create_link_real' );
+		require_once vc_path_dir( 'PARAMS_DIR', 'vc_grid_item/class-vc-grid-item.php' );
+
+		return Vc_Grid_Item::create_link_real( $atts, $post, $default_class, $title );
+	}
+endif;
+if ( ! function_exists( 'vc_gitem_post_data_get_link_link_frontend_editor' ) ) :
+	/**
+	 * Get link.
+	 *
+	 * @param string $link
+	 * @return string
+	 * @deprecated 9.1 use Vc_Grid_Item::get_link_frontend_editor()
+	 */
+	function vc_gitem_post_data_get_link_link_frontend_editor( $link ) {
+		_deprecated_function( 'vc_gitem_post_data_get_link_link_frontend_editor', '9.1', 'Vc_Grid_Item::get_link_frontend_editor' );
+		require_once vc_path_dir( 'PARAMS_DIR', 'vc_grid_item/class-vc-grid-item.php' );
+
+		return Vc_Grid_Item::get_link_frontend_editor( $link );
+	}
+endif;
+if ( ! function_exists( 'wpb_remove_custom_html' ) ) :
+	/**
+	 * Used to remove raw_html/raw_js elements from content.
+	 *
+	 * @param string $content
+	 * @return string
+	 * @since 6.3.0
+	 * @deprecated 9.1 use vc_manager()->vc()->postAdmin()->remove_custom_html()
+	 */
+	function wpb_remove_custom_html( $content ) {
+		_deprecated_function( 'wpb_remove_custom_html', '9.1', 'vc_manager()->vc()->postAdmin()->remove_custom_html()' );
+
+		return vc_manager()->vc()->postAdmin()->remove_custom_html( $content );
+	}
+endif;
+if ( ! function_exists( 'wpb_remove_custom_onclick' ) ) :
+	/**
+	 * Remove custom onclick.
+	 *
+	 * @param array $match_list
+	 * @return string
+	 * @deprecated 9.1 use vc_manager()->vc()->postAdmin()->remove_custom_onclick()
+	 */
+	function wpb_remove_custom_onclick( $match_list ) {
+		_deprecated_function( 'wpb_remove_custom_onclick', '9.1', 'vc_manager()->vc()->postAdmin()->remove_custom_onclick()' );
+
+		return vc_manager()->vc()->postAdmin()->remove_custom_onclick( $match_list );
+	}
+endif;
+if ( ! function_exists( 'wpb_get_elements_with_custom_html' ) ) :
+	/**
+	 * Get elements list that use custom html in our plugin core.
+	 *
+	 * @return array
+	 * @since 7.8
+	 * @deprecated 9.1 use vc_manager()->vc()->postAdmin()->get_elements_with_custom_html()
+	 */
+	function wpb_get_elements_with_custom_html() {
+		_deprecated_function( 'wpb_get_elements_with_custom_html', '9.1', 'vc_manager()->vc()->postAdmin()->get_elements_with_custom_html()' );
+
+		return vc_manager()->vc()->postAdmin()->get_elements_with_custom_html();
+	}
+endif;
+
+/**
+ * Shortcode attributes
+ *
+ * @return array
+ */
+function vc_btn_element_params() { // phpcs:ignore:CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
+
+	$pixel_icons = vc_get_shared( 'pixel icons' );
+	require_once vc_path_dir( 'CONFIG_DIR', 'content/vc-icon-element.php' );
+
+	$icons_params = vc_map_integrate_shortcode(
+		vc_icon_element_params(),
+		'i_',
+		esc_html__( 'Icon', 'js_composer' ),
+		[
+			'include_only_regex' => '/^(type|icon_\w*)/', // we need only type, icon_fontawesome, icon_blabla..., NOT color and etc.
+		],
+		[
+			'element' => 'add_icon',
+			'value' => 'true',
+		]
+	);
+	// populate integrated vc_icons params.
+	if ( $icons_params ) {
+		foreach ( $icons_params as $key => $param ) {
+			if ( is_array( $param ) && ! empty( $param ) ) {
+				if ( 'i_type' === $param['param_name'] ) {
+					// append pixelicons to dropdown.
+					$icons_params[ $key ]['value'][ esc_html__( 'Pixel', 'js_composer' ) ] = 'pixelicons';
+				}
+				if ( isset( $param['admin_label'] ) ) {
+					// remove admin label.
+					unset( $icons_params[ $key ]['admin_label'] );
+				}
+			}
+		}
+	}
+	$params = array_merge( [
+		[
+			'type' => 'textfield',
+			'heading' => esc_html__( 'Text', 'js_composer' ),
+			'param_name' => 'title',
+			// fully compatible to btn1 and btn2.
+			'value' => esc_html__( 'Text on the button', 'js_composer' ),
+			'section' => 'general',
+		],
+		[
+			'type' => 'link',
+			'heading' => esc_html__( 'URL', 'js_composer' ),
+			'param_name' => 'link',
+			'section' => 'general',
+		],
+		[
+			'type' => 'dropdown',
+			'heading' => esc_html__( 'Shape', 'js_composer' ),
+			'param_name' => 'shape',
+			// need to be converted.
+			'value' => [
+				esc_html__( 'Rounded', 'js_composer' ) => 'rounded',
+				esc_html__( 'Square', 'js_composer' ) => 'square',
+				esc_html__( 'Round', 'js_composer' ) => 'round',
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+		[
+			'type' => 'button_group',
+			'heading' => esc_html__( 'Alignment', 'js_composer' ),
+			'param_name' => 'align',
+			// compatible with btn2, default left to be compatible with btn1.
+			'value'       => vc_config()->get_text_align_param_value( [ 'justify' ] ),
+			'settings' => [
+				'default' => 'left',
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+		[
+			'type' => 'button_group',
+			'heading' => esc_html__( 'Size', 'js_composer' ),
+			'param_name' => 'size',
+			// compatible with btn2, default md, but need to be converted from btn1 to btn2.
+			'value' => vc_config()->get_size_param_value( [ 'xs', 'sm', 'md', 'lg' ] ),
+			'settings' => [
+				'default' => 'md',
+			],
+			'section' => 'general',
+		],
+		[
+			'type' => 'dropdown',
+			'heading' => esc_html__( 'Style', 'js_composer' ),
+			'param_name' => 'style',
+			'value' => [
+				esc_html__( 'Modern', 'js_composer' ) => 'modern',
+				esc_html__( 'Classic', 'js_composer' ) => 'classic',
+				esc_html__( 'Flat', 'js_composer' ) => 'flat',
+				esc_html__( 'Outline', 'js_composer' ) => 'outline',
+				esc_html__( '3d', 'js_composer' ) => '3d',
+				esc_html__( 'Custom', 'js_composer' ) => 'custom',
+				esc_html__( 'Outline custom', 'js_composer' ) => 'outline-custom',
+				esc_html__( 'Gradient', 'js_composer' ) => 'gradient-custom',
+			],
+			'section' => 'general',
+		],
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'Start color', 'js_composer' ),
+			'param_name' => 'gradient_custom_color_1',
+			'settings' => [
+				'default_colorpicker_color' => '#dd3333',
+			],
+			'param_holder_class' => 'vc_colored-dropdown vc_btn3-colored-dropdown',
+			'value' => '#dd3333',
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'gradient-custom' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'End color', 'js_composer' ),
+			'param_name' => 'gradient_custom_color_2',
+			'settings' => [
+				'default_colorpicker_color' => '#eeee22',
+			],
+			'param_holder_class' => 'vc_colored-dropdown vc_btn3-colored-dropdown',
+			'value' => '#eeee22',
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'gradient-custom' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'Text', 'js_composer' ),
+			'param_name' => 'gradient_text_color',
+			'settings' => [
+				'default_colorpicker_color' => '#ffffff',
+			],
+			'param_holder_class' => 'vc_colored-dropdown vc_btn3-colored-dropdown',
+			'value' => '#ffffff',
+			// must have default color grey.
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'gradient-custom' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'Background', 'js_composer' ),
+			'param_name' => 'custom_background',
+			'settings' => [
+				'default_colorpicker_color' => '#ebebeb',
+				'default' => '#ebebeb',
+			],
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'custom', 'modern', 'classic', 'flat', '3d' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'Hover background', 'js_composer' ),
+			'param_name' => 'custom_hover_background',
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'custom', 'modern', 'classic', 'flat', 'outline' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'Text', 'js_composer' ),
+			'param_name' => 'custom_text',
+			'settings' => [
+				'default_colorpicker_color' => '#666',
+				'default' => '#666',
+			],
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'custom', 'modern', 'classic', 'flat', 'outline', '3d' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'Hover text', 'js_composer' ),
+			'param_name' => 'custom_hover_text',
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'custom', 'modern', 'classic', 'flat', 'outline' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'Border', 'js_composer' ),
+			'param_name' => 'custom_border',
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'custom', 'modern', 'outline', '3d' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'Hover border', 'js_composer' ),
+			'param_name' => 'custom_hover_border',
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'custom', 'modern', 'outline' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'Outline and text', 'js_composer' ),
+			'param_name' => 'outline_custom_color',
+			'settings' => [
+				'default_colorpicker_color' => '#666',
+				'default' => '#666',
+			],
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'outline-custom' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'Hover background', 'js_composer' ),
+			'param_name' => 'outline_custom_hover_background',
+			'settings' => [
+				'default_colorpicker_color' => '#666',
+				'default' => '#666',
+			],
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'outline-custom' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+		[
+			'type' => 'colorpicker',
+			'heading' => esc_html__( 'Hover text', 'js_composer' ),
+			'param_name' => 'outline_custom_hover_text',
+			'settings' => [
+				'default_colorpicker_color' => '#fff',
+				'default' => '#fff',
+			],
+			'dependency' => [
+				'element' => 'style',
+				'value' => [ 'outline-custom' ],
+			],
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'general',
+		],
+
+		[
+			'type' => 'toggle',
+			'heading' => esc_html__( 'Full width', 'js_composer' ),
+			'param_name' => 'button_block',
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'secondary',
+		],
+		[
+			'type' => 'toggle',
+			'heading' => esc_html__( 'Onclick action', 'js_composer' ),
+			'param_name' => 'custom_onclick',
+			'description' => esc_html__( 'Insert inline onclick javascript action.', 'js_composer' ),
+			'edit_field_class' => 'vc_col-xs-6',
+			'section' => 'secondary',
+		],
+		[
+			'type' => 'textfield',
+			'heading' => esc_html__( 'On click code', 'js_composer' ),
+			'param_name' => 'custom_onclick_code',
+			'description' => esc_html__( 'Enter onclick action code.', 'js_composer' ),
+			'dependency' => [
+				'element' => 'custom_onclick',
+				'not_empty' => true,
+			],
+			'section' => 'secondary',
+		],
+		[
+			'type' => 'toggle',
+			'heading' => esc_html__( 'Icon', 'js_composer' ),
+			'param_name' => 'add_icon',
+			'section' => 'secondary',
+		],
+		[
+			'type' => 'button_group',
+			'heading' => esc_html__( 'Alignment', 'js_composer' ),
+			'param_name' => 'i_align',
+			'value' => vc_config()->get_text_align_param_value( [ 'center', 'justify' ] ),
+			'settings' => [
+				'default' => 'left',
+			],
+			'dependency' => [
+				'element' => 'add_icon',
+				'value' => 'true',
+			],
+			'group' => esc_html__( 'Icon', 'js_composer' ),
+		],
+	], $icons_params
+	);
+
+	// class WPBakeryShortCode_Vc_Btn.
+	return [
+		'name' => esc_html__( 'Old Button', 'js_composer' ),
+		'base' => 'vc_btn',
+		'icon' => 'icon-wpb-ui-button',
+		'element_default_class' => 'vc_do_btn',
+		'category' => [
+			esc_html__( 'Content', 'js_composer' ),
+		],
+		'description' => esc_html__( 'Eye catching button', 'js_composer' ),
+		'params' => array_merge( $params, vc_config()->get_css_animation_config(), vc_config()->get_general_advanced_settings(), vc_config()->get_design_options_tab( [ 'margin-bottom' => '22px' ] ) ),
+		'js_view' => 'VcButton3View',
+		'custom_markup' => '{{title}}<div class="vc_btn3-container"><button class="vc_general vc_btn3 vc_btn3-size-sm vc_btn3-shape-{{ params.shape }} vc_btn3-style-{{ params.style }} vc_btn3-color-{{ params.color }}">{{{ params.title }}}</button></div>',
+		'sections' => array_merge( [ 'general', 'secondary' ], vc_config()->get_advanced_sections() ),
+		'deprecated' => '9.1',
+	];
+}

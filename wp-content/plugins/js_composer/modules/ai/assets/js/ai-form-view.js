@@ -80,7 +80,7 @@
 			$.ajax({
 				type: 'POST',
 				url: window.ajaxurl,
-				timeout: 20000,
+				timeout: 20000, // you can configure timeout to 1 when need to debug cache.
 				data: data
 			}).done( function ( response ) {
 				if ( !_this.isGenerating ) {

@@ -30,7 +30,7 @@ class Vc_Modules_Manager {
 	 * Modules settings value.
 	 *
 	 * @since 7.7
-	 * @var array
+	 * @var null|array
 	 */
 	public static $settings_value;
 
@@ -272,13 +272,12 @@ class Vc_Modules_Manager {
 			return in_array( $module_slug, self::$turn_on_list );
 		}
 
-		if ( is_array( $module_slug ) ) {
-			foreach ( $module_slug as $slug ) {
-				if ( in_array( $slug, self::$turn_on_list ) ) {
-					return true;
-				}
+		foreach ( $module_slug as $slug ) {
+			if ( in_array( $slug, self::$turn_on_list ) ) {
+				return true;
 			}
 		}
+
 		return false;
 	}
 	/**
@@ -393,17 +392,16 @@ class Vc_Modules_Manager {
 	}
 
 	/**
-	 * Get value of modules settings option.
-	 * We keep there modules tab plugin settings parameters.
+	 * Trigger a module configuration error.
+	 *
+	 * We want to prevent user to do wrong things with module, so it ok that error looks like fatal there.
 	 *
 	 * @param string $message
 	 *
 	 * @since 7.7
 	 */
 	public function output_error( $message ) {
-		// we want to prevent user to do wrong things with module, so it ok that error looks like fatal there.
-        // phpcs:ignore
-        trigger_error( esc_html($message), E_USER_ERROR );
+		function_exists( 'wp_trigger_error' ) && wp_trigger_error( '', esc_html( $message ), E_USER_ERROR );
 	}
 
 	/**

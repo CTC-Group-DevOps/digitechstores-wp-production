@@ -1,5 +1,60 @@
 *** WooCommerce Product Bundles ***
 
+= 8.7.1 - 2026-11-18 =
+* Fix - Prevent shipping package warnings when Local Pickup requests packages before cart totals are calculated.
+* Tweak - Raised minimum required WooCommerce to 11.2 and declared compatibility with WooCommerce 11.3.
+* Dev - Update development and CI tooling to Node.js 24.22.3.
+
+= 8.7.0 - 2026-11-11 =
+* Add - Added selected variation stock to bundle configuration and editing forms in orders.
+* Add - Added a separate percentage discount for the sign-up fee of individually-priced bundled subscriptions.
+* Add - Added an optional thumbnail override for each bundled item.
+* Add - Added an optional stock sync limit to the Product Bundles WP-CLI command.
+* Fix - Added a visible keyboard focus outline to the bundled product link icon, for themes that remove link outlines.
+* Tweak - Ran database updates with Action Scheduler instead of loopback requests.
+* Dev - Replaced an internal WooCommerce class with the public OrderUtil API when reading the HPOS orders table name in the tracker.
+* Dev - Updated CI setup for Ubuntu 26.04 runners.
+* Dev - Updated Abilities tests for WooCommerce's loader initialization.
+
+= 8.6.0 - 2026-11-04 =
+* Add - Added REST API support for bundle-sells headings and discounts.
+* Add - Added support for selecting bundled variations by ID without supplying their fixed attributes.
+* Fix - Made bundled item data caching compatible with object cache prefetching.
+* Fix - Fixed Memberships discounts on bundled items reverting to full price in the cart and at checkout.
+* Fix - Fixed bundle prices in product structured data ignoring the shop tax display setting and losing the regular price of bundles on sale.
+* Fix - Fix parent item prices in the Checkout block.
+* Fix - Fixed product editor crashes with custom product data stores when adding products.
+* Fix - Rejected discounts outside 0–100 in REST product requests, CSV imports and runtime overrides; zero-percent bundle-sells imports now clear existing discounts.
+* Fix - Reduced memory use when loading repeated bundle products in admin lists.
+* Fix - Fixed Name Your Price inputs when configuring and editing bundles in orders.
+* Tweak - Limited the cart quantity inputs of bundles and bundled items to the stock of the bundled products.
+* Dev - Added a helper to identify product bundle edit screens.
+* Dev - Updated stock-filter regression tests for WooCommerce 11.3.
+
+= 8.5.17 - 2026-10-29 =
+* Fix - Corrected stock availability for minimum-size bundles containing variable products; bundles without enough stock in any single variation now show out of stock.
+* Fix - Excluded bundled quantities from interactive Product Button cart counts on WooCommerce 11.3 and later.
+* Fix - Fixed a fatal error in the Bundles analytics stats REST endpoint when a page past the last one was requested.
+* Fix - Fixed a fatal error when a composite with a bundle component was added to an order without a component quantity.
+* Fix - Fixed the regular price shown for a variable bundled item before a variation is chosen.
+* Fix - Fixed WC_PB_Compatibility::is_item_subscription() never recognizing a subscription order item object.
+* Fix - Fixed bundles in composites added to orders outside the cart, such as through the REST API, always getting a quantity of 1.
+* Fix - Fixed bundled items being listed twice in Print Invoices and Packing Lists packing lists and pick lists grouped by order when they belong to a different category than their bundle.
+* Fix - Corrected bundled product image link semantics when the lightbox is disabled and added Space key support when it is enabled.
+* Fix - Fixed the translation of the bundled items sold title in the revenue statistics REST schema.
+* Fix - Prevented Safari from scrolling to the top when adding a bundled product in the product editor.
+* Fix - Fixed bundled variation weights and dimensions not updating in Additional information.
+* Fix - Fixed bundles with insufficient stock showing up in Product Collection blocks filtered by "In stock" status.
+* Tweak - Linked bundle revenue report stock statuses to the relevant stock report or product editor.
+* Dev - Fixed PHPStan level 7 findings that needed a product decision.
+* Dev - Raised the PHPStan analysis level to 8.
+* Dev - Corrected docblock types reported by PHPStan level 9.
+* Dev - Corrected docblock types reported by PHPStan level 10.
+* Dev - Checked integrations in PHPStan against generated stubs from woocommerce/php-stubs.
+* Dev - Resolved PHPStan baseline entries without changing behavior.
+* Dev - Kept the PHPStan integration stubs up to date without manual changes.
+* Dev - Updated QIT CLI to 1.3.3.
+
 = 8.5.16 - 2026-10-21 =
 * Fix - Fixed bundled item discounts not applying to the cart totals calculated when reordering with Order Again.
 * Fix - Stopped bundle stock emails from removing a store's own transactional email deferral filter.

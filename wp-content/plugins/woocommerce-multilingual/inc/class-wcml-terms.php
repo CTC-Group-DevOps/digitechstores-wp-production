@@ -6,7 +6,12 @@ use WCML\Utilities\WCTaxonomies;
 class WCML_Terms {
 	const PRIORITY_AFTER_WC_CACHE_HELPER = 20;
 
+	const PRIORITY_BEFORE_WC_FORCE_DEFAULT_TERM = 9;
+	const PRIORITY_AFTER_WC_FORCE_DEFAULT_TERM  = 11;
+
 	const TERM_LOOKUP_CACHE_GROUP = 'wcml_term_lookup';
+
+	const TERM_ORDER_META_KEY = 'order';
 
 	const PRODUCT_SHIPPING_CLASS           = 'product_shipping_class';
 	const PRODUCT_BRAND                    = 'product_brand';
@@ -17,6 +22,8 @@ class WCML_Terms {
 	private $woocommerce_wpml;
 	private $sitepress;
 	private $wpdb;
+	private $defaultCategoryProductIds = [];
+	private $seedingDefaultCategories = false;
 
 	public function __construct( woocommerce_wpml $woocommerce_wpml, \WPML\Core\ISitePress $sitepress, wpdb $wpdb ) {
 		$this->woocommerce_wpml = $woocommerce_wpml;
@@ -26,7 +33,8 @@ class WCML_Terms {
 
 	public function add_hooks() {
 		if ( 1 === getSetting( 'products_sync_order', 1 ) ) {
-			add_action( 'update_term_meta', [ $this, 'sync_term_order' ], 100, 4 );
+			$this->add_term_order_sync_hooks();
+			add_action( 'created_term_translation', [ $this, 'copy_term_order_from_original' ], 20, 3 );
 		}
 
 		add_action( 'created_term', [ $this, 'translated_terms_status_update' ], 10, 3 );
@@ -47,10 +55,14 @@ class WCML_Terms {
 
 		if ( is_admin() ) {
 			add_action( 'admin_menu', [ $this, 'admin_menu_setup' ] );
-
-			add_filter( 'pre_option_default_product_cat', [ $this, 'pre_option_default_product_cat' ] );
-			add_filter( 'update_option_default_product_cat', [ $this, 'update_option_default_product_cat' ], 1, 2 );
+			add_action( 'admin_init', [ $this, 'seed_missing_default_categories_in_admin' ] );
 		}
+
+		add_filter( 'pre_option_default_product_cat', [ $this, 'pre_option_default_product_cat' ] );
+		add_filter( 'update_option_default_product_cat', [ $this, 'update_option_default_product_cat' ], 1, 2 );
+		add_action( 'icl_update_active_languages', [ $this, 'seed_missing_default_categories' ] );
+		add_action( 'set_object_terms', [ $this, 'setDefaultCategoryLanguage' ], self::PRIORITY_BEFORE_WC_FORCE_DEFAULT_TERM, 5 );
+		add_action( 'set_object_terms', [ $this, 'resetDefaultCategoryLanguage' ], self::PRIORITY_AFTER_WC_FORCE_DEFAULT_TERM );
 
 		add_action( 'delete_term', [ $this, 'wcml_delete_term' ], 10, 4 );
 		add_filter( 'get_the_terms', [ $this, 'shipping_terms' ], 10, 3 );
@@ -58,6 +70,7 @@ class WCML_Terms {
 
 		add_filter( 'woocommerce_get_product_terms', [ $this, 'get_product_terms_filter' ], 10, 4 );
 		add_action( 'created_term_translation', [ $this, 'set_flag_to_sync' ], 10, 3 );
+		add_action( 'created_term_translation', [ $this, 'repoint_default_category_on_translation' ], 10, 3 );
 
 		add_filter( 'woocommerce_get_product_subcategories_cache_key', [ $this, 'add_lang_parameter_to_cache_key' ] );
 
@@ -125,56 +138,98 @@ class WCML_Terms {
 	}
 
 	private function sync_term_order_in_default_language( $lang ) {
-		$taxes = wc_get_attribute_taxonomies();
-
-		if ( $taxes ) {
-			foreach ( $taxes as $woo_tax ) {
-				$tax      = WCTaxonomies::TAXONOMY_PREFIX_ATTRIBUTE . $woo_tax->attribute_name;
-				$meta_key = 'order_' . $tax;
-				$terms = get_terms( $tax );
-				if ( $terms ) {
-					foreach ( $terms as $term ) {
-										$term_order   = get_term_meta( $term->term_id, $meta_key, true );
-										$trid         = $this->sitepress->get_element_trid( $term->term_taxonomy_id, 'tax_' . $tax );
-										$translations = $this->sitepress->get_element_translations( $trid, 'tax_' . $tax );
-						if ( $translations ) {
-							foreach ( $translations as $trans ) {
-								if ( $trans->language_code != $lang ) {
-									update_term_meta( $trans->term_id, $meta_key, $term_order );
-								}
-							}
-						}
-					}
-				}
-			}
+		$taxonomies = [];
+		foreach ( (array) wc_get_attribute_taxonomies() as $woo_tax ) {
+			$taxonomies[] = WCTaxonomies::TAXONOMY_PREFIX_ATTRIBUTE . $woo_tax->attribute_name;
 		}
+		$taxonomies[] = WCTaxonomies::TAXONOMY_PRODUCT_CATEGORY;
 
-		$terms = get_terms( WCTaxonomies::TAXONOMY_PRODUCT_CATEGORY );
-		if ( $terms ) {
+		foreach ( $taxonomies as $taxonomy ) {
+			$terms = get_terms(
+				[
+					'taxonomy'   => $taxonomy,
+					'hide_empty' => false,
+				]
+			);
+			if ( ! is_array( $terms ) ) {
+				continue;
+			}
+
 			foreach ( $terms as $term ) {
-				$term_order   = get_term_meta( $term->term_id, 'order', true );
-				$trid         = $this->sitepress->get_element_trid( $term->term_taxonomy_id, 'tax_product_cat' );
-				$translations = $this->sitepress->get_element_translations( $trid, 'tax_product_cat' );
-				if ( $translations ) {
-					foreach ( $translations as $trans ) {
-						if ( $trans->language_code != $lang ) {
-							update_term_meta( $trans->term_id, 'order', $term_order );
-						}
+				$term_order = get_term_meta( $term->term_id, self::TERM_ORDER_META_KEY, true );
+				if ( '' === $term_order || false === $term_order ) {
+					continue;
+				}
+
+				$element_type = 'tax_' . $taxonomy;
+				$trid         = $this->sitepress->get_element_trid( $term->term_taxonomy_id, $element_type );
+				$translations = $trid ? $this->sitepress->get_element_translations( $trid, $element_type ) : [];
+				foreach ( (array) $translations as $translation ) {
+					if ( $translation->language_code !== $lang ) {
+						$this->write_term_order( (int) $translation->term_id, $term_order );
 					}
 				}
 			}
 		}
+	}
 
+	public function copy_term_order_from_original( $taxonomy, $term_taxonomy_id, $language_code ) {
+		if ( ! $term_taxonomy_id || ! WCTaxonomies::isProductCategoryOrAttribute( (string) $taxonomy ) ) {
+			return;
+		}
+
+		$element_type = 'tax_' . $taxonomy;
+		$trid         = $this->sitepress->get_element_trid( (int) $term_taxonomy_id, $element_type );
+		$translations = $trid ? (array) $this->sitepress->get_element_translations( $trid, $element_type, false, false, true ) : [];
+
+		$original = null;
+		foreach ( $translations as $translation ) {
+			if ( ! empty( $translation->original ) ) {
+				$original = $translation;
+				break;
+			}
+		}
+		if ( ! $original ) {
+			return;
+		}
+
+		$term_order = get_term_meta( (int) $original->term_id, self::TERM_ORDER_META_KEY, true );
+		if ( '' === $term_order || false === $term_order ) {
+			return;
+		}
+
+		foreach ( $translations as $translation ) {
+			if ( empty( $translation->original ) ) {
+				$this->write_term_order( (int) $translation->term_id, $term_order );
+			}
+		}
+	}
+
+	private function write_term_order( $term_id, $term_order ) {
+		if ( $term_id && (string) get_term_meta( $term_id, self::TERM_ORDER_META_KEY, true ) !== (string) $term_order ) {
+			update_term_meta( $term_id, self::TERM_ORDER_META_KEY, $term_order );
+		}
+	}
+
+	private function add_term_order_sync_hooks() {
+		add_action( 'update_term_meta', [ $this, 'sync_term_order' ], 100, 4 );
+		add_action( 'added_term_meta', [ $this, 'sync_term_order' ], 100, 4 );
+	}
+
+	private function remove_term_order_sync_hooks() {
+		remove_action( 'update_term_meta', [ $this, 'sync_term_order' ], 100 );
+		remove_action( 'added_term_meta', [ $this, 'sync_term_order' ], 100 );
 	}
 
 	public function sync_term_order( $meta_id, $object_id, $meta_key, $meta_value ) {
-		remove_action( 'update_term_meta', [ $this, 'sync_term_order' ], 100 );
-
-		$wc_before_term_meta = get_option( 'db_version' ) < 34370;
-
 		if ( ! isset( $_POST['thetaxonomy'] ) || ! taxonomy_exists( $_POST['thetaxonomy'] ) || ! WCTaxonomies::isProductCategoryOrAttribute( $_POST['thetaxonomy'] ) || substr( $meta_key, 0, 5 ) !== 'order' ) {
 			return;
 		}
+
+		$this->remove_term_order_sync_hooks();
+
+		$wc_before_term_meta = get_option( 'db_version' ) < 34370;
+
 		$tax = filter_input( INPUT_POST, 'thetaxonomy', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
 
 		$term_taxonomy_id = $this->wpdb->get_var( $this->wpdb->prepare( "SELECT term_taxonomy_id FROM {$this->wpdb->term_taxonomy} WHERE term_id=%d AND taxonomy=%s", $object_id, $tax ) );
@@ -200,7 +255,7 @@ class WCML_Terms {
 			}
 		}
 
-		add_action( 'update_term_meta', [ $this, 'sync_term_order' ], 100, 4 );
+		$this->add_term_order_sync_hooks();
 
 	}
 
@@ -573,6 +628,16 @@ class WCML_Terms {
 
 				if ( $language != $default_language && $translation->element_id ) {
 
+					$termTranslations = $is_taxonomy_translatable ? $this->getTranslationsOfTermsOfOtherLanguage( (int) $translation->element_id, $taxonomy, $language ) : [];
+					if ( $preview && $termTranslations ) {
+						$needs_sync = true;
+						break 2;
+					}
+					foreach ( $termTranslations as $termId => $translatedTermId ) {
+						wp_set_post_terms( $translation->element_id, [ $translatedTermId ], $taxonomy, true );
+						wp_remove_object_terms( $translation->element_id, $termId, $taxonomy );
+					}
+
 					$terms_of_translation = wp_get_post_terms( $translation->element_id, $taxonomy );
 
 					$translation_term_ids = [];
@@ -601,7 +666,7 @@ class WCML_Terms {
 								$updated_terms = array_unique( array_map( 'intval', $updated_terms ) );
 							}
 
-							$suspendedDefaultTerm = ! $term_ids && 'product_cat' === $taxonomy
+							$suspendedDefaultTerm = 'product_cat' === $taxonomy
 								&& remove_action( 'set_object_terms', [ \WC_Post_Data::class, 'force_default_term' ], 10 );
 
 							try {
@@ -701,6 +766,35 @@ class WCML_Terms {
 		}
 
 		return $out;
+	}
+
+	private function getTranslationsOfTermsOfOtherLanguage( int $postId, string $taxonomy, string $language ): array {
+		$wpdb  = $this->wpdb;
+		$terms = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT tt.term_id, tt.term_taxonomy_id
+				FROM {$wpdb->term_relationships} tr
+				JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+				WHERE tr.object_id = %d AND tt.taxonomy = %s",
+				$postId,
+				$taxonomy
+			)
+		);
+
+		$termTranslations = [];
+		foreach ( $terms as $term ) {
+			$termLanguage = apply_filters( 'wpml_element_language_code', null, [ 'element_id' => (int) $term->term_taxonomy_id, 'element_type' => $taxonomy ] );
+			if ( ! $termLanguage || $termLanguage === $language ) {
+				continue;
+			}
+
+			$translatedTermId = (int) apply_filters( 'wpml_object_id', (int) $term->term_id, $taxonomy, false, $language );
+			if ( $translatedTermId ) {
+				$termTranslations[ (int) $term->term_id ] = $translatedTermId;
+			}
+		}
+
+		return $termTranslations;
 	}
 
 	public function shipping_terms( $terms, $post_id, $taxonomy ) {
@@ -1038,6 +1132,76 @@ class WCML_Terms {
 		return $this->setCachedTermLookup( $cacheKey, $result );
 	}
 
+	public function prefetchTermLookups( string $taxonomy, array $slugs, array $languages ): void {
+		$rowsBySlug = [];
+		foreach ( array_map( 'sanitize_title', $slugs ) as $slug ) {
+			if ( '' !== $slug && ! $this->getCachedTermLookup( "id_by_slug|$taxonomy|$slug" ) ) {
+				$rowsBySlug[ $slug ] = [];
+			}
+		}
+		if ( ! $rowsBySlug ) {
+			return;
+		}
+
+		$wpdb = $this->wpdb;
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT tt.term_id, tt.term_taxonomy_id, t.slug FROM {$wpdb->terms} AS t
+                        INNER JOIN {$wpdb->term_taxonomy} AS tt ON t.term_id = tt.term_id
+                        WHERE tt.taxonomy = %s AND t.slug IN (" . implode( ',', array_fill( 0, count( $rowsBySlug ), '%s' ) ) . ')',
+				array_merge( [ $taxonomy ], array_keys( $rowsBySlug ) )
+			)
+		);
+		foreach ( (array) $rows as $row ) {
+			if ( ! isset( $rowsBySlug[ $row->slug ] ) ) {
+				return;
+			}
+			$rowsBySlug[ $row->slug ][] = $row;
+		}
+
+		$ttids = [];
+		foreach ( $rowsBySlug as $slug => $matches ) {
+			if ( count( $matches ) < 2 ) {
+				$this->setCachedTermLookup( "id_by_slug|$taxonomy|$slug", $matches ? $matches[0]->term_id : null );
+			}
+			if ( 1 === count( $matches ) ) {
+				$ttids[ $matches[0]->term_id ] = (int) $matches[0]->term_taxonomy_id;
+			}
+		}
+		if ( ! $ttids ) {
+			return;
+		}
+		$this->sitepress->term_translations()->prefetch_ids( array_values( $ttids ) );
+
+		$rowsById = [];
+		foreach ( array_keys( $ttids ) as $termId ) {
+			foreach ( $languages as $language ) {
+				$id = (int) apply_filters( 'wpml_object_id', $termId, $taxonomy, true, $language );
+				if ( $id && ! $this->getCachedTermLookup( "by_id|$id|$taxonomy" ) ) {
+					$rowsById[ $id ] = null;
+				}
+			}
+		}
+		if ( ! $rowsById ) {
+			return;
+		}
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM {$wpdb->terms} t
+                        JOIN {$wpdb->term_taxonomy} x ON x.term_id = t.term_id
+                        WHERE x.taxonomy = %s AND t.term_id IN (" . implode( ',', array_fill( 0, count( $rowsById ), '%d' ) ) . ')',
+				array_merge( [ $taxonomy ], array_keys( $rowsById ) )
+			)
+		);
+		foreach ( (array) $rows as $row ) {
+			$rowsById[ (int) $row->term_id ] = $row;
+		}
+		foreach ( $rowsById as $id => $row ) {
+			$this->setCachedTermLookup( "by_id|$id|$taxonomy", $row );
+		}
+	}
+
 	public function wcml_get_term_by_taxonomy_id( $term_taxonomy_id, $taxonomy ) {
 		$cacheKey = "by_ttid|$term_taxonomy_id|$taxonomy";
 
@@ -1103,16 +1267,45 @@ class WCML_Terms {
 		return true;
 	}
 
-	public function pre_option_default_product_cat() {
+	public function setDefaultCategoryLanguage( $objectId, $terms, $ttIds, $taxonomy, $append ) {
+		$this->defaultCategoryProductIds[] = ! $append && 'product_cat' === $taxonomy && ! $ttIds ? (int) $objectId : null;
+	}
 
-		$lang = $this->sitepress->get_current_language();
+	public function resetDefaultCategoryLanguage() {
+		array_pop( $this->defaultCategoryProductIds );
+	}
+
+	public function pre_option_default_product_cat() {
+		if ( $this->seedingDefaultCategories ) {
+			return false;
+		}
+
+		$productId = end( $this->defaultCategoryProductIds );
+		$lang      = ( $productId ? $this->sitepress->get_language_for_element( $productId, 'post_product' ) : null )
+			?: $this->sitepress->get_current_language();
 
 		$lang          = $lang === 'all' ? $this->sitepress->get_default_language() : $lang;
 		$wcml_settings = $this->woocommerce_wpml->get_settings();
 		$ttid          = isset( $wcml_settings['default_categories'][ $lang ] ) ? (int) $wcml_settings['default_categories'][ $lang ] : 0;
 
-		return $ttid === 0
-			? false : $this->wpdb->get_var(
+		if ( $ttid === 0 ) {
+			$defaultLang = $this->sitepress->get_default_language();
+			$ttid        = isset( $wcml_settings['default_categories'][ $defaultLang ] ) ? (int) $wcml_settings['default_categories'][ $defaultLang ] : 0;
+		}
+
+		if ( $ttid === 0 ) {
+			return false;
+		}
+
+		$cache_key = 'default_product_cat|' . $ttid;
+		$cached    = $this->getCachedTermLookup( $cache_key );
+		if ( $cached ) {
+			return $cached['data'];
+		}
+
+		return $this->setCachedTermLookup(
+			$cache_key,
+			$this->wpdb->get_var(
 				$this->wpdb->prepare(
 					"SELECT term_id
 		                     FROM {$this->wpdb->term_taxonomy}
@@ -1120,21 +1313,84 @@ class WCML_Terms {
 		                     AND taxonomy='product_cat'",
 					$ttid
 				)
-			);
+			)
+		);
+	}
+
+	public function seed_missing_default_categories() {
+		if ( ! taxonomy_exists( 'product_cat' ) ) {
+			return;
+		}
+
+		$wcml_settings = $this->woocommerce_wpml->get_settings();
+		$missing       = array_values(
+			array_diff(
+				array_map( 'strval', array_keys( (array) $this->sitepress->get_languages( false, true ) ) ),
+				array_map( 'strval', array_keys( (array) ( $wcml_settings['default_categories'] ?? [] ) ) )
+			)
+		);
+
+		if ( $missing ) {
+			$this->seed_default_categories( $missing );
+		}
+	}
+
+	public function seed_missing_default_categories_in_admin() {
+		if ( wp_doing_ajax() ) {
+			return;
+		}
+
+		$this->seed_missing_default_categories();
+	}
+
+	private function seed_default_categories( array $language_codes ) {
+		$this->seedingDefaultCategories = true;
+		try {
+			return WCML_Install::insert_default_categories( $language_codes );
+		} finally {
+			$this->seedingDefaultCategories = false;
+		}
 	}
 
 	public function update_option_default_product_cat( $oldvalue, $new_value ) {
 		$new_value     = $this->wpdb->get_var( $this->wpdb->prepare( "SELECT term_taxonomy_id FROM {$this->wpdb->term_taxonomy} WHERE taxonomy='product_cat' AND term_id=%d", $new_value ) );
-		$translations  = $this->sitepress->get_element_translations( $this->sitepress->get_element_trid( $new_value, 'tax_product_cat' ) );
+		$ttid          = (int) $new_value;
+		if ( ! $ttid ) {
+			return;
+		}
+
+		$translations  = $this->sitepress->get_element_translations( $this->sitepress->get_element_trid( $ttid, 'tax_product_cat' ), 'tax_product_cat' );
 		$wcml_settings = $this->woocommerce_wpml->get_settings();
 
-		if ( ! empty( $translations ) ) {
-			foreach ( $translations as $t ) {
-				$wcml_settings['default_categories'][ $t->language_code ] = $t->element_id;
+		foreach ( array_keys( $this->sitepress->get_languages( false, true ) ) as $code ) {
+			if ( isset( $translations[ $code ] ) ) {
+				$wcml_settings['default_categories'][ $code ] = (int) $translations[ $code ]->element_id;
 			}
-			if ( isset( $wcml_settings ) ) {
-				$this->woocommerce_wpml->update_settings( $wcml_settings );
-			}
+		}
+
+		$this->woocommerce_wpml->update_settings( $wcml_settings );
+	}
+
+	public function repoint_default_category_on_translation( $taxonomy, $ttid, $lang ) {
+		if ( 'product_cat' !== $taxonomy ) {
+			return;
+		}
+
+		$wcml_settings = $this->woocommerce_wpml->get_settings();
+		$defaultLang   = $this->sitepress->get_default_language();
+		if ( ! isset( $wcml_settings['default_categories'][ $defaultLang ] ) ) {
+			return;
+		}
+
+		$trid        = $this->sitepress->get_element_trid( (int) $ttid, 'tax_product_cat' );
+		$defaultTrid = $this->sitepress->get_element_trid( (int) $wcml_settings['default_categories'][ $defaultLang ], 'tax_product_cat' );
+		if ( ! $trid || ! $defaultTrid || (int) $trid !== (int) $defaultTrid ) {
+			return;
+		}
+
+		if ( ! isset( $wcml_settings['default_categories'][ $lang ] ) || (int) $wcml_settings['default_categories'][ $lang ] !== (int) $ttid ) {
+			$wcml_settings['default_categories'][ $lang ] = (int) $ttid;
+			$this->woocommerce_wpml->update_settings( $wcml_settings );
 		}
 	}
 

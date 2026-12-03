@@ -57,7 +57,7 @@ function vc_menu_page_build() {
 	} else {
 		define( 'VC_PAGE_MAIN_SLUG', 'vc-welcome' );
 	}
-	add_menu_page( esc_html__( 'WPBakery Page Builder', 'js_composer' ), esc_html__( 'WPBakery Page Builder', 'js_composer' ), 'edit_posts', VC_PAGE_MAIN_SLUG, null, vc_asset_url( 'vc/logo/wpb-logo-white_20.svg' ), 76 );
+	add_menu_page( esc_html__( 'WPBakery Page Builder', 'js_composer' ), esc_html__( 'WPBakery Page Builder', 'js_composer' ), 'edit_posts', VC_PAGE_MAIN_SLUG, '', 'none', 76 );
 	do_action( 'vc_menu_page_build' );
 }
 
@@ -73,10 +73,36 @@ function vc_network_menu_page_build() {
 	} else {
 		define( 'VC_PAGE_MAIN_SLUG', 'vc-welcome' );
 	}
-	// phpcs:ignore
-	add_menu_page( esc_html__( 'WPBakery Page Builder', 'js_composer' ), esc_html__( 'WPBakery Page Builder', 'js_composer' ), 'exist', VC_PAGE_MAIN_SLUG, null, vc_asset_url( 'vc/logo/wpb-logo-white_20.svg' ), 76 );
+	add_menu_page( esc_html__( 'WPBakery Page Builder', 'js_composer' ), esc_html__( 'WPBakery Page Builder', 'js_composer' ), 'exist', VC_PAGE_MAIN_SLUG, '', 'none', 76 ); // phpcs:ignore WordPress.WP.Capabilities.Unknown
 	do_action( 'vc_network_menu_page_build' );
+}
+
+/**
+ * Print CSS that masks the toplevel menu icon onto the same pseudo-element WordPress
+ * colors per admin color scheme (`#adminmenu .wp-menu-image:before`), so it inherits
+ * the scheme's icon color and hover/current states the way dashicon menu icons do.
+ * A plain <img> or background-image icon never receives that per-scheme coloring.
+ *
+ * @since 8.5
+ */
+function vc_dashboard_menu_icon_style() {
+	if ( ! defined( 'VC_PAGE_MAIN_SLUG' ) ) {
+		return;
+	}
+	$logo_url = vc_asset_url( 'vc/logo/wpb-logo-white_20.svg' );
+	?>
+	<style>
+		#adminmenu #toplevel_page_<?php echo esc_attr( VC_PAGE_MAIN_SLUG ); ?> .wp-menu-image:before {
+			content: '';
+			background-color: currentColor;
+			-webkit-mask: url(<?php echo esc_url( $logo_url ); ?>) no-repeat center / 20px 20px;
+			mask: url(<?php echo esc_url( $logo_url ); ?>) no-repeat center / 20px 20px;
+		}
+	</style>
+	<?php
 }
 
 add_action( 'admin_menu', 'vc_menu_page_build' );
 add_action( 'network_admin_menu', 'vc_network_menu_page_build' );
+add_action( 'admin_head', 'vc_dashboard_menu_icon_style' );
+add_action( 'network_admin_head', 'vc_dashboard_menu_icon_style' );

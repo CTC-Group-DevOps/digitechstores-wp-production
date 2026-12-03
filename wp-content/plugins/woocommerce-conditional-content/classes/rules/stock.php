@@ -1,6 +1,6 @@
 <?php
 
-class WC_Conditional_Content_Rule_Stock_Status extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Stock_Status extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'stock_status' );
@@ -27,27 +27,37 @@ class WC_Conditional_Content_Rule_Stock_Status extends WC_Conditional_Content_Ru
 		return 'Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
+	/**
+	 * Whether the product is in stock, plus its id to tell that from no product.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'product.id' => array(), 'product.is_in_stock' => array() );
+	}
 
-		$result = false;
-		$product = wc_get_product( get_the_ID() );
-		if ( $product && isset( $rule_data['condition'] ) && isset( $rule_data['operator'] ) ) {
-			$in = $product->is_in_stock();
-			if ( $rule_data['operator'] == '==' ) {
-				$result = $rule_data['condition'] == 1 ? $in : !$in;
-			}
-
-			if ( $rule_data['operator'] == '!=' ) {
-				$result = !($rule_data['condition'] == 1 ? $in : !$in);
-			}
+	/**
+	 * Whether the product's stock status is (or is not) the selected one. The
+	 * condition is '1' for in stock and '0' for out, compared loosely as before.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries product.id and product.is_in_stock.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $facts['product.id'] ) || ! isset( $rule_data['condition'], $rule_data['operator'], $facts['product.is_in_stock'] ) ) {
+			return false;
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		$in = $rule_data['condition'] == 1 ? $facts['product.is_in_stock'] : ! $facts['product.is_in_stock'];
+
+		return WCCC_Compare::truth( (bool) $in, $rule_data['operator'] ?? '' );
 	}
 
 }
 
-class WC_Conditional_Content_Rule_Stock_Level extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Stock_Level extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'stock_level' );
@@ -69,40 +79,32 @@ class WC_Conditional_Content_Rule_Stock_Level extends WC_Conditional_Content_Rul
 		return 'Text';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		global $post;
-		$result = false;
-		$product = wc_get_product( get_the_ID() );
-		if ( $product && isset( $rule_data['condition'] ) && isset( $rule_data['operator'] ) ) {
-			$stock = $product->get_stock_quantity();
-			$value = (float) $rule_data['condition'];
+	/**
+	 * The product's stock quantity, plus its id to tell "no product" from a
+	 * product whose stock is not managed.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'product.id' => array(), 'product.stock_quantity' => array() );
+	}
 
-			switch ( $rule_data['operator'] ) {
-				case '==' :
-					$result = $stock == $value;
-					break;
-				case '!=' :
-					$result = $stock != $value;
-					break;
-				case '>' :
-					$result = $stock > $value;
-					break;
-				case '<' :
-					$result = $stock < $value;
-					break;
-				case '>=' :
-					$result = $stock >= $value;
-					break;
-				case '<=' :
-					$result = $stock <= $value;
-					break;
-				default:
-					$result = false;
-					break;
-			}
+	/**
+	 * Compares the product's stock quantity against the configured amount. A
+	 * product whose stock is not managed has no quantity: false whatever the
+	 * operator.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries product.id and product.stock_quantity, null when stock is not managed.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $facts['product.id'] ) || ! isset( $rule_data['condition'], $rule_data['operator'], $facts['product.stock_quantity'] ) ) {
+			return false;
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		return WCCC_Compare::numeric( $facts['product.stock_quantity'], $rule_data['operator'], (float) $rule_data['condition'] );
 	}
 
 }

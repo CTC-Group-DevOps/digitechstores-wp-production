@@ -9,33 +9,6 @@
 	var $filesystemModal = $('.xts-request-credentials .request-filesystem-credentials-dialog');
 	var $importStatus = $('.xts-import-status');
 	var $setupWizard = $('.xts-setup-wizard');
-	var $firstHeardAboutBlock = $('.xts-first-heard-about-block');
-
-	$(document).on('click', '.xts-first-heard-about-close', function(e) {
-		e.preventDefault();
-		$firstHeardAboutBlock.removeClass('xts-shown');
-	});
-
-	$(document).on('click', '.xts-first-heard-about-btn', function(e) {
-		e.preventDefault();
-
-		$firstHeardAboutBlock.find('.xts-popup-feedback-question, .xts-popup-feedback-actions').addClass('xts-hidden');
-		$firstHeardAboutBlock.find('.xts-popup-feedback-thanks').removeClass('xts-hidden');
-
-		setTimeout(function() {
-			$firstHeardAboutBlock.removeClass('xts-shown');
-		}, 5000);
-
-		$.ajax({
-			url: woodmartConfig.ajaxUrl,
-			method: 'POST',
-			data: {
-				action: 'woodmart_first_heard_about',
-				answer: $(this).data('answer'),
-				security: woodmartConfig.import_feedback_nonce
-			}
-		})
-	});
 
 	// Lazy loading.
 	$boxContent.on('scroll', function() {
@@ -372,12 +345,6 @@
 			if ( 'base' === type ) {
 				if ( 'xml' === process ) {
 					updateProgress(15, 1);
-
-					if ($firstHeardAboutBlock.length) {
-						setTimeout(function() {
-							$firstHeardAboutBlock.addClass('xts-shown');
-						}, 3000);
-					}
 				}
 				if ( process.indexOf('images') + 1 ) {
 					let step = parseInt(process.substr(6)) + 1;

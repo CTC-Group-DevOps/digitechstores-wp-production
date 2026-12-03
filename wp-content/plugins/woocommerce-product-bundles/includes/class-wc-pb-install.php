@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Handles installation and updating tasks.
  *
  * @class    WC_PB_Install
- * @version  8.5.16
+ * @version  8.7.0
  */
 class WC_PB_Install {
 
@@ -42,6 +42,10 @@ class WC_PB_Install {
 		'8.5.16' => array(
 			'wc_pb_update_8516_refund_analytics',
 			'wc_pb_update_8516_db_version',
+		),
+		'8.5.17' => array(
+			'wc_pb_update_8517_stock_sync',
+			'wc_pb_update_8517_db_version',
 		),
 	);
 
@@ -359,6 +363,11 @@ class WC_PB_Install {
 	 */
 	private static function create_tables() {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 		$wpdb->hide_errors();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( self::get_schema() );
@@ -378,6 +387,11 @@ class WC_PB_Install {
 	 */
 	public static function upgrade_refund_analytics_schema() {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 		if ( '1' === get_option( 'wc_pb_refund_analytics_schema' ) ) {
 			return true;
 		}
@@ -479,6 +493,11 @@ class WC_PB_Install {
 	 */
 	private static function get_schema() {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$collate = '';
 
@@ -566,9 +585,34 @@ class WC_PB_Install {
 			self::init_background_updater();
 		}
 
+		// Admin requests call this until the update completes: queue its callbacks once, and only restart a queue whose action was lost.
+		$updater        = self::$background_updater;
+		$queued_through = null;
+		if ( $updater instanceof WC_PB_Background_Updater && $updater->is_update_queued() ) {
+
+			// A queue saved by an older version lacks the updates added since. Queue those, after the ones it has.
+			$queued_callbacks = $updater->get_queued_callbacks();
+			foreach ( self::$db_updates as $version => $update_callbacks ) {
+				if ( array_intersect( $update_callbacks, $queued_callbacks ) ) {
+					$queued_through = (string) $version;
+				}
+			}
+
+			if ( null !== $queued_through && (string) array_key_last( self::$db_updates ) === $queued_through ) {
+				if ( ! as_has_scheduled_action( $updater->get_cron_hook_identifier(), null, 'woocommerce-pb' ) ) {
+					$updater->dispatch();
+				}
+				return;
+			}
+		}
+
 		$update_queued = false;
 
 		foreach ( self::$db_updates as $version => $update_callbacks ) {
+
+			if ( null !== $queued_through && version_compare( (string) $version, $queued_through, '<=' ) ) {
+				continue;
+			}
 
 			if ( is_null( self::$current_db_version ) || version_compare( self::$current_db_version, $version, '<' ) ) {
 
@@ -639,6 +683,11 @@ class WC_PB_Install {
 		// Fix db index for 6.10.0 till 6.11.0.
 		if ( ! is_null( self::$current_version ) && version_compare( self::$current_version, '6.10.0' ) > -1 && version_compare( '6.11.0', self::$current_version ) > -1 ) {
 			global $wpdb;
+			/**
+			 * WordPress database abstraction object.
+			 *
+			 * @var \wpdb $wpdb
+			 */
 			$wpdb->query( "ALTER TABLE `{$wpdb->prefix}wc_order_bundle_lookup` DROP KEY `bundle_id`" );
 		}
 	}
@@ -775,7 +824,7 @@ class WC_PB_Install {
 	 *
 	 * @param   mixed $links Plugin meta links.
 	 * @param   mixed $file Plugin base file.
-	 * @return  array
+	 * @return  mixed
 	 */
 	public static function plugin_row_meta( $links, $file ) {
 

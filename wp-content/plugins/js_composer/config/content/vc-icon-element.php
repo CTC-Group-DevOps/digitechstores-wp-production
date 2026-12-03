@@ -178,22 +178,26 @@ function vc_icon_element_params() {
 			'heading' => esc_html__( 'Size', 'js_composer' ),
 			'param_name' => 'size',
 			'value' => vc_config()->get_size_param_value(),
-			'std' => 'md',
+			'settings' => [
+				'default' => 'md',
+			],
 		],
 		[
 			'type' => 'button_group',
 			'heading' => esc_html__( 'Alignment', 'js_composer' ),
 			'param_name' => 'align',
 			'value'       => vc_config()->get_text_align_param_value( [ 'justify' ] ),
-			'std' => 'left',
+			'settings' => [
+				'default' => 'left',
+			],
 			'edit_field_class' => 'vc_col-xs-6',
 		],
 		[
 			'type' => 'colorpicker',
 			'heading' => esc_html__( 'Color', 'js_composer' ),
 			'param_name' => 'custom_color',
-			'std' => '#5472D2',
 			'settings' => [
+				'default' => '#5472D2',
 				'default_colorpicker_color' => '#5472D2',
 			],
 			'edit_field_class' => 'vc_col-xs-6',
@@ -229,6 +233,7 @@ function vc_icon_element_params() {
 			'param_name' => 'link',
 		],
 	];
+	$params = vc_config()->attach_deprecated_default( $params );
 
 	return [
 		'name' => esc_html__( 'Icon', 'js_composer' ),

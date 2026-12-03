@@ -60,10 +60,6 @@ class WCML_Store_URLs_UI extends WCML_Templates_Factory {
 					'<a href="' . \WCML\Utilities\AdminUrl::getWooSettings( 'advanced' ) . '">',
 					'</a>'
 				),
-				/* translators: Link text inside a sentence on the store URLs screen; it opens the WordPress permalink settings. Lower case because it sits mid-sentence. */
-				'perm_settings'    => '<a href="' . admin_url( 'options-permalink.php' ) . '" >' . __( 'permalinks settings', 'woocommerce-multilingual' ) . '</a>',
-				/* translators: Link text on the store URLs screen; it opens the WooCommerce account settings. */
-				'account_settings' => '<a href="' . \WCML\Utilities\AdminUrl::getWooSettings( 'account' ) . '" >' . __( 'Account settings', 'woocommerce-multilingual' ) . '</a>',
 				/* translators: Column heading naming which URL part a row is about, on the store URLs screen; a slug is the readable part of a web address. */
 				'slug_type'        => __( 'Slug type', 'woocommerce-multilingual' ),
 				/* translators: Column heading above the untranslated URL part, on the store URLs screen. */
@@ -82,10 +78,6 @@ class WCML_Store_URLs_UI extends WCML_Templates_Factory {
 				'endpoint'         => __( 'Endpoint: %s', 'woocommerce-multilingual' ),
 				/* translators: %s is a slug */
 				'attribute_slug'   => __( 'Attribute slug: %s', 'woocommerce-multilingual' ),
-			],
-			'nonces'          => [
-				'edit_base'   => wp_nonce_field( 'wcml_edit_base', 'wcml_edit_base_nonce', true, false ),
-				'update_base' => wp_nonce_field( 'wcml_update_base_translation', 'wcml_update_base_nonce', true, false ),
 			],
 		];
 
@@ -138,11 +130,7 @@ class WCML_Store_URLs_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_base_translations_statuses( $base, $active_languages, $value = true ) {
-
-		$statuses = new WCML_Store_URLs_Translation_Statuses_UI( $base, $active_languages, $value, $this->woocommerce_wpml, $this->sitepress );
-
-		return $statuses->get_view();
-
+		return new WCML_Store_URLs_Translation_Statuses_UI( $base, $active_languages, $value, $this->woocommerce_wpml, $this->sitepress );
 	}
 
 	public function init_template_base_dir() {
@@ -152,6 +140,6 @@ class WCML_Store_URLs_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'store-urls.twig';
+		return 'store-urls.php';
 	}
 }

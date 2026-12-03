@@ -87,7 +87,9 @@
 			reInitJsFunctions: function () {
 				// Add event listener when shortcode is updated
 				// To trigger re-initialize the JS functions for libraries like flexslider, progress bar, accordion, etc.
-				// the window.vc.frame_window.vc_js is located in assets/js/js_composer_front.js file
+				// @deprecated window.vc.frame_window.vc_js is only defined by the legacy js_composer_front.js
+				// bundle (non-optimized js mode). In optimized js mode it does not exist and re-init is
+				// handled by vc_iframe.reload().
 				try {
 					if ( window.vc.frame_window && window.vc.frame_window.vc_js ) {
 						vc.events.on( 'shortcodeView:updated', window.vc.frame_window.vc_js );
@@ -153,6 +155,7 @@
 				}
 			},
 			showPanel: function ( element ) {
+				this.abortEditPanelAjaxCache();
 				element.css( 'visibility', 'visible' );
 				element.css( 'opacity', '1' );
 				element.css( 'pointer-events', 'auto' );
@@ -247,6 +250,8 @@
 						data: this.ajaxData(),
 						context: this
 					}).done( this.buildParamsContent ).always( this.resetAjax );
+					// Tag the request so a later element switch can tell it is stale.
+					this.ajax.vcModelId = modelId;
 				}
 			},
 			updateElementUsageCount ( tag ) {
@@ -670,6 +675,9 @@
 			handleHide: function () {
 				this.checkAjax();
 				this.ajax = false;
+				if ( vc.closePanelDropdowns ) {
+					vc.closePanelDropdowns( this.$el );
+				}
 				this.model = null;
 				vc.active_panel = false;
 				this.currentModelParams = false;

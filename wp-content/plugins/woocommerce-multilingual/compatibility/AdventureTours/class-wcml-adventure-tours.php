@@ -1,6 +1,7 @@
 <?php
 
 use WCML\Utilities\AdminPages;
+use WCML\Utilities\Resources;
 
 class WCML_Adventure_Tours implements \IWPML_Action {
 
@@ -240,7 +241,7 @@ class WCML_Adventure_Tours implements \IWPML_Action {
 		global $pagenow;
 
 		if ( 'post.php' === $pagenow || 'post-new.php' === $pagenow ) {
-			wp_register_script( 'wcml-adventure-tours', WCML_PLUGIN_URL . '/compatibility/res/js/wcml-adventure-tours.js', [ 'jquery' ], WCML_VERSION, true );
+			wp_register_script( 'wcml-adventure-tours', WCML_PLUGIN_URL . '/compatibility/res/js/wcml-adventure-tours.js', [ 'jquery' ], Resources::getAssetVersion( '/compatibility/res/js/wcml-adventure-tours.js' ), true );
 			wp_enqueue_script( 'wcml-adventure-tours' );
 		}
 	}

@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Elementor compatibility.
  *
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_Elementor_Compatibility {
 
@@ -25,7 +25,7 @@ class WC_PB_Elementor_Compatibility {
 	 */
 	public static function init() {
 		add_filter( 'woocommerce_bundle_form_classes', array( __CLASS__, 'additional_form_classes' ), 10, 2 );
-		add_action( 'elementor/widget/render_content', array( __CLASS__, 'render_add_to_cart_widget' ), 10, 2 );
+		add_filter( 'elementor/widget/render_content', array( __CLASS__, 'render_add_to_cart_widget' ), 10, 2 );
 	}
 
 	/**

@@ -69,7 +69,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_table' ) ) {
 						__( 'Horizontal even & odd', 'woodmart' ) => 'h_even_odd',
 						__( 'Vertical even & odd', 'woodmart' ) => 'v_even_odd',
 					),
-					'std'        => 'body',
+					'settings'   => array( 'default' => 'body' ),
 				),
 
 				array(
@@ -427,7 +427,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_table_row' ) ) {
 								esc_html__( 'Default', 'woodmart' ) => 'default',
 								esc_html__( 'Heading', 'woodmart' ) => 'heading',
 							),
-							'std'              => 'default',
+							'settings'         => array( 'default' => 'default' ),
 							'edit_field_class' => 'vc_col-sm-6 vc_column',
 						),
 						array(
@@ -440,7 +440,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_table_row' ) ) {
 								esc_html__( 'Center', 'woodmart' ) => 'center',
 								esc_html__( 'Right', 'woodmart' )  => 'right',
 							),
-							'std'              => '',
+							'settings'         => array( 'default' => '' ),
 							'edit_field_class' => 'vc_col-sm-6 vc_column',
 						),
 						array(

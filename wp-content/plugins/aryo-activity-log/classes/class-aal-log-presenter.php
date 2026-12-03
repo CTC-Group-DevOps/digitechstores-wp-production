@@ -36,7 +36,7 @@ class AAL_Log_Presenter {
 			'action'         => (string) $item->action,
 			'object_type'    => (string) $item->object_type,
 			'object_subtype' => (string) $item->object_subtype,
-			'object_name'    => (string) $item->object_name,
+			'object_name'    => self::plain_object_name( $item ),
 			'object_id'      => (int) $item->object_id,
 			'channel'        => $parsed['channel'],
 			'app_name'       => $parsed['app_name'],
@@ -161,11 +161,27 @@ class AAL_Log_Presenter {
 					break;
 
 				case 'description':
-					$row[ $column ] = $item->object_name;
+					$row[ $column ] = self::plain_object_name( $item );
 					break;
 
 				case 'changes':
 					$row[ $column ] = self::format_changes_export( $item );
+					break;
+
+				case 'time_iso':
+					$row[ $column ] = AAL_Log_Query::hist_time_to_iso8601( (int) $item->hist_time );
+					break;
+
+				case 'user_id':
+					$row[ $column ] = (int) $item->user_id;
+					break;
+
+				case 'object_id':
+					$row[ $column ] = (string) $item->object_id;
+					break;
+
+				case 'action_key':
+					$row[ $column ] = $item->action;
 					break;
 			}
 		}
@@ -195,7 +211,12 @@ class AAL_Log_Presenter {
 	}
 
 	public static function get_action_label( $action ) {
-		return ucwords( str_replace( '_', ' ', __( $action, 'aryo-activity-log' ) ) );
+		$translated = __( $action, 'aryo-activity-log' );
+		if ( $translated !== $action ) {
+			return ucfirst( $translated );
+		}
+
+		return ucwords( str_replace( '_', ' ', $action ) );
 	}
 
 	private static function format_date( $item ) {
@@ -303,8 +324,13 @@ class AAL_Log_Presenter {
 		);
 	}
 
+	// Older log rows stored object_name HTML-encoded.
+	private static function plain_object_name( $item ) {
+		return html_entity_decode( (string) $item->object_name, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	}
+
 	private static function format_description( $item ) {
-		$text    = esc_html( $item->object_name );
+		$text    = self::plain_object_name( $item );
 		$actions = array();
 
 		switch ( $item->object_type ) {
@@ -334,7 +360,7 @@ class AAL_Log_Presenter {
 				if ( ! empty( $item->object_id ) && get_comment( $item->object_id ) ) {
 					$actions['edit'] = get_edit_comment_link( $item->object_id );
 				}
-				$text = esc_html( "{$item->object_name} #{$item->object_id}" );
+				$text = self::plain_object_name( $item ) . " #{$item->object_id}";
 				break;
 
 			case 'User':
@@ -344,7 +370,7 @@ class AAL_Log_Presenter {
 					$actions['edit'] = $user_edit;
 				}
 				if ( ! empty( $item->object_name ) ) {
-					$text = __( 'Username:', 'aryo-activity-log' ) . ' ' . esc_html( $item->object_name );
+					$text = __( 'Username:', 'aryo-activity-log' ) . ' ' . self::plain_object_name( $item );
 				}
 				break;
 

@@ -42,7 +42,7 @@ $first_tag = 'style';
 	window.vc_mapper = <?php echo wp_json_encode( WPBMap::getShortCodes() ); ?>;
 	window.vc_roles = [];
 	window.vcAdminNonce = '<?php echo esc_js( vc_generate_nonce( 'vc-admin-nonce' ) ); ?>';
-	window.vc_post_id = <?php echo esc_js( $post_ID ); ?>;
+	window.vc_post_id = <?php echo esc_js( (string) $post_ID ); ?>;
 </<?php echo esc_attr( $custom_tag ); ?>>
 <<?php echo esc_attr( $first_tag ); ?>>
 	#screen-meta, #adminmenumain, .notice, #wpfooter, #message, .updated {

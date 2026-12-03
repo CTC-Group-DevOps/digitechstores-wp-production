@@ -22,8 +22,8 @@ if ( ! function_exists( 'vc_linked_fields_form_field' ) ) :
 	 * @since 9.0
 	 */
 	function vc_linked_fields_form_field( $settings, $value, $tag = '', $param_id = '' ) {
-		$class = isset( $settings['class'] ) ? $settings['class'] : '';
-		$heading = isset( $settings['heading'] ) ? $settings['heading'] : '';
+		$class = $settings['class'] ?? '';
+		$heading = $settings['heading'] ?? '';
 		if ( ! isset( $settings['value'] ) || ! is_array( $settings['value'] ) ) {
 			$settings['value'] = [
 				'top' => '',
@@ -44,9 +44,9 @@ if ( ! function_exists( 'vc_linked_fields_form_field' ) ) :
 			$defaults['unit'] = $default_unit;
 		}
 
-		if ( ! empty( $settings['std'] ) ) {
-			$parsed_std = vc_parse_multi_attribute( $settings['std'], $defaults );
-			$defaults = array_merge( $defaults, $parsed_std );
+		if ( ! empty( $settings['settings']['default'] ) ) {
+			$parsed_default = vc_parse_multi_attribute( $settings['settings']['default'], $defaults );
+			$defaults = array_merge( $defaults, $parsed_default );
 		}
 
 		$parsed_value = vc_parse_multi_attribute( $value, $defaults );

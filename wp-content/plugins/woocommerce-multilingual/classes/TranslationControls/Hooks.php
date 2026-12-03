@@ -14,6 +14,7 @@ use wpdb;
 use WPML\Core\ISitePress;
 use WPML\FP\Obj;
 use WPML_Simple_Language_Selector;
+use WCML\Utilities\Resources;
 
 abstract class Hooks implements IWPML_Backend_Action, IWPML_DIC_Action, IWPML_REST_Action {
 
@@ -52,7 +53,7 @@ abstract class Hooks implements IWPML_Backend_Action, IWPML_DIC_Action, IWPML_RE
 	abstract protected function addAdminPageHooks();
 
 	public function loadAssets() {
-		wp_register_style( 'wcml_tc', WCML_PLUGIN_URL . '/res/css/translation-controls.css', [], WCML_VERSION );
+		wp_register_style( 'wcml_tc', WCML_PLUGIN_URL . '/res/css/translation-controls.css', [], Resources::getAssetVersion( '/res/css/translation-controls.css' ) );
 		wp_enqueue_style( 'wcml_tc' );
 	}
 

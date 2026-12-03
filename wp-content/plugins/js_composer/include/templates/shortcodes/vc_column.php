@@ -6,6 +6,8 @@
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
  *
+ * @version 9.1
+ *
  * @var array $atts
  * @var WPBakeryShortCode_Vc_Column $this
  */
@@ -73,6 +75,9 @@ if ( $has_video_bg ) {
 
 if ( ! empty( $parallax ) ) {
 	wp_enqueue_script( 'vc_jquery_skrollr_js' );
+	if ( Wpb_Assets_Optimization_Manager::should_load_optimized( 'js' ) ) {
+		wp_enqueue_script( 'wpb_parallax_container' );
+	}
 	$wrapper_attributes[] = 'data-vc-parallax="' . esc_attr( $parallax_speed ) . '"'; // parallax speed.
 	$css_classes[] = 'vc_general vc_parallax vc_parallax-' . $parallax;
 	if ( false !== strpos( $parallax, 'fade' ) ) {
@@ -87,7 +92,7 @@ if ( ! empty( $parallax_image ) ) {
 	if ( $has_video_bg ) {
 		$parallax_image_src = $parallax_image;
 	} else {
-		$parallax_image_id = preg_replace( '/[^\d]/', '', $parallax_image );
+		$parallax_image_id = (int) preg_replace( '/[^\d]/', '', $parallax_image );
 		$parallax_image_src = wp_get_attachment_image_src( $parallax_image_id, 'full' );
 		if ( ! empty( $parallax_image_src[0] ) ) {
 			$parallax_image_src = $parallax_image_src[0];
@@ -96,6 +101,9 @@ if ( ! empty( $parallax_image ) ) {
 	$wrapper_attributes[] = 'data-vc-parallax-image="' . esc_attr( $parallax_image_src ) . '"';
 }
 if ( ! $parallax && $has_video_bg ) {
+	if ( Wpb_Assets_Optimization_Manager::should_load_optimized( 'js' ) ) {
+		wp_enqueue_script( 'wpb_video_bg_container' );
+	}
 	$wrapper_attributes[] = 'data-vc-video-bg="' . esc_attr( $video_bg_url ) . '"';
 }
 

@@ -59,7 +59,7 @@ abstract class WPBakeryShortCode {
 	/**
 	 * HTML template for rendering the shortcode.
 	 *
-	 * @var string
+	 * @var null|string
 	 */
 	protected $html_template;
 
@@ -71,15 +71,23 @@ abstract class WPBakeryShortCode {
 	protected $atts;
 
 	/**
+	 * Admin labels rendered inside the title container.
+	 *
+	 * @var string
+	 */
+	protected $admin_labels = '';
+
+	/**
 	 * Shortcode settings.
 	 *
-	 * @var array
+	 * @var array|null
 	 */
 	protected $settings;
 
 	/**
 	 * JavaScript scripts associated with the shortcode.
 	 *
+	 * @deprecated 9.1
 	 * @var array
 	 */
 	protected static $js_scripts = [];
@@ -87,6 +95,7 @@ abstract class WPBakeryShortCode {
 	/**
 	 * CSS scripts associated with the shortcode.
 	 *
+	 * @deprecated 9.1
 	 * @var array
 	 */
 	protected static $css_scripts = [];
@@ -118,7 +127,14 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @var string
 	 */
-	public $nonDraggableClass = 'vc-non-draggable';
+	public $nonDraggableClass = 'vc-non-draggable'; // phpcs:ignore:WordPress.NamingConventions.ValidVariableName.PropertyNotSnakeCase
+
+	/**
+	 * Service for element assets.
+	 *
+	 * @var Wpb_Element_Assets_Service|null
+	 */
+	public ?Wpb_Element_Assets_Service $assets_service;
 
 	/**
 	 * Constructor.
@@ -128,6 +144,24 @@ abstract class WPBakeryShortCode {
 	public function __construct( $settings ) {
 		$this->settings = $settings;
 		$this->shortcode = $this->settings['base'];
+		$this->assets_service = self::get_shared_assets_service();
+	}
+
+	/**
+	 * Get shared element assets service instance, created once (config names never vary here).
+	 *
+	 * @return Wpb_Element_Assets_Service
+	 */
+	protected static function get_shared_assets_service(): Wpb_Element_Assets_Service {
+		static $service = null;
+
+		if ( null === $service ) {
+			$service = new Wpb_Element_Assets_Service(
+				'view_enqueue_css', 'view_enqueue_js'
+			);
+		}
+
+		return $service;
 	}
 
 	/**
@@ -300,7 +334,7 @@ abstract class WPBakeryShortCode {
 	 * @deprecated 6.0 not used
 	 */
 	public static function config( $name ) {
-		return isset( self::$config[ $name ] ) ? self::$config[ $name ] : null;
+		return self::$config[ $name ] ?? null;
 	}
 
 	/**
@@ -310,14 +344,17 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return string
 	 */
-	public function addInlineAnchors( $content ) {
+	public function addInlineAnchors( $content ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return ( $this->isInline() || $this->isEditor() && true === $this->settings( 'is_container' ) ? '<span class="vc_container-anchor"></span>' : '' ) . $content;
 	}
 
 	/**
 	 * Enqueue assets.
+	 *
+	 * @deprecated 9.1
 	 */
-	public function enqueueAssets() {
+	public function enqueueAssets() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+		_deprecated_function( __METHOD__, '9.1', 'Wpb_Element_Assets_Service::process_element_assets()' );
 		if ( ! empty( $this->settings['admin_enqueue_js'] ) ) {
 			$this->registerJs( $this->settings['admin_enqueue_js'] );
 		}
@@ -333,7 +370,7 @@ abstract class WPBakeryShortCode {
 	 * @since  4.2
 	 * @return void
 	 */
-	public function printIconStyles() {
+	public function printIconStyles() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		if ( ! filter_var( $this->settings( 'icon' ), FILTER_VALIDATE_URL ) ) {
 			return;
 		}
@@ -342,15 +379,15 @@ abstract class WPBakeryShortCode {
 		wp_enqueue_style( 'wpb-register-elements-icons' );
 
 		$style = '.vc_el-container #' . esc_attr( $this->settings['base'] ) . ' .vc_element-icon,
-                .wpb_' . esc_attr( $this->settings['base'] ) . ' > .wpb_element_wrapper > .wpb_element_title > .vc_element-icon,
+                .wpb_' . esc_attr( $this->settings['base'] ) . ' > .wpb_element_wrapper > .wpb_element_image_container > .vc_element-icon,
                 .vc_el-container > #' . esc_attr( $this->settings['base'] ) . ' > .vc_element-icon,
                 .vc_el-container > #' . esc_attr( $this->settings['base'] ) . ' > .vc_element-icon[data-is-container="true"],
                 .compose_mode .vc_helper.vc_helper-' . esc_attr( $this->settings['base'] ) . ' > .vc_element-icon,
                 .vc_helper.vc_helper-' . esc_attr( $this->settings['base'] ) . ' > .vc_element-icon,
                 .compose_mode .vc_helper.vc_helper-' . esc_attr( $this->settings['base'] ) . ' > .vc_element-icon[data-is-container="true"],
                 .vc_helper.vc_helper-' . esc_attr( $this->settings['base'] ) . ' > .vc_element-icon[data-is-container="true"],
-                .wpb_' . esc_attr( $this->settings['base'] ) . ' > .wpb_element_wrapper > .wpb_element_title > .vc_element-icon,
-                .wpb_' . esc_attr( $this->settings['base'] ) . ' > .wpb_element_wrapper > .wpb_element_title > .vc_element-icon[data-is-container="true"],
+                .wpb_' . esc_attr( $this->settings['base'] ) . ' > .wpb_element_wrapper > .wpb_element_image_container > .vc_element-icon,
+                .wpb_' . esc_attr( $this->settings['base'] ) . ' > .wpb_element_wrapper > .wpb_element_image_container > .vc_element-icon[data-is-container="true"],
                 [title="' . esc_attr( $this->settings['base'] ) . '"] > .vc_element-icon {
                     background-position: 0 0;
                     background-image: url(' . esc_url( $this->settings['icon'] ) . ');
@@ -367,9 +404,11 @@ abstract class WPBakeryShortCode {
 	/**
 	 * Register js.
 	 *
+	 * @deprecated 9.1
 	 * @param mixed $param
 	 */
-	protected function registerJs( $param ) {
+	protected function registerJs( $param ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+		_deprecated_function( __METHOD__, '9.1', 'Wpb_Element_Assets_Service::process_element_asset_type()' );
 		if ( is_array( $param ) && ! empty( $param ) ) {
 			foreach ( $param as $value ) {
 				$this->registerJs( $value );
@@ -384,9 +423,11 @@ abstract class WPBakeryShortCode {
 	/**
 	 * Register css.
 	 *
+	 * @deprecated 9.1
 	 * @param mixed $param
 	 */
-	protected function registerCss( $param ) {
+	protected function registerCss( $param ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+		_deprecated_function( __METHOD__, '9.1', 'Wpb_Element_Assets_Service::process_element_asset_type()' );
 		if ( is_array( $param ) && ! empty( $param ) ) {
 			foreach ( $param as $value ) {
 				$this->registerCss( $value );
@@ -400,8 +441,11 @@ abstract class WPBakeryShortCode {
 
 	/**
 	 * Enqueue css.
+	 *
+	 * @deprecated 9.1
 	 */
-	public static function enqueueCss() {
+	public static function enqueueCss() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+		_deprecated_function( __METHOD__, '9.1', 'Wpb_Element_Assets_Service::process_element_assets()' );
 		if ( ! empty( self::$css_scripts ) ) {
 			foreach ( self::$css_scripts as $stylesheet ) {
 				wp_enqueue_style( $stylesheet );
@@ -411,8 +455,11 @@ abstract class WPBakeryShortCode {
 
 	/**
 	 * Enqueue js.
+	 *
+	 * @deprecated 9.1
 	 */
-	public static function enqueueJs() {
+	public static function enqueueJs() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+		_deprecated_function( __METHOD__, '9.1', 'Wpb_Element_Assets_Service::process_element_assets()' );
 		if ( ! empty( self::$js_scripts ) ) {
 			foreach ( self::$js_scripts as $script ) {
 				wp_enqueue_script( $script );
@@ -436,7 +483,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return string
 	 */
-	protected function setTemplate( $template ) {
+	protected function setTemplate( $template ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return $this->html_template = apply_filters( 'vc_shortcode_set_template_' . $this->shortcode, $template );
 	}
 
@@ -444,9 +491,9 @@ abstract class WPBakeryShortCode {
 	 * Get shortcode template.
 	 *
 	 * @see include/templates
-	 * @return bool
+	 * @return string|bool
 	 */
-	protected function getTemplate() {
+	protected function getTemplate() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		if ( isset( $this->html_template ) ) {
 			return $this->html_template;
 		}
@@ -459,7 +506,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return mixed
 	 */
-	protected function getFileName() {
+	protected function getFileName() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return $this->shortcode;
 	}
 
@@ -506,7 +553,7 @@ abstract class WPBakeryShortCode {
 	/**
 	 * Find html template for shortcode output.
 	 */
-	protected function findShortcodeTemplate() {
+	protected function findShortcodeTemplate() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		// Check template path in shortcode's mapping settings.
 		if ( $this->is_html_template_param() ) {
 			return $this->setTemplate( $this->settings['html_template'] );
@@ -638,7 +685,7 @@ abstract class WPBakeryShortCode {
 	 * @param null $content
 	 *
 	 * @return mixed
-	 * @throws \Exception
+	 * @throws Exception
 	 */
 	protected function content( $atts, $content = null ) {
 		return $this->loadTemplate( $atts, $content ); // nosemgrep - escaping handled inside templates.
@@ -648,15 +695,15 @@ abstract class WPBakeryShortCode {
 	 * Get shortcode output.
 	 *
 	 * @param array $atts
-	 * @param null $content
+	 * @param null|string $content
 	 *
 	 * @see vc_filter: vc_shortcode_content_filter - hook to edit template content
 	 * @see vc_filter: vc_shortcode_content_filter_after - hook after template is loaded to override output
 	 *
 	 * @return mixed
-	 * @throws \Exception
+	 * @throws Exception
 	 */
-	protected function loadTemplate( $atts, $content = null ) {
+	protected function loadTemplate( $atts, $content = null ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$output = '';
 		if ( ! is_null( $content ) ) {
 			// string $content.
@@ -685,12 +732,12 @@ abstract class WPBakeryShortCode {
 	 * Get admin output.
 	 *
 	 * @param array $atts
-	 * @param string $content
+	 * @param null|string $content
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
-	public function contentAdmin( $atts, $content = null ) {
+	public function contentAdmin( $atts, $content = null ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$output = $custom_markup = $width = $el_position = '';
 		if ( null !== $content ) {
 			$content = wpautop( stripslashes( $content ) );
@@ -701,11 +748,14 @@ abstract class WPBakeryShortCode {
 		$elem = $this->getElementHolder( $width );
 		if ( isset( $this->settings['custom_markup'] ) && '' !== $this->settings['custom_markup'] ) {
 			$markup = $this->settings['custom_markup'];
-			$elem = str_ireplace( '%wpb_element_content%', $this->customMarkup( $markup, $content ), $elem );
+			$elem = str_ireplace( '%wpb_element_content%', $this->get_custom_markup( $markup, $content ), $elem );
 			$output .= $elem;
 		} else {
-			$inner = $this->outputTitle( $this->settings['name'] );
-			$inner .= $this->paramsHtmlHolders( $atts );
+			$this->admin_labels = '';
+			// Param holders collect admin labels used by the title output below.
+			$params_html = $this->paramsHtmlHolders( $atts );
+			$inner = $this->add_element_image_container( $this->settings['name'] );
+			$inner .= $params_html;
 			$elem = str_ireplace( '%wpb_element_content%', $inner, $elem );
 			$output .= $elem;
 		}
@@ -718,7 +768,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return bool
 	 */
-	public function isAdmin() {
+	public function isAdmin() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return apply_filters( 'vc_shortcodes_is_admin', is_admin() );
 	}
 
@@ -727,7 +777,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return bool
 	 */
-	public function isInline() {
+	public function isInline() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return vc_is_inline();
 	}
 
@@ -736,7 +786,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return bool
 	 */
-	public function isEditor() {
+	public function isEditor() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return vc_is_frontend_editor();
 	}
 
@@ -750,9 +800,9 @@ abstract class WPBakeryShortCode {
 	 * vc_filter: vc_shortcode_output - hook to override output of shortcode
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
-	public function output( $atts, $content = null, $base = '' ) { // phpcs:ignore:CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
+	public function output( $atts, $content = null, $base = '' ) {
 		if ( '' !== $base ) {
 			_deprecated_argument( __METHOD__, '7.9', '$base' );
 		}
@@ -763,30 +813,8 @@ abstract class WPBakeryShortCode {
 		if ( ( $this->isInline() || vc_is_page_editable() ) && method_exists( $this, 'contentInline' ) ) {
 			$output .= $this->contentInline( $this->atts, $content );
 		} else {
-			$this->enqueueDefaultScripts();
-			$this->enqueue_shortcode_css();
-			$custom_output = VC_SHORTCODE_CUSTOMIZE_PREFIX . $this->shortcode;
-			$custom_output_before = VC_SHORTCODE_BEFORE_CUSTOMIZE_PREFIX . $this->shortcode; // before shortcode function hook.
-			$custom_output_after = VC_SHORTCODE_AFTER_CUSTOMIZE_PREFIX . $this->shortcode; // after shortcode function hook.
-
-			// Before shortcode.
-			if ( function_exists( $custom_output_before ) ) {
-				$output .= $custom_output_before( $this->atts, $content );
-			} else {
-				$output .= $this->beforeShortcode( $this->atts, $content );
-			}
-			// Shortcode content.
-			if ( function_exists( $custom_output ) ) {
-				$output .= $custom_output( $this->atts, $content );
-			} else {
-				$output .= $this->content( $this->atts, $content );
-			}
-			// After shortcode.
-			if ( function_exists( $custom_output_after ) ) {
-				$output .= $custom_output_after( $this->atts, $content );
-			} else {
-				$output .= $this->afterShortcode( $this->atts, $content );
-			}
+			$this->enqueue_assets();
+			$output .= $this->attach_before_shortcode_and_after( $content );
 		}
 		// Filter for overriding outputs.
 		$output = apply_filters( 'vc_shortcode_output', $output, $this, $prepared_atts, $this->shortcode );
@@ -795,9 +823,63 @@ abstract class WPBakeryShortCode {
 	}
 
 	/**
+	 * Enqueue shortcode assets.
+	 *
+	 * @since 9.1
+	 */
+	protected function enqueue_assets() {
+		$this->enqueueDefaultScripts();
+		// additional method enqueue css with css strategy settings.
+		$this->enqueue_shortcode_css();
+		// additional method enqueue js with js strategy settings.
+		$this->enqueue_shortcode_js();
+		if ( isset( $this->assets_service, $this->settings ) ) {
+			$settings = $this->settings;
+			$settings = Wpb_Assets_Optimization_Manager::remove_optimized_assets( $settings, 'js', $this->assets_service->js_config_name );
+			$settings = Wpb_Assets_Optimization_Manager::remove_optimized_assets( $settings, 'css', $this->assets_service->css_config_name );
+			$this->assets_service->process_element_assets( $settings );
+		}
+	}
+
+	/**
+	 * Render the shortcode's before, content and after parts, in order.
+	 *
+	 * @param string|null $content
+	 * @return string
+	 * @since 9.1
+	 */
+	protected function attach_before_shortcode_and_after( ?string $content ): string {
+		$custom_output = VC_SHORTCODE_CUSTOMIZE_PREFIX . $this->shortcode;
+		$custom_output_before = VC_SHORTCODE_BEFORE_CUSTOMIZE_PREFIX . $this->shortcode; // before shortcode function hook.
+		$custom_output_after = VC_SHORTCODE_AFTER_CUSTOMIZE_PREFIX . $this->shortcode; // after shortcode function hook.
+		$output = '';
+
+		// Before shortcode.
+		if ( function_exists( $custom_output_before ) ) {
+			$output .= $custom_output_before( $this->atts, $content );
+		} else {
+			$output .= $this->beforeShortcode( $this->atts, $content );
+		}
+		// Shortcode content.
+		if ( function_exists( $custom_output ) ) {
+			$output .= $custom_output( $this->atts, $content );
+		} else {
+			$output .= $this->content( $this->atts, $content );
+		}
+		// After shortcode.
+		if ( function_exists( $custom_output_after ) ) {
+			$output .= $custom_output_after( $this->atts, $content );
+		} else {
+			$output .= $this->afterShortcode( $this->atts, $content );
+		}
+
+		return $output;
+	}
+
+	/**
 	 * Enqueue default scripts.
 	 */
-	public function enqueueDefaultScripts() {
+	public function enqueueDefaultScripts() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		if ( false === self::$default_scripts_enqueued ) {
 			wp_enqueue_script( 'wpb_composer_front_js' );
 			wp_enqueue_style( 'js_composer_front' );
@@ -807,6 +889,7 @@ abstract class WPBakeryShortCode {
 
 	/**
 	 * Enqueue shortcode specific CSS files.
+	 * We can define the CSS files to enqueue in the shortcode class method get_shortcode_css_files().
 	 *
 	 * @since 9.0
 	 */
@@ -837,16 +920,72 @@ abstract class WPBakeryShortCode {
 	 */
 	protected function enqueue_shortcode_styles( $shortcode_name ) {
 		// Allow frontend AJAX renders (e.g. grid data) to keep their styles (#4165).
-		if ( ! Vc_Css_Manager::should_load_optimized_css() || ( is_admin() && ! wp_doing_ajax() ) ) {
+		if ( ! Wpb_Assets_Optimization_Manager::should_load_optimized( 'css' ) || ( is_admin() && ! wp_doing_ajax() ) ) {
 			return;
 		}
 
 		$css_file = 'css/shortcodes/frontend/' . $shortcode_name . '.min.css';
-		$css_path = vc_path_dir( 'ASSETS_DIR', $css_file );
-
-		if ( file_exists( $css_path ) ) {
-			wp_enqueue_style( $shortcode_name . '_style', vc_asset_url( $css_file ), false, WPB_VC_VERSION );
+		if ( ! file_exists( vc_path_dir( 'ASSETS_DIR', $css_file ) ) ) {
+			return;
 		}
+
+		$this->assets_service->process_element_asset_type( 'css', [
+			[
+				'url' => vc_asset_url( $css_file ),
+				'handle' => $shortcode_name . '_style',
+			],
+		] );
+	}
+
+	/**
+	 * Enqueue shortcode specific JS files.
+	 * We can define the JS files to enqueue in the shortcode class method get_shortcode_js_files().
+	 *
+	 * @since 9.1
+	 */
+	protected function enqueue_shortcode_js() {
+		$js_files = $this->get_shortcode_js_files();
+		if ( ! empty( $js_files ) ) {
+			foreach ( (array) $js_files as $js_file ) {
+				$this->enqueue_shortcode_scripts( $js_file );
+			}
+		}
+	}
+
+	/**
+	 * Get JS file names for this shortcode.
+	 *
+	 * @since 9.1
+	 * @return string|array
+	 */
+	public function get_shortcode_js_files() {
+		return '';
+	}
+
+	/**
+	 * Enqueue shortcode specific scripts.
+	 *
+	 * @since 9.1
+	 * @param string $shortcode_name
+	 */
+	protected function enqueue_shortcode_scripts( $shortcode_name ) {
+		// Allow frontend AJAX renders (e.g. grid data) to keep their scripts (#4165).
+		if ( ! Wpb_Assets_Optimization_Manager::should_load_optimized( 'js' ) || ( is_admin() && ! wp_doing_ajax() ) ) {
+			return;
+		}
+
+		$js_file = 'js/shortcodes/frontend/' . $shortcode_name . '.min.js';
+		if ( ! file_exists( vc_path_dir( 'ASSETS_DIR', $js_file ) ) ) {
+			return;
+		}
+
+		$this->assets_service->process_element_asset_type( 'js', [
+			[
+				'url' => vc_asset_url( $js_file ),
+				'handle' => $shortcode_name . '_script',
+				'args' => [ 'in_footer' => true ],
+			],
+		] );
 	}
 
 	/**
@@ -855,7 +994,7 @@ abstract class WPBakeryShortCode {
 	 * @return array
 	 * @since 4.4
 	 */
-	public function getAtts() {
+	public function getAtts() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return $this->atts;
 	}
 
@@ -867,7 +1006,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return string - html which will be displayed before shortcode html.
 	 */
-	public function beforeShortcode( $atts, $content ) { // phpcs:ignore:Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+	public function beforeShortcode( $atts, $content ) { // phpcs:ignore:Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return '';
 	}
 
@@ -879,7 +1018,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return string - html which will be displayed after shortcode html.
 	 */
-	public function afterShortcode( $atts, $content ) { // phpcs:ignore:Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+	public function afterShortcode( $atts, $content ) { // phpcs:ignore:Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return '';
 	}
 
@@ -890,7 +1029,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return string
 	 */
-	public function getExtraClass( $el_class ) {
+	public function getExtraClass( $el_class ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$output = '';
 		if ( '' !== $el_class ) {
 			$output = ' ' . str_replace( '.', '', $el_class );
@@ -906,10 +1045,11 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return string
 	 */
-	public function getCSSAnimation( $css_animation ) {
+	public function getCSSAnimation( $css_animation ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$output = '';
 		if ( '' !== $css_animation && 'none' !== $css_animation ) {
 			wp_enqueue_script( 'vc_waypoints' );
+			wp_enqueue_script( 'vc_waypoints_init' );
 			wp_enqueue_style( 'vc_animate-css' );
 			$output = ' wpb_animate_when_almost_visible wpb_' . $css_animation . ' ' . $css_animation;
 		}
@@ -918,9 +1058,67 @@ abstract class WPBakeryShortCode {
 	}
 
 	/**
+	 * Get list of elements classes that we attach to class wrapper tag.
+	 * Usually we attach there classes related to animation, default element class and etc
+	 *
+	 * @since 8.0
+	 *
+	 * @param string $element_class
+	 * @param array $atts
+	 *
+	 * @return array
+	 */
+	public function get_element_wrapper_classes( $element_class, $atts ) {
+		$main_wrapper_classes = [
+			$element_class,
+			trim( $this->getExtraClass( $atts['el_class'] ?? '' ) ),
+		];
+
+		if ( ! empty( $atts['css_animation'] ) ) {
+			$main_wrapper_classes[] = $this->getCSSAnimation( $atts['css_animation'] );
+		}
+
+		if ( ! empty( $atts['css'] ) ) {
+			$main_wrapper_classes[] = vc_shortcode_custom_css_class( $atts['css'] );
+		}
+
+		if ( ! empty( $this->settings['element_default_class'] ) ) {
+			$main_wrapper_classes[] = $this->settings['element_default_class'];
+		}
+
+		return $main_wrapper_classes;
+	}
+
+	/**
+	 * Get filtered element wrapper css class.
+	 *
+	 * @param string $element_class Element base class.
+	 * @param array $atts Shortcode attributes.
+	 * @return string Wrapper css class.
+	 * @since 9.1
+	 */
+	public function get_element_wrapper_css_class( $element_class, $atts ) {
+		return $this->get_filtered_css_class( $this->get_element_wrapper_classes( $element_class, $atts ), $atts );
+	}
+
+	/**
+	 * Join css classes and pass them through the shortcode custom css filter.
+	 *
+	 * @param string[] $classes Css classes.
+	 * @param array $atts Shortcode attributes.
+	 * @return string Filtered css class.
+	 * @since 9.1
+	 */
+	public function get_filtered_css_class( $classes, $atts ) {
+		$css_class = implode( ' ', array_filter( array_map( 'trim', $classes ) ) );
+
+		return apply_filters( VC_SHORTCODE_CUSTOM_CSS_FILTER_TAG, $css_class, $this->settings['base'], $atts );
+	}
+
+	/**
 	 * Create HTML comment for blocks only if wpb_debug=true
 	 *
-	 * @param string $initial
+	 * @param string|null $initial
 	 *
 	 * @return string
 	 * @deprecated 4.7 For debug type html comments use more generic debugComment function.
@@ -935,7 +1133,7 @@ abstract class WPBakeryShortCode {
 	/**
 	 * If wpb_debug=true return HTML comment
 	 *
-	 * @param string $comment
+	 * @param string|null $comment
 	 *
 	 * @return string
 	 * @since 4.7
@@ -953,10 +1151,10 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @param string $name
 	 *
-	 * @return string|null
+	 * @return mixed|null
 	 */
 	public function settings( $name ) {
-		return isset( $this->settings[ $name ] ) ? $this->settings[ $name ] : null;
+		return $this->settings[ $name ] ?? null;
 	}
 
 	/**
@@ -965,7 +1163,7 @@ abstract class WPBakeryShortCode {
 	 * @param string $name
 	 * @param mixed $value
 	 */
-	public function setSettings( $name, $value ) {
+	public function setSettings( $name, $value ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$this->settings[ $name ] = $value;
 	}
 
@@ -975,7 +1173,7 @@ abstract class WPBakeryShortCode {
 	 * @return mixed
 	 * @since 5.5
 	 */
-	public function getSettings() {
+	public function getSettings() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return $this->settings;
 	}
 
@@ -985,12 +1183,12 @@ abstract class WPBakeryShortCode {
 	 * @param string $width
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
-	public function getElementHolder( $width ) {
+	public function getElementHolder( $width ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$output = '';
 		$column_controls = $this->getColumnControlsModular();
-		$sortable = ( vc_user_access_check_shortcode_all( $this->shortcode ) ? 'wpb_sortable' : $this->nonDraggableClass );
+		$sortable = ( vc_user_access_check_shortcode_all( $this->shortcode ) ? 'wpb_sortable' : $this->nonDraggableClass ); // phpcs:ignore:WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 		$css_class = 'wpb_' . $this->settings['base'] . ' wpb_content_element ' . $sortable . '' . ( ! empty( $this->settings['class'] ) ? ' ' . $this->settings['class'] : '' );
 		$output .= '<div data-element_type="' . $this->settings['base'] . '" class="' . $css_class . '">';
 		$output .= str_replace( '%column_size%', wpb_translateColumnWidthToFractional( $width ), $column_controls );
@@ -1048,9 +1246,9 @@ abstract class WPBakeryShortCode {
 	 * @param string $extended_css
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
-	public function getColumnControls( $controls, $extended_css = '' ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
+	public function getColumnControls( $controls, $extended_css = '' ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$controls_start = '<div class="vc_controls controls_element' . ( ! empty( $extended_css ) ? " {$extended_css}" : '' ) . '">';
 
 		$controls_end = '</div>';
@@ -1064,19 +1262,19 @@ abstract class WPBakeryShortCode {
 		$column_controls_edit_popup_delete = $controls_start . $control_list['edit'] . $control_list['delete'] . $controls_end;
 		$column_controls_edit = $controls_start . $control_list['edit'] . $controls_end;
 
-		$editAccess = vc_user_access_check_shortcode_edit( $this->shortcode );
-		$allAccess = vc_user_access_check_shortcode_all( $this->shortcode );
+		$edit_access = vc_user_access_check_shortcode_edit( $this->shortcode );
+		$all_access = vc_user_access_check_shortcode_all( $this->shortcode );
 
 		if ( 'popup_delete' === $controls ) {
-			return $allAccess ? $column_controls_popup_delete : '';
+			return $all_access ? $column_controls_popup_delete : '';
 		} elseif ( 'edit_popup_delete' === $controls ) {
-			return $allAccess ? $column_controls_edit_popup_delete : ( $editAccess ? $column_controls_edit : '' );
+			return $all_access ? $column_controls_edit_popup_delete : ( $edit_access ? $column_controls_edit : '' );
 		} elseif ( 'size_delete' === $controls ) {
-			return $allAccess ? $column_controls_size_delete : '';
+			return $all_access ? $column_controls_size_delete : '';
 		} elseif ( 'add' === $controls ) {
-			return $allAccess ? ( $controls_start . $controls_add . $controls_end ) : '';
+			return $all_access ? ( $controls_start . $controls_add . $controls_end ) : '';
 		} else {
-			return $allAccess ? $column_controls_full : ( $editAccess ? $column_controls_edit : '' );
+			return $all_access ? $column_controls_full : ( $edit_access ? $column_controls_edit : '' );
 		}
 	}
 
@@ -1084,16 +1282,16 @@ abstract class WPBakeryShortCode {
 	 * Return list of controls.
 	 *
 	 * @return array
-	 * @throws \Exception
+	 * @throws Exception
 	 */
-	public function getControlsList() { // phpcs:ignore:CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
-		$editAccess = vc_user_access_check_shortcode_edit( $this->shortcode );
-		$allAccess = vc_user_access_check_shortcode_all( $this->shortcode );
-		if ( $allAccess ) {
+	public function getControlsList() { // phpcs:ignore:CognitiveComplexity.Complexity.MaximumComplexity.TooHigh, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+		$edit_access = vc_user_access_check_shortcode_edit( $this->shortcode );
+		$all_access = vc_user_access_check_shortcode_all( $this->shortcode );
+		if ( $all_access ) {
 			return apply_filters( 'vc_wpbakery_shortcode_get_controls_list', $this->controls_list, $this->shortcode );
 		} else {
 			$controls = apply_filters( 'vc_wpbakery_shortcode_get_controls_list', $this->controls_list, $this->shortcode );
-			if ( $editAccess ) {
+			if ( $edit_access ) {
 				foreach ( $controls as $key => $value ) {
 					if ( 'edit' !== $value && 'add' !== $value ) {
 						unset( $controls[ $key ] );
@@ -1113,9 +1311,9 @@ abstract class WPBakeryShortCode {
 	 * @param string $extended_css
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
-	public function getColumnControlsModular( $extended_css = '' ) {
+	public function getColumnControlsModular( $extended_css = '' ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		ob_start();
 		vc_include_template( apply_filters( 'vc_wpbakery_shortcode_get_column_controls_modular_template', $this->controls_template_file ), [
 			'shortcode' => $this->shortcode,
@@ -1134,12 +1332,12 @@ abstract class WPBakeryShortCode {
 	 * Add control classes.
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
-	public function getBackendEditorControlsElementCssClass() {
-		$moveAccess = vc_user_access()->part( 'dragndrop' )->checkStateAny( true, null )->get();
+	public function getBackendEditorControlsElementCssClass() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+		$move_access = vc_user_access()->part( 'dragndrop' )->checkStateAny( true, null )->get();
 
-		$sortable = ( vc_user_access_check_shortcode_all( $this->shortcode ) && $moveAccess ? ' vc_element-move' : ' ' . $this->nonDraggableClass );
+		$sortable = ( vc_user_access_check_shortcode_all( $this->shortcode ) && $move_access ? ' vc_element-move' : ' ' . $this->nonDraggableClass ); // phpcs:ignore:WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 
 		return 'vc_control-btn vc_element-name' . $sortable;
 	}
@@ -1149,7 +1347,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return string
 	 */
-	public function getCallbacks() {
+	public function getCallbacks() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$output = '';
 
 		if ( isset( $this->settings['js_callback'] ) ) {
@@ -1176,7 +1374,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return string
 	 */
-	public function singleParamHtmlHolder( $param, $value ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh
+	public function singleParamHtmlHolder( $param, $value ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$value = apply_filters( 'vc_wpbakeryshortcode_single_param_html_holder_value', $value, $param, $this->settings, $this->atts );
 		$output = '';
 		// Compatibility fixes.
@@ -1203,9 +1401,9 @@ abstract class WPBakeryShortCode {
 			'btn-warning',
 		];
 		$value = str_ireplace( $old_names, $new_names, $value );
-		$param_name = isset( $param['param_name'] ) ? $param['param_name'] : '';
-		$type = isset( $param['type'] ) ? $param['type'] : '';
-		$class = isset( $param['class'] ) ? $param['class'] : '';
+		$param_name = $param['param_name'] ?? '';
+		$type = $param['type'] ?? '';
+		$class = $param['class'] ?? '';
 		if ( ! empty( $param['holder'] ) ) {
 			if ( 'input' === $param['holder'] ) {
 				$output .= '<' . $param['holder'] . ' readonly="true" class="wpb_vc_param_value ' . $param_name . ' ' . $type . ' ' . $class . '" name="' . $param_name . '" value="' . $value . '">';
@@ -1218,11 +1416,28 @@ abstract class WPBakeryShortCode {
 				$output .= '<' . $param['holder'] . ' class="wpb_vc_param_value ' . $param_name . ' ' . $type . ' ' . $class . '" name="' . $param_name . '">' . $value . '</' . $param['holder'] . '>';
 			}
 		}
-		if ( ! empty( $param['admin_label'] ) && true === $param['admin_label'] ) {
-			$output .= '<span class="vc_admin_label admin_label_' . $param['param_name'] . ( empty( $value ) ? ' hidden-label' : '' ) . '"><label>' . $param['heading'] . '</label>: ' . $value . '</span>';
-		}
+		$this->add_admin_label( $param, $value );
 
 		return $output;
+	}
+
+	/**
+	 * Collect admin label markup.
+	 *
+	 * @param array $param
+	 * @param string $value
+	 *
+	 * @since 9.1
+	 */
+	protected function add_admin_label( $param, $value ) {
+		if ( empty( $param['admin_label'] ) || true !== $param['admin_label'] ) {
+			return;
+		}
+
+		$this->admin_labels .= vc_get_template( 'editors/partials/backend_admin_label.tpl.php', [
+			'param' => $param,
+			'value' => $value,
+		] );
 	}
 
 	/**
@@ -1232,7 +1447,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return string
 	 */
-	protected function getIcon( $params ) {
+	protected function getIcon( $params ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$data = '';
 		if ( isset( $params['is_container'] ) && true === $params['is_container'] ) {
 			$data = ' data-is-container="true"';
@@ -1246,13 +1461,55 @@ abstract class WPBakeryShortCode {
 	}
 
 	/**
+	 * Get the element icon that is only visible in the compact backend view.
+	 *
+	 * @param string $title
+	 * @return string
+	 *
+	 * @since 9.1
+	 */
+	protected function output_compact_view_icon( $title = '' ) {
+		$icon = $this->settings( 'icon' );
+		if ( filter_var( $icon, FILTER_VALIDATE_URL ) ) {
+			$icon = '';
+		}
+		$params = [
+			'icon' => $icon,
+			'is_container' => $this->settings( 'is_container' ),
+			'title' => $title,
+		];
+
+		return vc_get_template( 'editors/partials/backend_compact_view_icon.tpl.php', [
+			'icon_html' => $this->getIcon( $params ),
+		] );
+	}
+
+	/**
 	 * Get title.
 	 *
 	 * @param string $title
 	 *
 	 * @return string
 	 */
-	protected function outputTitle( $title ) {
+	protected function outputTitle( $title ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+		return '<div class="wpb_element_title_container">' . vc_get_template( 'editors/partials/backend_element_title.tpl.php', [
+			'title' => $title,
+		] ) . $this->admin_labels . '</div>';
+	}
+
+	/**
+	 * Get the element's image container with a title.
+	 *
+	 * @param string $title
+	 *
+	 * @return string
+	 */
+	protected function add_element_image_container( $title ) {
+		$title_html = $this->outputTitle( $title );
+		if ( '' === $title_html || false !== strpos( $title_html, 'wpb_element_image_container' ) ) {
+			return $title_html;
+		}
+
 		$icon = $this->settings( 'icon' );
 		if ( filter_var( $icon, FILTER_VALIDATE_URL ) ) {
 			$icon = '';
@@ -1262,7 +1519,10 @@ abstract class WPBakeryShortCode {
 			'is_container' => $this->settings( 'is_container' ),
 		];
 
-		return '<h4 class="wpb_element_title"> ' . $this->getIcon( $params ) . esc_attr( $title ) . '</h4>';
+		return vc_get_template( 'editors/partials/backend_element_image_container.tpl.php', [
+			'icon_html' => $this->getIcon( $params ),
+			'title_html' => $title_html,
+		] );
 	}
 
 	/**
@@ -1271,7 +1531,7 @@ abstract class WPBakeryShortCode {
 	 * @param string $content
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
 	public function template( $content = '' ) {
 		return $this->contentAdmin( $this->atts, $content );
@@ -1281,15 +1541,15 @@ abstract class WPBakeryShortCode {
 	 * This functions prepares attributes to use in template.
 	 * Converts back escaped characters.
 	 *
-	 * @param array $atts
+	 * @param mixed $atts
 	 *
 	 * @return array
 	 */
-	protected function prepareAtts( $atts ) {
-		$returnAttributes = [];
+	protected function prepareAtts( $atts ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+		$return_attributes = [];
 		if ( is_array( $atts ) ) {
 			foreach ( $atts as $key => $val ) {
-				$returnAttributes[ $key ] = str_replace( [
+				$return_attributes[ $key ] = str_replace( [
 					'`{`',
 					'`}`',
 					'``',
@@ -1301,7 +1561,7 @@ abstract class WPBakeryShortCode {
 			}
 		}
 
-		return apply_filters( 'vc_shortcode_prepare_atts', $returnAttributes, $this->shortcode, $this->settings );
+		return apply_filters( 'vc_shortcode_prepare_atts', $return_attributes, $this->shortcode, $this->settings );
 	}
 
 	/**
@@ -1309,7 +1569,7 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return string
 	 */
-	public function getShortcode() {
+	public function getShortcode() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return $this->shortcode;
 	}
 
@@ -1330,13 +1590,13 @@ abstract class WPBakeryShortCode {
 	 * @param string $content
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 * @since 4.5
 	 */
-	protected function customMarkup( $markup, $content = '' ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
+	protected function get_custom_markup( $markup, $content = '' ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
 		$pattern = '/\{\{([\s\S][^\n]+?)\}\}|<%([\s\S][^\n]+?)%>|%([\s\S][^\n]+?)%/';
-		preg_match_all( $pattern, $markup, $matches, PREG_SET_ORDER );
-		if ( is_array( $matches ) && ! empty( $matches ) ) {
+		$matches_count = preg_match_all( $pattern, $markup, $matches, PREG_SET_ORDER );
+		if ( $matches_count ) {
 			foreach ( $matches as $match ) {
 				switch ( strtolower( trim( $match[1] ) ) ) {
 					case 'content':
@@ -1349,7 +1609,7 @@ abstract class WPBakeryShortCode {
 						}
 						break;
 					case 'title':
-						$markup = str_replace( $match[0], $this->outputTitle( $this->settings['name'] ), $markup );
+						$markup = str_replace( $match[0], $this->add_element_image_container( $this->settings['name'] ), $markup );
 						break;
 					case 'container-class':
 						if ( method_exists( $this, 'containerContentClass' ) ) {
@@ -1378,11 +1638,11 @@ abstract class WPBakeryShortCode {
 	 *
 	 * @return string
 	 */
-	protected function paramsHtmlHolders( $atts ) {
+	protected function paramsHtmlHolders( $atts ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		$inner = '';
 		if ( isset( $this->settings['params'] ) && is_array( $this->settings['params'] ) ) {
 			foreach ( $this->settings['params'] as $param ) {
-				$param_value = isset( $atts[ $param['param_name'] ] ) ? $atts[ $param['param_name'] ] : '';
+				$param_value = $atts[ $param['param_name'] ] ?? '';
 				$inner .= $this->singleParamHtmlHolder( $param, $param_value );
 			}
 		}
@@ -1396,7 +1656,7 @@ abstract class WPBakeryShortCode {
 	 * @return bool
 	 * @since 4.8
 	 */
-	public function getAddAllowed() {
+	public function getAddAllowed() { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
 		return true;
 	}
 }

@@ -65,7 +65,7 @@ class WCML_Menus_Wrap extends WCML_Menu_Wrap_Base {
 			'set_up_wizard_run'  => getSetting( 'set_up_wizard_run' ),
 			'can_manage_options' => current_user_can( 'wpml_manage_woocommerce_multilingual' ),
 			'is_bonded'          => WCML_Bonded_Menu::is_active(),
-			'content'            => $this->get_current_menu_content( $current_tab ),
+			'show_content'       => $this->get_current_menu_content( $current_tab ),
 		];
 
 		return $model;
@@ -76,7 +76,7 @@ class WCML_Menus_Wrap extends WCML_Menu_Wrap_Base {
 		if ( WCML_Bonded_Menu::is_active() ) {
 			$bonded_content = $this->get_bonded_menu_content( $current_tab );
 			if ( null !== $bonded_content ) {
-				return $bonded_content;
+				return [ $bonded_content, 'show' ];
 			}
 		}
 
@@ -89,13 +89,13 @@ class WCML_Menus_Wrap extends WCML_Menu_Wrap_Base {
 			case AdminPages::TAB_MULTILINGUAL:
 				$wcml_products_ui = new WCML_Multilingual_UI();
 
-				return $wcml_products_ui->get_view();
+				return [ $wcml_products_ui, 'show' ];
 
 			case AdminPages::TAB_MULTICURRENCY:
 				if ( current_user_can( 'wpml_operate_woocommerce_multilingual' ) ) {
 					$wcml_mc_ui = new WCML_Multi_Currency_UI( $this->woocommerce_wpml, $this->sitepress );
 
-					return $wcml_mc_ui->get_view();
+					return [ $wcml_mc_ui, 'show' ];
 				}
 				break;
 
@@ -103,7 +103,7 @@ class WCML_Menus_Wrap extends WCML_Menu_Wrap_Base {
 				if ( current_user_can( 'wpml_operate_woocommerce_multilingual' ) ) {
 					$wcml_store_urls = new WCML_Store_URLs_UI( $this->woocommerce_wpml, $this->sitepress );
 
-					return $wcml_store_urls->get_view();
+					return [ $wcml_store_urls, 'show' ];
 				}
 				break;
 
@@ -111,7 +111,7 @@ class WCML_Menus_Wrap extends WCML_Menu_Wrap_Base {
 				if ( current_user_can( 'wpml_manage_woocommerce_multilingual' ) ) {
 					$wcml_status = new WCML_Status_UI( $this->woocommerce_wpml, $this->sitepress, $this->sitepress_settings );
 
-					return $wcml_status->get_view();
+					return [ $wcml_status, 'show' ];
 				}
 				break;
 
@@ -119,7 +119,7 @@ class WCML_Menus_Wrap extends WCML_Menu_Wrap_Base {
 				if ( current_user_can( 'wpml_manage_woocommerce_multilingual' ) ) {
 					$wcml_troubleshooting = new WCML_Troubleshooting_UI( $this->woocommerce_wpml );
 
-					return $wcml_troubleshooting->get_view();
+					return [ $wcml_troubleshooting, 'show' ];
 				}
 				break;
 
@@ -127,7 +127,7 @@ class WCML_Menus_Wrap extends WCML_Menu_Wrap_Base {
 				if ( current_user_can( 'wpml_manage_woocommerce_multilingual' ) ) {
 					$wcml_settings_ui = new WCML_Settings_UI( $this->woocommerce_wpml, $this->sitepress );
 
-					return $wcml_settings_ui->get_view();
+					return [ $wcml_settings_ui, 'show' ];
 				}
 				break;
 
@@ -161,14 +161,12 @@ class WCML_Menus_Wrap extends WCML_Menu_Wrap_Base {
 				}
 		}
 
-		return '';
+		return function () {};
 	}
 
 	private function get_bonded_menu_content( $current_tab ) {
 		if ( in_array( $current_tab, [ AdminPages::TAB_MULTILINGUAL, AdminPages::TAB_MULTILINGUAL_STANDALONE, null, '' ], true ) ) {
-			$directory_ui = new WCML_Multilingual_UI( WCML_Multilingual_UI::MODE_DIRECTORY );
-
-			return $directory_ui->get_view();
+			return new WCML_Multilingual_UI( WCML_Multilingual_UI::MODE_DIRECTORY );
 		}
 
 		$tab_to_filter_key = [
@@ -191,7 +189,7 @@ class WCML_Menus_Wrap extends WCML_Menu_Wrap_Base {
 
 		wcml_safe_redirect( $target );
 
-		return '';
+		return null;
 	}
 
 	private function getAllProductTaxomyNames() : array {

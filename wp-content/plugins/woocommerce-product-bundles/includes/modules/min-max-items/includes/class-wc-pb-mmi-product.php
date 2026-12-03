@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Product-related functions and filters.
  *
  * @class    WC_PB_MMI_Product
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_MMI_Product {
 
@@ -395,7 +395,29 @@ class WC_PB_MMI_Product {
 				$item_stock_available = $bundled_data_item->get_meta( 'max_stock' );
 				$item_max_quantity    = $bundled_data_item->get_meta( 'quantity_max' );
 
-				$item_stock_available = '' === $item_stock_available ? $item_max_quantity : min( $item_stock_available, $item_max_quantity );
+				// Only one variation can be selected for each bundled item. The type is read without instantiating the product.
+				$is_variable = is_numeric( $item_stock_available ) && in_array( WC_Product_Factory::get_product_type( $bundled_data_item->get_product_id() ), array( 'variable', 'variable-subscription' ), true );
+				if ( is_numeric( $item_stock_available ) && $is_variable ) {
+
+					$max_variation_stock = $bundled_data_item->get_meta( 'max_variation_stock' );
+
+					// Item last synced before 'max_variation_stock' was introduced?
+					if ( is_null( $max_variation_stock ) && $item_stock_available > 0 ) {
+						$bundled_item = $bundle->get_bundled_item( $bundled_data_item, 'edit' );
+						if ( $bundled_item && $bundled_item->exists() && $bundled_item->data ) {
+							$bundled_item_data = $bundled_item->data;
+							$bundled_item->sync_stock();
+							$item_stock_available = $bundled_item_data->get_meta( 'max_stock' );
+							$max_variation_stock  = $bundled_item_data->get_meta( 'max_variation_stock' );
+						}
+					}
+
+					if ( is_numeric( $item_stock_available ) && is_numeric( $max_variation_stock ) ) {
+						$item_stock_available = $max_variation_stock;
+					}
+				}
+
+				$item_stock_available = '' === $item_stock_available ? $item_max_quantity : ( $is_variable && '' === $item_max_quantity ? $item_stock_available : min( $item_stock_available, $item_max_quantity ) );
 
 				if ( '' === $item_stock_available || is_null( $item_stock_available ) ) {
 					$stock_available = '';

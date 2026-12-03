@@ -53,7 +53,7 @@ class Vc_Page {
 	 *
 	 * @param mixed $slug
 	 *
-	 * @return $this;
+	 * @return $this
 	 */
 	public function setSlug( $slug ) {
 		$this->slug = (string) $slug;

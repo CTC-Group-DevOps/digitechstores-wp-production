@@ -6,7 +6,7 @@
  * @var string $value
  * @var array $data
  * @var Vc_Column_Offset $param
- * @var Vc_Column_Offset $sizes ::$size_types
+ * @var array $sizes
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -66,14 +66,12 @@ $custom_tag = 'script';
 				</div>
 				<div class="wpb-offset-control">
 					<?php
-					// @codingStandardsIgnoreLine
-					print $param->offsetControl( $key );
+					print $param->offsetControl( $key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					?>
 				</div>
 				<div class="wpb-offset-control">
 					<?php
-					// @codingStandardsIgnoreLine
-					print $param->sizeControl( $key );
+					print $param->sizeControl( $key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					?>
 				</div>
 				<div class="wpb-offset-hide">

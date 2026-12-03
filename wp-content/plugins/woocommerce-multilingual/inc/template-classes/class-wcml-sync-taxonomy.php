@@ -47,10 +47,6 @@ class WCML_Sync_Taxonomy extends WCML_Templates_Factory {
 				/* translators: Warning shown on the plugin's screens when product categories, tags or attributes are still untranslated. */
 				'untranslated_warn' => __( 'You have untranslated terms!', 'woocommerce-multilingual' ),
 			],
-			'nonces'               => [
-				'sync_product_variations' => wp_nonce_field( 'wcml_sync_product_variations', 'wcml_nonce', $referrer = false, $echo = false ),
-				'sync_taxonomies'         => wp_nonce_field( 'wcml_sync_taxonomies_in_content_preview', 'wcml_sync_taxonomies_in_content_preview_nonce', $referrer = false, $echo = false ),
-			],
 		];
 
 		return $model;
@@ -64,7 +60,7 @@ class WCML_Sync_Taxonomy extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'sync-taxonomy.twig';
+		return 'sync-taxonomy.php';
 	}
 
 }

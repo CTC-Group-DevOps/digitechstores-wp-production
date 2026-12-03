@@ -33,10 +33,13 @@ $params = [
 		'heading' => esc_html__( 'Display post date', 'js_composer' ),
 		'param_name' => 'show_date',
 		'value' => [ 1 ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => 'WP ' . esc_html__( 'recent posts' ),

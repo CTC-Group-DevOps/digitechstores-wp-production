@@ -10,6 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $layout_manager = vc_modules_manager()->get_module( 'vc-post-custom-layout' );
+if ( ! $layout_manager ) {
+	return;
+}
 ?>
 <div id="vc_ui-panel-post-custom-layout" class="vc_post-custom-layout-wrapper vc_selected-post-custom-layout-visible-ne">
 	<a class="vc_post-custom-layout control-btn <?php echo $layout_manager->check_if_layout_active( 'default', $location ) ? 'vc-active-post-custom-layout' : ''; ?>"

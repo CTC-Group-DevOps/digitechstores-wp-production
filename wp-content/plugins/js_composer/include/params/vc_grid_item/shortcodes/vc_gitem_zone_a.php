@@ -89,7 +89,9 @@ $list['vc_gitem_zone_a'] = [
 				'heading' => esc_html__( 'Use featured image on background', 'js_composer' ),
 				'param_name' => 'featured_image',
 				'value' => [ 'yes' ],
-				'std' => '',
+				'settings' => [
+					'default' => '',
+				],
 				'description' => esc_html__( 'Note: Featured image overwrites background image and color from "Design Options".', 'js_composer' ),
 			],
 			[
@@ -114,3 +116,4 @@ $list['vc_gitem_zone_a'] = [
 	'post_type' => Vc_Grid_Item_Editor::postType(),
 	'sections' => vc_config()->get_advanced_sections(),
 ];
+$list['vc_gitem_zone_a']['params'] = vc_config()->attach_deprecated_default( $list['vc_gitem_zone_a']['params'] );

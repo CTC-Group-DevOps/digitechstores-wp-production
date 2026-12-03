@@ -20,6 +20,6 @@ class WPBakeryShortCode_Vc_Column_Text extends WPBakeryShortCode {
 	 * @return string
 	 */
 	protected function outputTitle( $title ) {
-		return '';
+		return $this->output_compact_view_icon( $title );
 	}
 }

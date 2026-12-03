@@ -7,6 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
+require_once vc_manager()->path( 'MUTUAL_MODULES_DIR', 'interface-module-post-meta.php' );
+
 /**
  * Abstract class for modules that help provide common functionality for modules.
  *

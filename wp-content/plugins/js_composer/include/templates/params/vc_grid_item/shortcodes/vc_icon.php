@@ -16,7 +16,27 @@ $icon = $size = $align = $el_class = $custom_color = $link = $background_style =
 
 $atts = vc_map_get_attributes( $this->getShortcode(), $atts );
 extract( $atts );
-$link = vc_gitem_create_link( $atts, 'vc_icon_element-link' );
+
+/**
+ * Shortcode attributes
+ *
+ * @var string $icon
+ * @var string $size
+ * @var string $align
+ * @var string $el_class
+ * @var string $custom_color
+ * @var string $link
+ * @var string $background_style
+ * @var string $type
+ * @var string $icon_fontawesome
+ * @var string $icon_openiconic
+ * @var string $icon_typicons
+ * @var string $icon_entypoicons
+ * @var string $icon_linecons
+ * @var string $custom_background_color
+ */
+
+$link = Vc_Grid_Item::create_link( $atts, 'vc_icon_element-link' );
 
 $class_to_filter = $this->getCSSAnimation( $css_animation );
 $class_to_filter .= vc_shortcode_custom_css_class( $css, ' ' ) . $this->getExtraClass( $el_class );
@@ -56,7 +76,7 @@ $output .= '<div class="vc_icon_element-inner ';
 if ( $has_style ) {
 	$output .= 'vc_icon_element-have-style-inner';
 }
-$output .= ' vc_icon_element-size-' . esc_attr( $size ) . '  vc_icon_element-style-' . esc_attr( $background_style ) . '" ' . $style . '><span class="vc_icon_element-icon ' . esc_attr( ${'icon_' . $type} ) . '" ' . ( $custom_color ? 'style="color:' . esc_attr( $custom_color ) . ' !important"' : '' ) . '></span>';
+$output .= ' vc_icon_element-size-' . esc_attr( $size ) . '  vc_icon_element-style-' . esc_attr( $background_style ) . '" ' . $style . '><span class="vc_icon_element-icon ' . esc_attr( ${'icon_' . $type} ) . '" ' . ( $custom_color ? 'style="color:' . esc_attr( $custom_color ) . '"' : '' ) . '></span>';
 if ( strlen( $link ) > 0 ) {
 	$output .= '<' . $link . '></a>';
 }

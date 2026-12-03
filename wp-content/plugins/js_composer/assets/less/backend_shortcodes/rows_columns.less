@@ -1,40 +1,28 @@
+@wpb-column-border-radius: @vc_border_radius;
+@wpb-backend-column-narrow-gutter: 5px;
+
 .vc_column(@bg_controls_color, @wrapper_bg_color, @padding) {
   margin-bottom: @vc_backend_column_margin_bottom;
   position: relative;
   > .vc_controls {
-    text-align: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
     background: @bg_controls_color;
     width: 100%;
     line-height: 1px;
-    padding: 2px;
     height: @vc_backend_column_controls_height;
+
+    &:first-of-type {
+      border-top-left-radius: @wpb-column-border-radius;
+      border-top-right-radius: @wpb-column-border-radius;
+    }
+    &:last-of-type {
+      border-bottom-left-radius: @wpb-column-border-radius;
+      border-bottom-right-radius: @wpb-column-border-radius;
+    }
     .vc_control {
-      padding: 0;
-
-      .vc-composer-icon {
-        position: relative;
-        display: inline-block;
-        width: 18px;
-        height: 18px;
-
-        &::before {
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          font-family: 'vcpb-plugin-icons' !important;
-          .translate(-50%, -50%);
-        }
-      }
-
-      .vc-c-icon-add {
-        font-size: 14px;
-      }
-      .vc-c-icon-delete_empty {
-        font-size: 11px;
-      }
-      .vc-c-icon-mode_edit {
-        font-size: 15px;
-      }
+      .wpb_backend_container_control();
     }
   }
   > .wpb_element_wrapper {
@@ -43,49 +31,213 @@
   }
 }
 
-.bottom-controls {
-  .vc-c-add-circle {
-    font-size: 16px;
-  }
-}
-
 .wpb_row_container {
-  > .wpb_vc_column {
+  > .wpb_vc_column,
+  > .wpb_vc_column_inner {
     .vc_column(@vc_column_bg; @vc_column_bg; 1px 14px 1px);
   }
+}
+
+// Narrower gutter in the backend editor for rows containing very narrow
+// columns (e.g. 1/12) whose controls had to collapse - gives the controls
+// some extra room. The row class is toggled by
+// VcColumnView.updateSingleColumnControlsLayout() and styles both the row's
+// negative margin and the gutter of all its columns, overriding the 15px grid.
+.vc_row.wpb_row_container.wpb-row-narrow-gutter {
+  margin-left: -@wpb-backend-column-narrow-gutter;
+  margin-right: -@wpb-backend-column-narrow-gutter;
+
+  > .wpb_vc_column,
   > .wpb_vc_column_inner {
-    .vc_column(#fff; #fff; 1px 14px 1px);
+    padding-left: @wpb-backend-column-narrow-gutter;
+    padding-right: @wpb-backend-column-narrow-gutter;
+
+    > .wpb_element_wrapper {
+      padding: 1px @wpb-backend-column-narrow-gutter 1px;
+    }
+
+    .vc_controls.bottom-controls,
+    .vc_empty-container {
+      overflow: hidden;
+    }
   }
 }
 
-.wpb_vc_row,
-.wpb_vc_row_inner,
-.wpb_vc_section {
-  > .vc_controls {
-    > .column_move {
-      background-color: @vc_column_bg;
+.wpb_vc_column,
+.wpb_vc_column_inner {
+  > .vc_control-column {
+    white-space: nowrap;
+
+    &.vc_controls-compact {
+      .vc_control {
+        .wpb_backend_compact_control();
+      }
     }
-    .column_delete {
-      &:hover {
-        background-color: #ffe0e0;
+
+    &.vc_controls-menu-visible {
+      .column_add,
+      .column_edit,
+      .column_paste,
+      .column_delete {
+        display: none !important;
+      }
+
+      .vc_control-btn-column-menu {
+        display: inline-flex !important;
+      }
+    }
+
+    // Column too narrow even for move + menu side by side:
+    // wrap the menu control onto a row below the move control.
+    &.wpb-controls-stacked {
+      flex-wrap: wrap;
+      height: auto;
+      min-height: @vc_backend_column_controls_height;
+
+      .column_move,
+      .vc_control-btn-column-menu {
+        flex: 1 1 100%;
+        justify-content: center;
+      }
+
+      .vc_control-btn.vc_control-btn-column-menu,
+      .vc_control.vc_column-move {
+        overflow: hidden;
       }
     }
   }
+
+  .vc_control-btn-column-menu {
+    display: none !important;
+    vertical-align: middle;
+    .wpb_backend_controls_select(
+      ~'.vc_column-controls-select';
+      @vc_backend_column_controls_height;
+      @vc_column_bg;
+      @vc_row_control_bg_hover
+    );
+  }
 }
 
-.vc_row-hash-id {
-  float: right;
-  display: inline-block;
-  line-height: 1;
-  color: #999999;
-  margin-top: 5px;
-  padding-left: 3px;
+.vc_column-controls-select-dropdown.select2-dropdown {
+  .wpb_backend_controls_dropdown(~'.vc_column-controls-select-option');
+}
+
+.wpb_vc_row_inner {
+  > .vc_controls-row {
+    > .wpb-inner-row-controls-menu {
+      display: none;
+    }
+
+    &.wpb-row-controls-move-shrink {
+      > .column_move {
+        flex: 1 1 auto;
+        min-width: @vc_backend_control_size;
+        overflow: hidden;
+      }
+    }
+
+    &.wpb-row-controls-compact {
+      overflow: visible;
+
+      > .vc_control,
+      > .vc_control-btn-copypaste {
+        flex: 0 0 auto;
+      }
+
+      > .vc_control {
+        width: @wpb-backend-control-compact-width;
+      }
+
+      > .column_move {
+        min-width: @wpb-backend-control-compact-width;
+        width: @wpb-backend-control-compact-width !important;
+        padding: 0;
+        overflow: hidden;
+
+        .vc_row-hash-id,
+        .vc_row_title {
+          display: none;
+        }
+      }
+
+      > .vc_control-btn-copypaste {
+        .vc_copypaste-select + .select2-container .select2-selection {
+          width: @wpb-backend-control-compact-width;
+        }
+
+        .select2-selection__rendered,
+        .select2-selection__rendered::before {
+          width: @wpb-backend-control-icon-size;
+          height: @wpb-backend-control-icon-size;
+          line-height: @wpb-backend-control-icon-size;
+        }
+      }
+    }
+
+    &.wpb-row-controls-menu-visible {
+      > .column_edit,
+      > .vc_row_layouts,
+      > .column_clone,
+      > .vc_control-btn-copypaste,
+      > .column_toggle,
+      > .column_delete {
+        display: none !important;
+      }
+
+      > .vc_row_layouts.vc_active {
+        display: inline-flex !important;
+      }
+
+      > .vc_control.wpb-inner-row-controls-menu {
+        display: inline-flex !important;
+      }
+    }
+
+    &.wpb-controls-menu-only {
+      .wpb_backend_controls_menu_only(~'.wpb-inner-row-controls-menu');
+    }
+  }
+
+  .wpb-inner-row-controls-menu {
+    vertical-align: middle;
+    overflow: hidden;
+    .wpb_backend_controls_select(
+      ~'.wpb-inner-row-controls-select';
+      @vc_backend_control_size;
+      @vc_row_control_bg;
+      @vc_row_control_bg_hover
+    );
+  }
+}
+
+.wpb_vc_column_inner {
+  > .vc_control-column.wpb-controls-menu-only {
+
+    > :not(.vc_control-btn-column-menu) {
+      display: none !important;
+    }
+
+    > .vc_control-btn-column-menu {
+      display: inline-flex !important;
+    }
+  }
+}
+
+.wpb-inner-row-controls-select-dropdown.select2-dropdown {
+  .wpb_backend_controls_dropdown(~'.wpb-inner-row-controls-select-option');
+}
+
+.wpb_vc_column:has(.wpb_vc_column_inner) {
+  > .bottom-controls .vc_column-add {
+    margin-top: 0; // to compensate for inner row negative margin
+  }
 }
 
 .vc_collapsed-row {
   > .wpb_element_wrapper {
     > .vc_container_for_children {
-      height: (@vc_backend_column_controls_height + @vc_backend_column_margin_bottom);
+      height: 0;
       overflow: hidden;
       > .wpb_vc_column, .wpb_vc_column_inner {
         .vc_controls {
@@ -103,22 +255,17 @@
       .vc_icon {
         background-position: -16px -112px;
       }
-      .vc-c-icon-arrow_drop_down {
-        &:extend(.vc-c-icon-arrow_drop_up all);
+      .vc-c-chevron-down {
+        transform: rotate(180deg);
       }
     }
   }
 }
 
 .wpb_vc_row_inner {
-  > .vc_controls {
-    > .column_move {
-      background-color: #fff;
-    }
-  }
-  &.wpb_sortable {
-    margin-bottom: -15px; // Inner row margins: #1225
-  }
+  background-color: @white;
+  padding: 10px;
+  border-radius: @wpb-column-border-radius;
 }
 
 .vc_row-fluid .wpb_content_holder[data-width="1/5"] {
@@ -160,24 +307,3 @@
   -webkit-box-sizing: border-box;
   -moz-box-sizing: border-box;
 }
-
-//.vc_controls-row .vc_row_layouts:hover {
-//  max-width: 100% !important;
-//}
-//
-//.vc_controls-row .vc_control-set-column[data-cells="15_15_15_15_15"] {
-//  -webkit-background-size: 100%;
-//  background-size: 100%;
-//  background: url('../custom-vc-column-layout/assets/15_15_15_15_15.png') no-repeat;
-//}
-//
-//.vc_layout-panel-switcher .vc_layout-btn[data-cells="15_15_15_15_15"] {
-//  width: 34px;
-//  height: 18px;
-//  background-image: url('../custom-vc-column-layout/assets/15_15_15_15_15_sprite.png');
-//}
-//
-//.vc_layout-panel-switcher .vc_layout-btn[data-cells="15_15_15_15_15"]:hover {
-//  /*background-position: 0 -11px;*/
-//  opacity: 0.2;
-//}

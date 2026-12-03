@@ -30,7 +30,7 @@ if (empty($options)) {
 		        esc_attr( $args['id'] . '_' . $option_key ),
 		        esc_attr( implode( ' ', $args['label_class'] ) ),
 		        esc_attr( implode( ' ', $args['input_class'] ) ), esc_attr( $option_key ), esc_attr( $key ),
-		        esc_attr( implode( ' ', $custom_attributes ) ),
+		        wp_kses_post( implode( ' ', isset( $custom_attributes ) && is_array( $custom_attributes ) ? $custom_attributes : array() ) ),
 		        esc_attr( $args['id'] . '_' . $option_key ),
 		        wp_kses_post( in_array( $option_key, $value ) ? 'checked' : '' ),
 		        esc_html( $option_text )

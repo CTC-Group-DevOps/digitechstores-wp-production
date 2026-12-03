@@ -22,7 +22,7 @@ class Vc_Grid_Item {
 	/**
 	 * Html template for grid item.
 	 *
-	 * @var bool
+	 * @var bool|string
 	 */
 	protected $html_template = false;
 	/**
@@ -52,7 +52,7 @@ class Vc_Grid_Item {
 	/**
 	 * Found variables in template.
 	 *
-	 * @var bool
+	 * @var bool|array
 	 */
 	protected $found_variables = false;
 	/**
@@ -64,7 +64,7 @@ class Vc_Grid_Item {
 	/**
 	 * Template id.
 	 *
-	 * @var bool|int
+	 * @var bool|int|string
 	 */
 	protected $template_id = false;
 
@@ -93,6 +93,10 @@ class Vc_Grid_Item {
 		add_filter( 'vc_shortcode_set_template_vc_btn', [
 			$this,
 			'addVcBtnShortcodesTemplates',
+		] );
+		add_filter( 'vc_shortcode_set_template_wpb_btn', [
+			$this,
+			'addWpbBtnShortcodesTemplates',
 		] );
 
 		return $this->shortcodes;
@@ -172,6 +176,24 @@ class Vc_Grid_Item {
 	}
 
 	/**
+	 * Used by filter vc_shortcode_set_template_wpb_btn to set custom template for wpb_btn shortcode.
+	 *
+	 * @param string $template
+	 *
+	 * @return string
+	 */
+	public function addWpbBtnShortcodesTemplates( $template ) {
+		if ( Vc_Grid_Item_Editor::postType() === WPBMap::getScope() ) {
+			$file = vc_path_dir( 'TEMPLATES_DIR', 'params/vc_grid_item/shortcodes/wpb_btn.php' );
+			if ( is_file( $file ) ) {
+				return $file;
+			}
+		}
+
+		return $template;
+	}
+
+	/**
 	 * Map shortcodes for vc_grid_item param type.
 	 *
 	 * @throws \Exception
@@ -202,13 +224,13 @@ class Vc_Grid_Item {
 	/**
 	 * Get predefined template by id.
 	 *
-	 * @param int $id - Predefined templates id.
+	 * @param string $id - Predefined templates id.
 	 *
 	 * @return array|bool
 	 */
 	public static function predefinedTemplate( $id ) {
 		$predefined_templates = self::predefinedTemplates();
-		if ( isset( $predefined_templates[ $id ]['template'] ) ) {
+		if ( $id && isset( $predefined_templates[ $id ]['template'] ) ) {
 			return $predefined_templates[ $id ];
 		}
 
@@ -218,7 +240,7 @@ class Vc_Grid_Item {
 	/**
 	 * Set template which should grid used when vc_grid_item param value is rendered.
 	 *
-	 * @param int $id
+	 * @param string $id
 	 *
 	 * @return bool
 	 * @throws \Exception
@@ -251,7 +273,7 @@ class Vc_Grid_Item {
 	 * Setter for template attribute.
 	 *
 	 * @param string $template
-	 * @param int $template_id
+	 * @param int|string $template_id
 	 * @throws \Exception
 	 */
 	public function setTemplate( $template, $template_id ) {
@@ -307,7 +329,7 @@ class Vc_Grid_Item {
 	public function getParseTemplate( $template ) {
 		$this->mapShortcodes();
 		WPBMap::addAllMappedShortcodes();
-		$attr = ' width="' . $this->gridAttribute( 'element_width', 12 ) . '" is_end="' . ( 'true' === $this->isEnd() ? 'true' : '' ) . '"';
+		$attr = ' width="' . $this->gridAttribute( 'element_width', '12' ) . '" is_end="' . ( $this->isEnd() ? 'true' : '' ) . '"';
 		$template = preg_replace( '/(\[(\[?)vc_gitem\b)/', '$1' . $attr, $template );
 		$template = str_replace( [
 			'<p>[vc_gitem',
@@ -397,7 +419,7 @@ class Vc_Grid_Item {
 	 * @return string
 	 */
 	public function gridAttribute( $name, $initial = '' ) {
-		return isset( $this->grid_atts[ $name ] ) ? $this->grid_atts[ $name ] : $initial;
+		return $this->grid_atts[ $name ] ?? $initial;
 	}
 
 	/**
@@ -410,9 +432,9 @@ class Vc_Grid_Item {
 	 * @return mixed
 	 */
 	public function attribute( $name, $post, $data = '' ) {
-		$data = html_entity_decode( $data );
+		$data = html_entity_decode( $data, ENT_COMPAT );
 
-		return apply_filters( 'vc_gitem_template_attribute_' . trim( $name ), ( isset( $post->$name ) ? $post->$name : '' ), [
+		return apply_filters( 'vc_gitem_template_attribute_' . trim( $name ), ( $post->$name ?? '' ), [
 			'post' => $post,
 			'data' => $data,
 		] );
@@ -434,5 +456,237 @@ class Vc_Grid_Item {
 	 */
 	public function isEnd() {
 		return $this->is_end;
+	}
+
+	/**
+	 * Output for grid item form field.
+	 *
+	 * @param array $settings
+	 * @param string $value
+	 * @return string
+	 * @since 9.1
+	 */
+	public static function get_grid_item_form_field( $settings, $value ) {
+		require_once vc_path_dir( 'PARAMS_DIR', 'vc_grid_item/editor/class-vc-grid-item-editor.php' );
+		$output = '<div data-vc-grid-element="container"><select data-vc-grid-element="value" type="hidden" name="' . esc_attr( $settings['param_name'] ) . '" class="wpb_vc_param_value wpb-form-select ' . esc_attr( $settings['param_name'] ) . ' ' . esc_attr( $settings['type'] ) . '_field">';
+		$vc_grid_item_templates = self::predefinedTemplates();
+		if ( is_array( $vc_grid_item_templates ) ) {
+			foreach ( $vc_grid_item_templates as $key => $data ) {
+				$output .= '<option data-vc-link="' . esc_url( admin_url( 'post-new.php?post_type=vc_grid_item&vc_gitem_template=' . $key ) ) . '" value="' . esc_attr( $key ) . '"' . ( $key === $value ? ' selected="true"' : '' ) . '>' . esc_html( $data['name'] ) . '</option>';
+			}
+		}
+
+		$grid_item_posts = get_posts( [
+			'posts_per_page' => -1,
+			'orderby' => 'post_title',
+			'post_type' => Vc_Grid_Item_Editor::postType(),
+		] );
+		foreach ( $grid_item_posts as $post ) {
+			$output .= '<option  data-vc-link="' . esc_url( get_edit_post_link( $post->ID ) ) . '"value="' . esc_attr( (string) $post->ID ) . '"' . ( (string) $post->ID === $value ? ' selected="true"' : '' ) . '>' . esc_html( _draft_or_post_title( $post ) ) . '</option>';
+		}
+		$output .= '</select></div>';
+
+		return $output;
+	}
+
+	/**
+	 * Load vc_grid_item param
+	 *
+	 * @since 9.1
+	 */
+	public static function load_grid_item_param() {
+		vc_add_shortcode_param( 'vc_grid_item', [ 'Vc_Grid_Item', 'get_grid_item_form_field' ] );
+	}
+
+	/**
+	 * Add target attribute to link.
+	 *
+	 * @return string
+	 * @since 9.1
+	 */
+	public static function get_link_target_frontend_editor() {
+		return ' target="_blank"';
+	}
+
+	/**
+	 * Add rel attribute to link.
+	 *
+	 * @param string $rel
+	 * @return string
+	 * @since 9.1
+	 */
+	public static function get_link_rel_frontend_editor( $rel ) {
+		return ' rel="' . esc_attr( $rel ) . '"';
+	}
+
+	/**
+	 * Create link.
+	 *
+	 * @param array $atts
+	 * @param string $default_class
+	 * @param string $title
+	 * @return string
+	 * @since 9.1
+	 */
+	public static function create_link( $atts, $default_class = '', $title = '' ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
+		$link = '';
+		$target = '';
+		$rel = '';
+		$title_attr = '';
+		$css_class = 'vc_gitem-link' . ( strlen( $default_class ) > 0 ? ' ' . $default_class : '' );
+		if ( isset( $atts['link'] ) ) {
+			if ( 'custom' === $atts['link'] && ! empty( $atts['url'] ) ) {
+				$link = vc_build_link( $atts['url'] );
+				if ( strlen( $link['target'] ) ) {
+					$target = ' target="' . esc_attr( $link['target'] ) . '"';
+				}
+				if ( strlen( $link['rel'] ) ) {
+					$rel = ' rel="' . esc_attr( $link['rel'] ) . '"';
+				}
+				if ( strlen( $link['title'] ) ) {
+					$title = $link['title'];
+				}
+				$link = 'a href="' . esc_url( $link['url'] ) . '" class="' . esc_attr( $css_class ) . '"';
+			} elseif ( 'post_link' === $atts['link'] ) {
+				$target = isset( $atts['link_target'] ) && $atts['link_target'] ? ' target="_blank"' : '';
+				$link = 'a href="{{ post_link_url }}" class="' . esc_attr( $css_class ) . '"' . $target;
+				if ( ! strlen( $title ) ) {
+					$title = '{{ post_title }}';
+				}
+			} elseif ( 'post_author' === $atts['link'] ) {
+				$target = isset( $atts['link_target'] ) && $atts['link_target'] ? ' target="_blank"' : '';
+				$link = 'a href="{{ post_author_href }}" class="' . esc_attr( $css_class ) . '"' . $target;
+				if ( ! strlen( $title ) ) {
+					$title = '{{ post_author }}';
+				}
+			} elseif ( 'image' === $atts['link'] ) {
+				$target = isset( $atts['link_target'] ) && $atts['link_target'] ? ' target="_blank"' : '';
+				$link = 'a{{ post_image_url_href }} class="' . esc_attr( $css_class ) . '"' . $target;
+			} elseif ( 'image_lightbox' === $atts['link'] ) {
+				$target = isset( $atts['link_target'] ) && $atts['link_target'] ? ' target="_blank"' : '';
+				$link = 'a{{ post_image_url_attr_prettyphoto:' . $css_class . ' }}' . $target;
+			} elseif ( 'image_full' === $atts['link'] ) {
+				$target = isset( $atts['link_target'] ) && $atts['link_target'] ? ' target="_blank"' : '';
+				$link = 'a{{ post_full_image_url_href }} class="' . esc_attr( $css_class ) . '"' . $target;
+			} elseif ( 'image_full_lightbox' === $atts['link'] ) {
+				$target = isset( $atts['link_target'] ) && $atts['link_target'] ? ' target="_blank"' : '';
+				$link = 'a{{ post_full_image_url_attr_prettyphoto:' . $css_class . ' }}' . $target;
+			}
+		}
+		if ( strlen( $title ) > 0 ) {
+			$title_attr = ' title="' . esc_attr( $title ) . '"';
+		}
+
+		return apply_filters( 'vc_gitem_post_data_get_link_link', $link, $atts, $css_class ) . apply_filters( 'vc_gitem_post_data_get_link_target', $target, $atts ) . apply_filters( 'vc_gitem_post_data_get_link_rel', $rel, $atts ) . apply_filters( 'vc_gitem_post_data_get_link_title', $title_attr, $atts );
+	}
+
+	/**
+	 * Create real link.
+	 *
+	 * @param array $atts
+	 * @param WP_Post $post
+	 * @param string $default_class
+	 * @param string $title
+	 * @return string
+	 * @since 9.1
+	 */
+	public static function create_link_real( $atts, $post, $default_class = '', $title = '' ) {
+		$link = $target = $rel = $title_attr = '';
+		$link_css_class = 'vc_gitem-link';
+		if ( isset( $atts['link'] ) ) {
+			[ $link, $target, $rel, $title, $link_css_class ] = self::build_link_attributes( $atts, $post, $default_class, $title );
+		}
+
+		$link = apply_filters( 'vc_gitem_post_data_get_link_real_link', $link, $atts, $post, $link_css_class );
+		if ( ! $link ) {
+			return '';
+		}
+
+		if ( strlen( $title ) > 0 ) {
+			$title_attr = ' title="' . esc_attr( $title ) . '"';
+			$title_attr = apply_filters( 'vc_gitem_post_data_get_link_real_title', $title_attr, $atts, $post );
+		}
+
+		$target = apply_filters( 'vc_gitem_post_data_get_link_real_target', $target, $atts, $post );
+		$rel = apply_filters( 'vc_gitem_post_data_get_link_real_rel', $rel, $atts, $post );
+
+		return $link . $target . $rel . $title_attr;
+	}
+
+	/**
+	 * Build link, target, rel, title and css class for the real link markup.
+	 *
+	 * @param array $atts
+	 * @param WP_Post $post
+	 * @param string $default_class
+	 * @param string $title
+	 * @return array
+	 * @since 9.1
+	 */
+	protected static function build_link_attributes( $atts, $post, $default_class, $title ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
+		$link = $target = $rel = '';
+		$link_css_class = 'vc_gitem-link' . ( strlen( $default_class ) > 0 ? ' ' . $default_class : '' );
+		if ( strlen( $atts['el_class'] ) > 0 ) {
+			$link_css_class .= ' ' . $atts['el_class'];
+		}
+		$link_css_class = trim( preg_replace( '/\s+/', ' ', $link_css_class ) );
+		if ( 'custom' === $atts['link'] && ! empty( $atts['url'] ) ) {
+			$link = vc_build_link( $atts['url'] );
+			if ( strlen( $link['target'] ) ) {
+				$target = ' target="' . esc_attr( $link['target'] ) . '"';
+			}
+			if ( strlen( $link['rel'] ) ) {
+				$rel = ' rel="' . esc_attr( $link['rel'] ) . '"';
+			}
+			if ( strlen( $link['title'] ) ) {
+				$title = $link['title'];
+			}
+			$link = 'a href="' . esc_url( $link['url'] ) . '" class="' . esc_attr( $link_css_class ) . '"';
+		} elseif ( 'post_link' === $atts['link'] ) {
+			$target = isset( $atts['link_target'] ) && $atts['link_target'] ? ' target="_blank"' : '';
+			$link = 'a href="' . esc_url( get_permalink( $post->ID ) ) . '" class="' . esc_attr( $link_css_class ) . '"' . $target;
+			if ( ! strlen( $title ) ) {
+				$title = the_title( '', '', false );
+			}
+		} elseif ( 'image' === $atts['link'] ) {
+			$target = isset( $atts['link_target'] ) && $atts['link_target'] ? ' target="_blank"' : '';
+			$href_link = vc_gitem_template_attribute_post_image_url( '', [
+				'post' => $post,
+				'data' => '',
+			] );
+			$link = 'a href="' . esc_url( $href_link ) . '" class="' . esc_attr( $link_css_class ) . '"' . $target;
+		} elseif ( 'image_lightbox' === $atts['link'] ) {
+			$target = isset( $atts['link_target'] ) && $atts['link_target'] ? ' target="_blank"' : '';
+			$link = 'a' . vc_gitem_template_attribute_post_image_url_attr_lightbox( '', [
+				'post' => $post,
+				'data' => esc_attr( $link_css_class ),
+			] ) . $target;
+		} elseif ( 'image_full' === $atts['link'] ) {
+			$target = isset( $atts['link_target'] ) && $atts['link_target'] ? ' target="_blank"' : '';
+			$href_link = vc_gitem_template_attribute_post_full_image_url( '', [
+				'post' => $post,
+				'data' => '',
+			] );
+			$link = 'a href="' . esc_url( $href_link ) . '" class="' . esc_attr( $link_css_class ) . '"' . $target;
+		} elseif ( 'image_full_lightbox' === $atts['link'] ) {
+			$target = isset( $atts['link_target'] ) && $atts['link_target'] ? ' target="_blank"' : '';
+			$link = 'a' . vc_gitem_template_attribute_post_full_image_url_attr_lightbox( '', [
+				'post' => $post,
+				'data' => esc_attr( $link_css_class ),
+			] ) . $target;
+		}
+
+		return [ $link, $target, $rel, $title, $link_css_class ];
+	}
+
+	/**
+	 * Get link.
+	 *
+	 * @param string $link
+	 * @return string
+	 * @since 9.1
+	 */
+	public static function get_link_frontend_editor( $link ) {
+		return empty( $link ) ? 'a' : $link;
 	}
 }

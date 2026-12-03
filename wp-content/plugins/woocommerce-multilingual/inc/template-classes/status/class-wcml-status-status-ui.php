@@ -45,7 +45,7 @@ class WCML_Status_Status_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'plugins-status.twig';
+		return 'plugins-status.php';
 	}
 
 }

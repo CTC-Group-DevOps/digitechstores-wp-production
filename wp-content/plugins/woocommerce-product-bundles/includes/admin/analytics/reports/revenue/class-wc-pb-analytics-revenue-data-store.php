@@ -17,7 +17,7 @@ use Automattic\WooCommerce\Admin\API\Reports\SqlQuery;
 /**
  * WC_PB_Analytics_Revenue_Data_Store class.
  *
- * @version 8.5.16
+ * @version 8.5.17
  */
 class WC_PB_Analytics_Revenue_Data_Store extends WC_PB_Analytics_Data_Store {
 
@@ -114,6 +114,11 @@ class WC_PB_Analytics_Revenue_Data_Store extends WC_PB_Analytics_Data_Store {
 	 */
 	protected function add_from_sql_params( $query_args, $arg_name, $id_cell ) {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$type = 'join';
 		// Order by product name requires extra JOIN.
@@ -145,6 +150,11 @@ class WC_PB_Analytics_Revenue_Data_Store extends WC_PB_Analytics_Data_Store {
 	 */
 	protected function add_sql_query_params( $query_args ) {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 		$order_product_lookup_table = self::get_db_table_name();
 
 		$this->add_time_period_sql_params( $query_args, $order_product_lookup_table );
@@ -270,6 +280,11 @@ class WC_PB_Analytics_Revenue_Data_Store extends WC_PB_Analytics_Data_Store {
 	 */
 	public function get_data( $query_args ) {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$table_name = self::get_db_table_name();
 

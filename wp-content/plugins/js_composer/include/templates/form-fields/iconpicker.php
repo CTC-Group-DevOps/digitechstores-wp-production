@@ -4,7 +4,7 @@
  *
  * @var string $classes
  * @var string $name
- * @var string $value
+ * @var string|null $value
  * @var string $id
  * @var array $icon_lib_list
  * @var array $data_attributes

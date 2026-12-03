@@ -38,14 +38,12 @@ $custom_tag = 'script'; // TODO: Use HTML Shadow dom or ajax response for templa
 <?php foreach ( WPBMap::getShortCodes() as $sc_base => $el ) : ?>
 	<<?php echo esc_attr( $custom_tag ); ?> type="text/html" id="vc_shortcode-template-<?php echo esc_attr( $sc_base ); ?>">
 		<?php
-		// @codingStandardsIgnoreLine
 		print wpbakery()->getShortCode( $sc_base )->template();
 		?>
 	</<?php echo esc_attr( $custom_tag ); ?>>
 <?php endforeach ?>
 <<?php echo esc_attr( $custom_tag ); ?> type="text/html" id="vc_row-inner-element-template">
 	<?php
-	// @codingStandardsIgnoreLine
 	print wpbakery()->getShortCode( 'vc_row_inner' )->template();
 	?>
 </<?php echo esc_attr( $custom_tag ); ?>>

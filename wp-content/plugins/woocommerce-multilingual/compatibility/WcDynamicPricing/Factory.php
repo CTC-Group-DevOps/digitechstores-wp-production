@@ -13,7 +13,7 @@ class Factory extends ComponentFactory implements IStandAloneAction {
 		$hooks = [];
 
 		if ( wcml_is_multi_currency_on() ) {
-			$hooks[] = new MulticurrencyHooks();
+			$hooks[] = new MulticurrencyHooks( class_exists( \WC_Dynamic_Pricing_Advanced_Totals::class ) ? \WC_Dynamic_Pricing_Advanced_Totals::instance() : null );
 		}
 
 		if ( ! isStandAlone() ) {

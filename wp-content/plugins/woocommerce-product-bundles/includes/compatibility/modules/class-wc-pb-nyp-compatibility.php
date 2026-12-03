@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * NYP Compatibility.
  *
- * @version  8.5.16
+ * @version 8.7.0
  */
 class WC_PB_NYP_Compatibility {
 
@@ -60,6 +60,200 @@ class WC_PB_NYP_Compatibility {
 		add_action( 'woocommerce_bundle_sell_after_add_to_cart', array( __CLASS__, 'after_bundled_add_to_cart' ), 10, 5 );
 		add_filter( 'woocommerce_bundle_sell_cart_data', array( __CLASS__, 'bundle_sell_cart_data' ), 10, 2 );
 
+		// Order editing requires the exception-based validation API fixed in NYP 3.5.0.
+		if ( version_compare( WC_Name_Your_Price()->version, '3.5.0', '>=' ) ) {
+			add_action( 'admin_enqueue_scripts', array( __CLASS__, 'admin_scripts' ), 20 );
+			add_filter( 'woocommerce_editing_bundle_in_order_configuration', array( __CLASS__, 'admin_order_configuration' ), 10, 3 );
+			add_filter( 'woocommerce_bundled_item_add_to_order_validation', array( __CLASS__, 'admin_validate_nyp' ), 10, 6 );
+			add_filter( 'woocommerce_rebuild_posted_bundle_form_data', array( __CLASS__, 'restore_nyp_form_data' ), 10, 2 );
+			add_filter( 'woocommerce_is_bundle_container_order_item_editable', array( __CLASS__, 'nyp_order_editable' ), 10, 2 );
+			add_filter( 'woocommerce_auto_add_bundled_items', array( __CLASS__, 'nyp_auto_add' ), 10, 2 );
+		}
+	}
+
+	/**
+	 * Load NYP and WooCommerce's variation controller on order screens.
+	 *
+	 * @since 8.6.0
+	 * @return void
+	 */
+	public static function admin_scripts() {
+		if ( ! wp_script_is( 'wc-pb-admin-order-panel' ) ) {
+			return;
+		}
+		WC_Name_Your_Price()->display->register_scripts();
+		$suffix = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
+		wp_enqueue_script( 'wc-pb-admin-order-nyp', WC_PB()->plugin_url() . '/assets/js/admin/meta-boxes-order-nyp' . $suffix . '.js', array( 'wc-pb-admin-order-panel', 'woocommerce-nyp', 'wc-add-to-cart-variation' ), WC_PB()->version, true );
+	}
+
+	/**
+	 * Print the native template required by WooCommerce's variation controller.
+	 *
+	 * @since 8.6.0
+	 * @deprecated 8.7.0
+	 * @return void
+	 */
+	public static function admin_variation_template() {
+		wc_deprecated_function( __METHOD__, '8.7.0', 'WC_PB_Admin::admin_variation_template' );
+		// WC_PB_Admin loads only in admin; keep the released behavior elsewhere.
+		if ( class_exists( 'WC_PB_Admin' ) ) {
+			WC_PB_Admin::admin_variation_template();
+		} else {
+			wc_get_template( 'single-product/add-to-cart/variation.php' );
+		}
+	}
+
+	/**
+	 * Whether the order form should show an item's NYP input: the form hides prices by filtering the priced-individually flag.
+	 *
+	 * @since 8.6.0
+	 * @param WC_Bundled_Item $item Bundled item.
+	 * @return bool
+	 */
+	protected static function is_order_form_nyp( $item ) {
+		$data    = $item->get_data();
+		$product = $item->get_product();
+		return doing_action( 'wp_ajax_woocommerce_configure_bundle_order_item' ) && isset( $data['priced_individually'] ) && 'yes' === $data['priced_individually'] && $product && $product->is_type( array( 'simple', 'variable' ) ) && WC_PB()->compatibility->is_nyp( $product ) && version_compare( WC_Name_Your_Price()->version, '3.5.0', '>=' );
+	}
+
+	/**
+	 * Include the chosen unit price and native order-item totals in an admin edit.
+	 *
+	 * @since 8.6.0
+	 * @param mixed $configuration Posted configuration.
+	 * @param mixed $bundle Product bundle.
+	 * @param mixed $item Container order item.
+	 * @return mixed
+	 */
+	public static function admin_order_configuration( $configuration, $bundle, $item ) {
+		if ( ! doing_action( 'wp_ajax_woocommerce_edit_bundle_in_order' ) || ! is_array( $configuration ) || ! $bundle instanceof WC_Product_Bundle || ! $item instanceof WC_Order_Item_Product ) {
+			return $configuration;
+		}
+		foreach ( $bundle->get_bundled_items() as $id => $bundled_item ) {
+			if ( ! $bundled_item->is_priced_individually() || ! isset( $configuration[ $id ] ) || ! is_array( $configuration[ $id ] ) || ( isset( $configuration[ $id ]['args'] ) && ! is_array( $configuration[ $id ]['args'] ) ) ) {
+				continue;
+			}
+			$product = ! empty( $configuration[ $id ]['variation_id'] ) ? wc_get_product( $configuration[ $id ]['variation_id'] ) : $bundled_item->get_product();
+			if ( ! $product || ! $product->is_type( array( 'simple', 'variation' ) ) || ! WC_Name_Your_Price_Helpers::is_nyp( $product ) ) {
+				continue;
+			}
+			// The AJAX handler parses serialized fields into POST; NYP reads REQUEST and applies its public price filter.
+			$field              = 'nyp-' . $id;
+			$_REQUEST[ $field ] = isset( $_POST[ $field ] ) && is_string( $_POST[ $field ] ) ? $_POST[ $field ] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- The admin AJAX handler verifies the nonce and order-edit capability; NYP unslashes and sanitizes this input.
+			$price              = WC_Name_Your_Price_Helpers::get_posted_price( $product, '-' . $id );
+
+			$configuration[ $id ]['nyp'] = $price;
+			if ( ! is_numeric( $price ) || ! is_finite( (float) $price ) || (float) $price < 0 ) {
+				continue; // The native NYP validator rejects this before any order items are added.
+			}
+			$quantity                                 = isset( $configuration[ $id ]['quantity'] ) ? absint( $configuration[ $id ]['quantity'] ) : absint( $bundled_item->get_quantity( 'default' ) );
+			$price                                    = WC_PB_Product_Prices::get_discounted_price( $price, $bundled_item->get_discount( '', $product ) );
+			$total                                    = wc_get_price_excluding_tax(
+				$product,
+				array(
+					'price' => $price,
+					'qty'   => $quantity * $item->get_quantity(),
+				)
+			);
+			$configuration[ $id ]['args']['subtotal'] = isset( $configuration[ $id ]['args']['subtotal'] ) ? $configuration[ $id ]['args']['subtotal'] : $total;
+			$configuration[ $id ]['args']['total']    = isset( $configuration[ $id ]['args']['total'] ) ? $configuration[ $id ]['args']['total'] : $total;
+		}
+		return $configuration;
+	}
+
+	/**
+	 * Validate a selected NYP amount before the order writer saves any items.
+	 *
+	 * @since 8.6.0
+	 * @param mixed $valid Existing validation result.
+	 * @param mixed $bundle Bundle product.
+	 * @param mixed $item Bundled item.
+	 * @param mixed $quantity Selected quantity.
+	 * @param mixed $variation_id Selected variation.
+	 * @param mixed $configuration Bundle configuration.
+	 * @return mixed
+	 * @throws Exception When the native NYP validator rejects the price.
+	 */
+	public static function admin_validate_nyp( $valid, $bundle, $item, $quantity, $variation_id, $configuration ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+		if ( ! doing_action( 'wp_ajax_woocommerce_edit_bundle_in_order' ) || ! $item instanceof WC_Bundled_Item || ! $item->is_priced_individually() || ! is_array( $configuration ) ) {
+			return $valid;
+		}
+		$product = $variation_id ? wc_get_product( $variation_id ) : $item->get_product();
+		if ( $product && $product->is_type( array( 'simple', 'variation' ) ) && WC_Name_Your_Price_Helpers::is_nyp( $product ) ) {
+			$price = isset( $configuration[ $item->get_id() ]['nyp'] ) ? $configuration[ $item->get_id() ]['nyp'] : '';
+			if ( is_numeric( $price ) && ! is_finite( (float) $price ) ) {
+				$price = ''; // NYP rejects an empty price but its numeric check can otherwise accept NAN.
+			}
+			try {
+				WC_Name_Your_Price()->cart->validate_price(
+					$product,
+					$quantity,
+					$price,
+					'',
+					array(
+						'context'         => 'add-to-order',
+						'throw_exception' => true,
+					)
+				);
+			} catch ( Exception $e ) {
+				// The admin alert needs plain text; NYP formats prices as HTML.
+				throw new Exception( esc_html( wp_strip_all_tags( $e->getMessage() ) ) );
+			}
+		}
+		return $valid;
+	}
+
+	/**
+	 * Restore saved NYP amounts using the input's store number format.
+	 *
+	 * @since 8.6.0
+	 * @param mixed $form_data Form fields.
+	 * @param mixed $configuration Stored configuration.
+	 * @return mixed
+	 */
+	public static function restore_nyp_form_data( $form_data, $configuration ) {
+		if ( ! doing_action( 'wp_ajax_woocommerce_configure_bundle_order_item' ) || ! is_array( $form_data ) || ! is_array( $configuration ) ) {
+			return $form_data;
+		}
+		foreach ( $configuration as $id => $data ) {
+			if ( is_array( $data ) && isset( $data['nyp'] ) && is_numeric( $data['nyp'] ) ) {
+				$form_data[ 'nyp-' . $id ] = WC_Name_Your_Price_Helpers::format_price( (float) $data['nyp'] );
+			}
+		}
+		return $form_data;
+	}
+
+	/**
+	 * Simple NYP products also require order configuration.
+	 *
+	 * @since 8.6.0
+	 * @param mixed $editable Existing editable flag.
+	 * @param mixed $bundle Bundle product.
+	 * @return mixed
+	 */
+	public static function nyp_order_editable( $editable, $bundle ) {
+		if ( false !== $editable || ! $bundle instanceof WC_Product_Bundle ) {
+			return $editable;
+		}
+		foreach ( $bundle->get_bundled_items() as $item ) {
+			$product = $item->get_product();
+			if ( $product && $item->is_priced_individually() && $product->is_type( array( 'simple', 'variable' ) ) && WC_PB()->compatibility->is_nyp( $product ) ) {
+				return true;
+			}
+		}
+		return $editable;
+	}
+
+	/**
+	 * Leave NYP bundles unconfigured until an administrator supplies their prices.
+	 *
+	 * @since 8.6.0
+	 * @param mixed $auto_add Existing automatic population flag.
+	 * @param mixed $bundle Bundle product.
+	 * @return mixed
+	 */
+	public static function nyp_auto_add( $auto_add, $bundle ) {
+		return true === $auto_add && self::nyp_order_editable( false, $bundle ) ? false : $auto_add;
 	}
 
 	/**
@@ -80,9 +274,8 @@ class WC_PB_NYP_Compatibility {
 			return;
 		}
 
-		// In admin context we don't display the NYP price fields.
-		// `is_priced_individually` is filtered to return false. See function ajax_bundle_order_item_form.
-		if ( 'bundle' === $the_product->get_type() && false === $item->is_priced_individually() ) {
+		// In admin context `is_priced_individually` is filtered to return false. See function ajax_bundle_order_item_form.
+		if ( 'bundle' === $the_product->get_type() && false === $item->is_priced_individually() && ! self::is_order_form_nyp( $item ) ) {
 			return;
 		}
 
@@ -120,9 +313,8 @@ class WC_PB_NYP_Compatibility {
 			return;
 		}
 
-		// In admin context we don't display the NYP price fields.
-		// `is_priced_individually` is filtered to return false. See function ajax_bundle_order_item_form.
-		if ( 'bundle' === $the_product->get_type() && false === $item->is_priced_individually() ) {
+		// In admin context `is_priced_individually` is filtered to return false. See function ajax_bundle_order_item_form.
+		if ( 'bundle' === $the_product->get_type() && false === $item->is_priced_individually() && ! self::is_order_form_nyp( $item ) ) {
 			return;
 		}
 
@@ -326,9 +518,9 @@ class WC_PB_NYP_Compatibility {
 	/**
 	 * Sets a unique prefix for unique NYP products. The prefix is set and re-set globally before validating and adding to cart.
 	 *
-	 * @param  string  $prefix
-	 * @param  int     $product_id
-	 * @return string
+	 * @param  string|false $prefix - The prefix.
+	 * @param  int          $product_id - The product ID.
+	 * @return string|false
 	 * @deprecated 6.2.2
 	 */
 	public static function nyp_cart_prefix( $prefix, $product_id ) {

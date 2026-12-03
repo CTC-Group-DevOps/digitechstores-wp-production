@@ -78,7 +78,7 @@ $h4_custom_heading = vc_map_integrate_shortcode(
 );
 
 $button = vc_map_integrate_shortcode(
-	'vc_btn',
+	'wpb_btn',
 	'hover_btn_',
 	esc_html__( 'Hover Button', 'js_composer' ),
 	[
@@ -93,7 +93,7 @@ $button = vc_map_integrate_shortcode(
 
 foreach ( array_keys( $button ) as $key ) {
 	if ( isset( $button[ $key ]['param_name'] ) && 'hover_btn_align' === $button[ $key ]['param_name'] ) {
-		$button[ $key ]['std'] = 'center';
+		$button[ $key ]['settings']['default'] = 'center';
 		break;
 	}
 }
@@ -114,7 +114,9 @@ $params = array_merge(
 			'heading' => esc_html__( 'Alignment', 'js_composer' ),
 			'param_name' => 'align',
 			'value'       => vc_config()->get_text_align_param_value( [ 'justify' ] ),
-			'std' => 'center',
+			'settings' => [
+				'default' => 'center',
+			],
 			'edit_field_class' => 'wpb-grid wpb-grid-column-2',
 			'section' => 'initial',
 		],
@@ -136,7 +138,9 @@ $params = array_merge(
 			'type' => 'dropdown',
 			'heading' => esc_html__( 'Shape', 'js_composer' ),
 			'param_name' => 'shape',
-			'std' => 'rounded',
+			'settings' => [
+				'default' => 'rounded',
+			],
 			'value' => [
 				esc_html__( 'Square', 'js_composer' ) => 'square',
 				esc_html__( 'Rounded', 'js_composer' ) => 'rounded',
@@ -165,7 +169,9 @@ $params = array_merge(
 			'heading' => esc_html__( 'Title alignment', 'js_composer' ),
 			'param_name' => 'primary_align',
 			'value' => vc_config()->get_text_align_param_value(),
-			'std' => 'center',
+			'settings' => [
+				'default' => 'center',
+			],
 		],
 	],
 	$h2_custom_heading,
@@ -208,7 +214,9 @@ $params = array_merge(
 			'heading' => esc_html__( 'Hover title alignment', 'js_composer' ),
 			'param_name' => 'hover_align',
 			'value' => vc_config()->get_text_align_param_value(),
-			'std' => 'center',
+			'settings' => [
+				'default' => 'center',
+			],
 			'group' => esc_html__( 'Hover', 'js_composer' ),
 		],
 		[
@@ -222,6 +230,7 @@ $params = array_merge(
 	$h4_custom_heading,
 	$button
 );
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Hover box', 'js_composer' ),
@@ -229,6 +238,13 @@ return [
 	'icon' => 'vc_icon-vc-hoverbox',
 	'category' => [ esc_html__( 'Content', 'js_composer' ) ],
 	'description' => esc_html__( 'Animated flip box with image and text', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_hoverbox.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+	],
 	'params' => vc_config()->merge_default_params( $params ),
 	'sections' => array_merge(
 		[ 'initial', 'hover_button', 'content', 'container', 'general', 'secondary' ],

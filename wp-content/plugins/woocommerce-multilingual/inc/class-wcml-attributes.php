@@ -1,9 +1,11 @@
 <?php
 
+use WCML\Utilities\SerializedMeta;
 use WCML\Utilities\AdminPages;
 use WPML\FP\Obj;
 use WCML\Utilities\WCTaxonomies;
 use WPML\FP\Str;
+use WPML\ContentDeletion\Settings as ContentDeletionSettings;
 
 class WCML_Attributes {
 
@@ -11,12 +13,24 @@ class WCML_Attributes {
 	const CACHE_GROUP_VARIATION    = 'wpml-all-meta-product-variation';
 	const PRODUCT_ATTRIBUTE_PREFIX = WCML_WC_Strings::TAXONOMY_GENERAL_VALUE_PREFIX;
 
+	const PRODUCT_AJAX_ACTIONS = [
+		'woocommerce_save_attributes'               => 'post_id',
+		'woocommerce_add_attributes_and_variations' => 'post_id',
+		'woocommerce_add_variation'                 => 'post_id',
+		'woocommerce_link_all_variations'           => 'post_id',
+		'woocommerce_load_variations'               => 'product_id',
+		'woocommerce_save_variations'               => 'product_id',
+		'woocommerce_bulk_edit_variations'          => 'product_id',
+	];
+
 	private $woocommerce_wpml;
 	private $sitepress;
 	private $post_translations;
 	private $term_translations;
 	private $wpdb;
 	private $termBeforeRename;
+	private $leftOutTermNotices = [];
+	private $latchBeforeProductSwitch;
 
 	public function __construct( woocommerce_wpml $woocommerce_wpml, \WPML\Core\ISitePress $sitepress, WPML_Post_Translation $post_translations, WPML_Term_Translation $term_translations, wpdb $wpdb ) {
 		$this->woocommerce_wpml  = $woocommerce_wpml;
@@ -95,6 +109,14 @@ class WCML_Attributes {
 		add_action( 'update_post_meta', [ $this, 'set_translation_status_as_needs_update' ], 10, 3 );
 		add_action( 'wc_ajax_get_variation', [ $this, 'maybe_filter_get_variation' ], 9 );
 
+		foreach ( array_keys( self::PRODUCT_AJAX_ACTIONS ) as $action ) {
+			\WCML\Request\Ajax::listen( $action, [ $this, 'runProductAjaxInProductLanguage' ], 'WooCommerce product data AJAX: switches to the product\'s language in memory for the host request only; WooCommerce verifies its own nonce and edit_products', 1 );
+		}
+		add_action( 'wpml_language_has_switched', [ $this, 'keepAdminLanguageThroughProductSwitch' ], PHP_INT_MIN, 0 );
+		add_filter( 'woocommerce_admin_meta_boxes_prepare_attribute', [ $this, 'keepAttributeTermsInProductLanguage' ] );
+		add_action( 'woocommerce_after_product_attribute_settings', [ $this, 'printLeftOutTermNotices' ] );
+		add_action( 'woocommerce_attribute_deleted', [ $this, 'deleteAttributeTermsInAllLanguages' ], 10, 3 );
+
 		add_filter( 'wpml_taxonomy_strings_source_language', [ $this, 'wcml_taxonomy_strings_source_language' ], self::PRIORITY_AFTER_WC_INIT, 3 );
 		add_filter( 'wpml_st_register_slug_set_source_language', [ $this, 'wcml_taxonomy_slug_set_source_language' ], self::PRIORITY_AFTER_WC_INIT, 3 );
 	}
@@ -127,9 +149,40 @@ class WCML_Attributes {
 		if ( wpml_is_rest_request() ) {
 			add_action( 'woocommerce_attribute_added', [ $this, 'set_attribute_readonly_config_rest_action' ], self::PRIORITY_AFTER_WC_INIT, 3 );
 			add_action( 'woocommerce_attribute_updated', [ $this, 'set_attribute_readonly_config_rest_action' ], self::PRIORITY_AFTER_WC_INIT, 3 );
+		} elseif ( ! $is_attr_page ) {
+			add_action( 'woocommerce_attribute_added', [ $this, 'setAttributeTranslatableOnCreate' ], self::PRIORITY_AFTER_WC_INIT, 2 );
 		}
 
 		$this->scopeAttributeTermRenameToItsLanguage();
+	}
+
+	public function deleteAttributeTermsInAllLanguages( $id, $name, $taxonomy ) {
+		if ( ! taxonomy_exists( $taxonomy ) || ! $this->deletesTermTranslations( $taxonomy ) ) {
+			return;
+		}
+
+		$wpdb = $this->wpdb;
+
+		$termIds = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT term_id FROM {$wpdb->term_taxonomy} WHERE taxonomy = %s",
+				$taxonomy
+			)
+		);
+
+		foreach ( $termIds as $termId ) {
+			wp_delete_term( (int) $termId, $taxonomy );
+		}
+	}
+
+	private function deletesTermTranslations( string $taxonomy ): bool {
+		$settings = new ContentDeletionSettings(
+			function ( $key, $default ) {
+				return $this->sitepress->get_setting( $key, $default );
+			}
+		);
+
+		return ContentDeletionSettings::ALL === $settings->termOriginalAction( $taxonomy );
 	}
 
 	private function scopeAttributeTermRenameToItsLanguage() {
@@ -241,6 +294,12 @@ class WCML_Attributes {
 		$attribute['wcml-is-translatable-attr'] = 1;
 
 		$this->set_attribute_readonly_config( $id, $attribute, $old_slug );
+	}
+
+	public function setAttributeTranslatableOnCreate( $id, $attribute ) {
+		$attribute['wcml-is-translatable-attr'] = 1;
+
+		$this->set_attribute_readonly_config( $id, $attribute );
 	}
 
 	public function set_attribute_readonly_config_form_action( $id, $attribute, $old_slug = false ) {
@@ -503,7 +562,7 @@ class WCML_Attributes {
 
 		if ( ! empty( $original_default_attributes ) ) {
 			$unserialized_default_attributes = [];
-			foreach ( maybe_unserialize( $original_default_attributes ) as $attribute => $default_term_slug ) {
+			foreach ( $this->decodeAttributes( $original_default_attributes ) as $attribute => $default_term_slug ) {
 				if ( WCTaxonomies::isProductAttribute( $attribute ) ) {
 					if ( $this->is_translatable_attribute( $attribute ) ) {
 						$sanitized_attribute_name = wc_sanitize_taxonomy_name( $attribute );
@@ -519,9 +578,9 @@ class WCML_Attributes {
 					}
 				} else {
 					$orig_product_attributes              = get_post_meta( $orig_post_id, '_product_attributes', true );
-					$unserialized_orig_product_attributes = maybe_unserialize( $orig_product_attributes );
+					$unserialized_orig_product_attributes = $this->decodeAttributes( $orig_product_attributes );
 
-					if ( isset( $unserialized_orig_product_attributes[ $attribute ] ) ) {
+					if ( isset( $unserialized_orig_product_attributes[ $attribute ]['value'] ) ) {
 						$orig_attr_values = explode( '|', $unserialized_orig_product_attributes[ $attribute ]['value'] );
 						$orig_attr_values = array_map( 'trim', $orig_attr_values );
 
@@ -530,9 +589,9 @@ class WCML_Attributes {
 
 							if ( $orig_attr_value_sanitized == $default_term_slug || trim( $orig_attr_value ) == trim( $default_term_slug ) ) {
 								$tnsl_product_attributes              = get_post_meta( $transl_post_id, '_product_attributes', true );
-								$unserialized_tnsl_product_attributes = maybe_unserialize( $tnsl_product_attributes );
+								$unserialized_tnsl_product_attributes = $this->decodeAttributes( $tnsl_product_attributes );
 
-								if ( isset( $unserialized_tnsl_product_attributes[ $attribute ] ) ) {
+								if ( isset( $unserialized_tnsl_product_attributes[ $attribute ]['value'] ) ) {
 									$trnsl_attr_values = explode( '|', $unserialized_tnsl_product_attributes[ $attribute ]['value'] );
 
 									if ( $orig_attr_value_sanitized == $default_term_slug ) {
@@ -597,13 +656,19 @@ class WCML_Attributes {
 		return false;
 	}
 
+	private function decodeAttributes( $value ) {
+		$decoded = SerializedMeta::decodeWithoutObjects( $value );
+
+		return is_array( $decoded ) ? $decoded : [];
+	}
+
 	public function get_custom_attr_translation( $product_id, $tr_product_id, $taxonomy, $attribute ) {
 		$orig_product_attributes              = get_post_meta( $product_id, '_product_attributes', true );
-		$unserialized_orig_product_attributes = maybe_unserialize( $orig_product_attributes );
+		$unserialized_orig_product_attributes = $this->decodeAttributes( $orig_product_attributes );
 
 		foreach ( $unserialized_orig_product_attributes as $orig_attr_key => $orig_product_attribute ) {
 			$orig_attr_key = urldecode( $orig_attr_key );
-			if ( strtolower( $taxonomy ) == $orig_attr_key ) {
+			if ( strtolower( $taxonomy ) == $orig_attr_key && isset( $orig_product_attribute['value'] ) ) {
 				$values = explode( '|', $orig_product_attribute['value'] );
 
 				foreach ( $values as $key_id => $value ) {
@@ -615,9 +680,11 @@ class WCML_Attributes {
 		}
 
 		$trnsl_product_attributes              = get_post_meta( $tr_product_id, '_product_attributes', true );
-		$unserialized_trnsl_product_attributes = maybe_unserialize( $trnsl_product_attributes );
+		$unserialized_trnsl_product_attributes = $this->decodeAttributes( $trnsl_product_attributes );
 		$taxonomy                              = sanitize_title( $taxonomy );
-		$trnsl_attr_values                     = explode( '|', $unserialized_trnsl_product_attributes[ $taxonomy ]['value'] );
+		$trnsl_attr_values = isset( $unserialized_trnsl_product_attributes[ $taxonomy ]['value'] )
+			? explode( '|', $unserialized_trnsl_product_attributes[ $taxonomy ]['value'] )
+			: [];
 
 		if ( isset( $attr_key_id ) && isset( $trnsl_attr_values[ $attr_key_id ] ) ) {
 			return trim( $trnsl_attr_values[ $attr_key_id ] );
@@ -926,6 +993,117 @@ class WCML_Attributes {
 				}
 			}
 		}
+	}
+
+	public function runProductAjaxInProductLanguage() {
+		$action = (string) preg_replace( '/^wp_ajax_/', '', (string) current_action() );
+		if ( ! isset( self::PRODUCT_AJAX_ACTIONS[ $action ] ) ) {
+			return;
+		}
+
+		$field = self::PRODUCT_AJAX_ACTIONS[ $action ];
+		$productId = isset( $_POST[ $field ] ) ? absint( $_POST[ $field ] ) : 0;
+		$language  = $productId ? $this->post_translations->get_element_lang_code( $productId ) : null;
+
+		if ( $language && $language !== $this->sitepress->get_current_language() ) {
+			$this->latchBeforeProductSwitch = $this->sitepress->is_wpml_switch_language_triggered();
+			$this->sitepress->switch_lang( $language );
+			$this->latchBeforeProductSwitch = null;
+		}
+	}
+
+	public function keepAdminLanguageThroughProductSwitch() {
+		if ( null !== $this->latchBeforeProductSwitch ) {
+			$this->sitepress->restore_wpml_switch_language_triggered( $this->latchBeforeProductSwitch );
+		}
+	}
+
+	public function keepAttributeTermsInProductLanguage( $attribute ) {
+		if ( ! $attribute instanceof WC_Product_Attribute || ! $attribute->is_taxonomy() ) {
+			return $attribute;
+		}
+
+		$taxonomy = $attribute->get_name();
+		if ( ! $this->sitepress->is_translated_taxonomy( $taxonomy ) ) {
+			return $attribute;
+		}
+
+		$language = $this->getSavedProductLanguage();
+		if ( ! $language ) {
+			return $attribute;
+		}
+
+		$fallback = $this->sitepress->is_display_as_translated_taxonomy( $taxonomy );
+		$options  = [];
+		foreach ( $attribute->get_options() as $termId ) {
+			$termLanguage = $this->term_translations->lang_code_by_termid( $termId );
+			if ( ! $termLanguage || $termLanguage === $language ) {
+				$options[] = $termId;
+				continue;
+			}
+
+			$translatedId = (int) apply_filters( 'wpml_object_id', $termId, $taxonomy, false, $language );
+			if ( $translatedId ) {
+				$options[] = $translatedId;
+			} elseif ( $fallback ) {
+				$options[] = $termId;
+			} else {
+				$this->noticeTermLeftOut( $taxonomy, (int) $termId, $termLanguage, $language );
+			}
+		}
+
+		$attribute->set_options( array_values( array_unique( $options ) ) );
+
+		return $attribute;
+	}
+
+	private function getSavedProductLanguage() {
+		if ( isset( $_POST['post_id'] ) ) {
+			$productId = absint( $_POST['post_id'] );
+		} else {
+			$productId = isset( $_POST['post_ID'] ) ? absint( $_POST['post_ID'] ) : 0;
+		}
+
+		if ( ! $productId ) {
+			return null;
+		}
+
+		$language = $this->post_translations->get_element_lang_code( $productId );
+		if ( ! $language ) {
+			$language = $this->sitepress->get_current_language();
+		}
+
+		return $language && 'all' !== $language ? $language : null;
+	}
+
+	private function noticeTermLeftOut( $taxonomy, $termId, $termLanguage, $productLanguage ) {
+		$term         = get_term( $termId, $taxonomy );
+		$userLanguage = $this->sitepress->get_admin_language();
+		$message      = sprintf(
+			/* translators: 1: attribute name, 2: term name, 3: the term's language, 4: the product's language. */
+			esc_html__( '%1$s "%2$s" was not saved on this product. The term is in %3$s and has no %4$s translation. Translate it to %4$s, then add it to the product again.', 'woocommerce-multilingual' ),
+			esc_html( wc_attribute_label( $taxonomy ) ),
+			esc_html( $term instanceof WP_Term ? $term->name : (string) $termId ),
+			esc_html( (string) $this->sitepress->get_display_language_name( $termLanguage, $userLanguage ) ),
+			esc_html( (string) $this->sitepress->get_display_language_name( $productLanguage, $userLanguage ) )
+		);
+
+		if ( wp_doing_ajax() ) {
+			$this->leftOutTermNotices[ $taxonomy ][] = $message;
+		} elseif ( class_exists( 'WC_Admin_Meta_Boxes' ) ) {
+			WC_Admin_Meta_Boxes::add_error( $message );
+		}
+	}
+
+	public function printLeftOutTermNotices( $attribute ) {
+		if ( ! $attribute instanceof WC_Product_Attribute || empty( $this->leftOutTermNotices[ $attribute->get_name() ] ) ) {
+			return;
+		}
+
+		foreach ( $this->leftOutTermNotices[ $attribute->get_name() ] as $message ) {
+			echo '<div class="notice notice-error inline wcml-attribute-term-left-out"><p>' . wp_kses_post( $message ) . '</p></div>';
+		}
+		unset( $this->leftOutTermNotices[ $attribute->get_name() ] );
 	}
 
 	public function sync_attribute_config_from_taxonomy_settings( $new_options = [] ) {

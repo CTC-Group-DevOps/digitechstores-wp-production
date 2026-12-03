@@ -14,7 +14,7 @@ if ( ! function_exists( 'shortcode_exists' ) ) :
 	 * Examples: shortcode_exists( 'caption' ) - will return true.
 	 * shortcode_exists( 'blah' ) - will return false.
 	 *
-	 * @param bool $shortcode
+	 * @param string|bool $shortcode
 	 *
 	 * @return bool
 	 * @since 4.2

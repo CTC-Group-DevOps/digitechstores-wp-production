@@ -88,7 +88,6 @@ if ( ! function_exists( 'woodmart_get_author_area_params' ) ) {
 				),
 				array(
 					'type'       => 'textarea_html',
-					'holder'     => 'div',
 					'heading'    => esc_html__( 'Author bio', 'woodmart' ),
 					'param_name' => 'content',
 					'hint'       => esc_html__( 'Write down a few words about the author.', 'woodmart' ),
@@ -116,7 +115,7 @@ if ( ! function_exists( 'woodmart_get_author_area_params' ) ) {
 						'left'   => WOODMART_ASSETS_IMAGES . '/settings/align/left.jpg',
 						'right'  => WOODMART_ASSETS_IMAGES . '/settings/align/right.jpg',
 					),
-					'std'              => 'left',
+					'settings'         => array( 'default' => 'left' ),
 					'wood_tooltip'     => true,
 					'hint'             => esc_html__( 'Select image alignment.', 'woodmart' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',

@@ -25,7 +25,6 @@ class WCML_Store_URLs_Edit_Base_UI extends WCML_Templates_Factory {
 		$model = [
 			'original_base'         => $this->base,
 			'language'              => $this->language,
-			'translated_base_value' => '',
 			'source_language'       => $source_language,
 			'data'                  => $this->get_data_for_base(),
 			'orig_flag_url'         => $this->sitepress->get_flag_url( $source_language ),
@@ -52,8 +51,9 @@ class WCML_Store_URLs_Edit_Base_UI extends WCML_Templates_Factory {
 		$args = [];
 
 		if ( $this->base == 'shop' ) {
-			$original_shop_id = wc_get_page_id( 'shop' );
-			$translated_base  = apply_filters( 'wpml_object_id', $original_shop_id, 'page', false, $this->language );
+			$original_shop_id              = wc_get_page_id( 'shop' );
+			$translated_base               = apply_filters( 'wpml_object_id', $original_shop_id, 'page', false, $this->language );
+			$args['translated_base_value'] = '';
 			if ( ! is_null( $translated_base ) ) {
 				$args['translated_base_value'] = urldecode( get_post( $translated_base )->post_name );
 			}
@@ -78,6 +78,6 @@ class WCML_Store_URLs_Edit_Base_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'edit-base.twig';
+		return 'edit-base.php';
 	}
 }

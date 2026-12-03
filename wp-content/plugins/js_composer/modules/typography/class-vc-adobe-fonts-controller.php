@@ -172,17 +172,17 @@ class Vc_Adobe_Fonts_Controller extends Vc_Fonts_Controller {
 	/**
 	 * Add web project font URL to font list.
 	 *
-	 * @param array $adobe_list
+	 * @param object $adobe_list
 	 * @param string $web_project_id
 	 *
-	 * @return array
+	 * @return mixed Font list array, or whatever shape the decoded Adobe API response holds.
 	 * @since 8.0
 	 */
 	protected function add_web_project_url_to_font_list( $adobe_list, $web_project_id ) {
 		$web_project_url = $this->get_web_project_style_url( $web_project_id );
 
 		if ( empty( $adobe_list->data ) ) {
-			return $adobe_list;
+			return [];
 		}
 
 		foreach ( $adobe_list->data as $font ) {

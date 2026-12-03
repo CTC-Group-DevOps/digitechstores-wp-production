@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Shortcode attributes
  *
- * @var array $output
+ * @var string $output
  * @var string $el_class
  * @var string $el_id
  */

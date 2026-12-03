@@ -1,6 +1,7 @@
 <td class="rule-type"><?php
     // allow custom location rules
-    $types = apply_filters('wc_conditional_content_get_rule_types', array());
+    // $post comes from metabox-rules.php, which includes this view; standalone, the set pruning is skipped.
+    $types = WCCC_Condition_Sets::rule_types_for($post->post_type ?? '');
 
     // create field
     $args = array(
@@ -8,6 +9,7 @@
         'name' => 'wccc_rule[<%= groupId %>][<%= ruleId %>][rule_type]',
         'class' => 'rule_type',
         'choices' => $types,
+        'template' => true,
     );
 
     WC_Conditional_Content_Input_Builder::create_input_field($args, 'general_always');

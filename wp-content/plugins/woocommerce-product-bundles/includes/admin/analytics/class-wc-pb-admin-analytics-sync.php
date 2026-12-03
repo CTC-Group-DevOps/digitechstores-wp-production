@@ -18,7 +18,7 @@ use Automattic\WooCommerce\Admin\API\Reports\Products\DataStore as ProductsDataS
  * Admin Reports Class for syncing the lookup table.
  *
  * @class    WC_PB_Admin_Analytics_Sync
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_Admin_Analytics_Sync {
 
@@ -608,6 +608,11 @@ class WC_PB_Admin_Analytics_Sync {
 	 */
 	public static function sync_on_order_delete( $order_id ) {
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$pb_table_name = WC_PB_Analytics_Revenue_Data_Store::get_db_table_name();
 		$wpdb->delete( $pb_table_name, array( 'order_id' => $order_id ) );

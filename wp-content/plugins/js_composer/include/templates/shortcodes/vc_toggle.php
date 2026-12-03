@@ -42,7 +42,7 @@ $style = str_replace( '_outline', '', $style, $inverted );
 $settings = $this->getSettings();
 
 $color_class     = $this->resolveColorClass( $color );
-$hex_color_style = $this->buildHexColorStyle( $color, $style, $inverted );
+$hex_color_style = $this->buildHexColorStyle( $color, $style, (bool) $inverted );
 
 // @since 4.4
 $element_class_list = [

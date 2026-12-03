@@ -43,7 +43,7 @@ class Vc_Mapper {
 	/**
 	 * Check access rights for shortcodes.
 	 *
-	 * @var array
+	 * @var bool
 	 */
 	protected $checkForAccess = true;
 

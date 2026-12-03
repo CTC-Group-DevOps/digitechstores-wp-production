@@ -17,6 +17,7 @@
 		settingsDropdownSelector: '[data-vc-ui-element="settings-dropdown"]',
 		settingsPresetId: null,
 		isPresetViewActive: false,
+		paramValuesCopyPasteStorageKey: 'vcCopiedParamValues',
 		uiEvents: {
 			'init': 'addEvents',
 			'render': 'hideDropdown',
@@ -36,21 +37,11 @@
 		},
 		showDropdown: function () {
 			// must be called when content added to DOM
-			const tag = this.model.get( 'shortcode' );
-			if ( window.vc_settings_show && 'vc_column' !== tag ) {
+			// vc_column also gets the dropdown now, for Copy/Paste Params Values -
+			// presets.php still excludes it from "Save as element preset"
+			if ( window.vc_settings_show ) {
 				this.$el.find( '[data-vc-ui-element="settings-dropdown"]' ).show();
 			}
-		},
-		showDropdownMenu: function () {
-			const tag = this.model.get( 'shortcode' );
-
-			const $this = $( this );
-
-			if ( $this.data( 'vcSettingsMenuLoaded' ) && tag === $this.data( 'vcShortcodeName' ) ) {
-				return;
-			}
-
-			this.reloadSettingsMenuContent();
 		},
 		addEvents: function () {
 			var $tab = this.$el.find( '.vc_edit-form-tab.vc_active' );
@@ -165,6 +156,7 @@
 			const $editElement = $menu.find( '.vc_ui-prompt-close' );
 			const $saveTemplate = $menu.find( '[data-vc-save-template]' );
 			const $savePreset = $menu.find( '[data-vc-save-settings-preset]' );
+			const $pasteParamsValues = $menu.find( '[data-vc-paste-params-values]' );
 			const isAnyViewActive = this.isPresetViewActive || this.isTemplateViewActive;
 
 			if ( isAnyViewActive ) {
@@ -178,6 +170,9 @@
 				$saveTemplate.removeClass( 'select2-results__option--disabled' );
 				$savePreset.removeClass( 'select2-results__option--disabled' );
 			}
+
+			// Nothing to paste until param values have been copied
+			$pasteParamsValues.toggleClass( 'select2-results__option--disabled', !localStorage.getItem( this.paramValuesCopyPasteStorageKey ) );
 		},
 		saveSettingsAjaxData: function ( shortcodeName, title, isDefault, data ) {
 			return {
@@ -365,77 +360,50 @@
 				$( '.edit-form-info' ).initializeTooltips();
 			});
 		},
-		saveAsDefaultSettingsAjaxData: function ( shortcodeName, id ) {
-			return {
-				action: 'vc_action_set_as_default_settings_preset',
-				shortcode_name: shortcodeName,
-				id: id,
-				vc_inline: true,
-				_vcnonce: window.vcAdminNonce
-			};
-		},
 		/**
-		 * Save currently loaded preset as default
-		 *
-		 * If no preset has been loaded or loaded preset has been changed (tainted),
-		 * show "save as" dialog. Otherwise save w/o any prompt.
+		 * Exit preset/template view, restoring the default panel content
 		 */
-		saveAsDefaultSettings: function ( id, doneCallback ) {
-			const shortcodeName = this.model.get( 'shortcode' );
-			const presetId = id ? id : this.settingsPresetId;
-			// if user has not loaded preset or made any changes...
-			if ( !presetId ) {
-				this.showSaveSettingsDialog( true );
-			} else {
-				this.checkAjax();
-				this.ajax = $.ajax({
-					type: 'POST',
-					dataType: 'json',
-					url: window.ajaxurl,
-					data: this.saveAsDefaultSettingsAjaxData( shortcodeName, presetId ),
-					context: this
-				}).done( function ( response ) {
-					if ( response.success ) {
-						this.setSettingsMenuContent( response.html );
-						this.untaintSettingsPresetData();
-						if ( doneCallback ) {
-							doneCallback();
-						}
-					}
-				}).fail( ( e ) => {
-					console.error( 'Failed to set preset as default.', e );
-				}).always( this.resetAjax );
+		exitPresetOrTemplateView () {
+			if ( !this.isPresetViewActive && !this.isTemplateViewActive ) {
+				return;
 			}
-		},
-		restoreDefaultSettingsAjaxData: function ( shortcodeName ) {
-			return {
-				action: 'vc_action_restore_default_settings_preset',
-				shortcode_name: shortcodeName,
-				vc_inline: true,
-				_vcnonce: window.vcAdminNonce
-			};
+
+			const $contentContainer = this.$el.find( '.vc_ui-panel-content-container' );
+			$contentContainer.find( '.vc_ui-prompt.vc_visible' ).removeClass( 'vc_visible' );
+			$contentContainer.removeClass( 'vc_ui-content-hidden' );
+
+			// Show tabs when exiting preset/template view
+			this.$el.find( '.vc_edit-form-tab-control' ).show();
+
+			// Reset both flags
+			this.isPresetViewActive = false;
+			this.isTemplateViewActive = false;
+
+			// Update resizable minHeight based on panel visibility
+			this.updateResizableMinHeight?.();
+			this.resetMinimize();
 		},
 		/**
-		 * Remove "default" flag from currently default preset
+		 * Bind a settings menu item click handler that ignores clicks on
+		 * disabled select2 options, runs the given action and closes the menu
+		 *
+		 * @param {jQuery} $menu
+		 * @param {string} selector
+		 * @param {Function} action
 		 */
-		restoreDefaultSettings: function () {
-			const shortcodeName = this.model.get( 'shortcode' );
+		bindSettingsMenuAction ( $menu, selector, action ) {
+			const _this = this;
 
-			this.checkAjax();
-			this.ajax = $.ajax({
-				type: 'POST',
-				dataType: 'json',
-				url: window.ajaxurl,
-				data: this.restoreDefaultSettingsAjaxData( shortcodeName ),
-				context: this
-			}).done( function ( response ) {
-				if ( response.success ) {
-					this.setSettingsMenuContent( response.html );
+			$menu.find( selector ).on( 'click', function ( e ) {
+				if ( $( this ).hasClass( 'select2-results__option--disabled' ) ) {
+					e.preventDefault();
+					e.stopPropagation();
+					return false;
 				}
-			}).fail( ( e ) => {
-				console.error( 'Failed to restore default settings.', e );
-			}).always( this.resetAjax );
 
+				action.call( _this );
+				_this.closeSettings();
+			});
 		},
 		/**
 		 * Update settings menu (popup) content with specified html
@@ -445,71 +413,20 @@
 		setSettingsMenuContent: function ( html ) {
 			const $button = this.$el.find( this.settingsButtonSelector ),
 				$menu = this.$el.find( this.settingsMenuSelector ),
-				shortcodeName = this.model.get( 'shortcode' ),
-				_this = this;
+				shortcodeName = this.model.get( 'shortcode' );
 
 			$button.data( 'vcShortcodeName', shortcodeName );
 			$menu.html( html );
 
-			$menu.find( '[data-vc-save-settings-preset]' ).on( 'click', function ( e ) {
-				if ( $( this ).hasClass( 'select2-results__option--disabled' ) ) {
-					e.preventDefault();
-					e.stopPropagation();
-					return false;
-				}
+			[
+				[ '[data-vc-save-settings-preset]', this.showSaveSettingsDialog ],
+				[ '[data-vc-save-template]', this.showSaveTemplateDialog ],
+				[ '.vc_ui-prompt-close', this.exitPresetOrTemplateView ],
+				[ '[data-vc-copy-params-values]', this.copyParamsValues ],
+				[ '[data-vc-paste-params-values]', this.pasteParamsValues ]
+			].forEach( ([ selector, action ]) => this.bindSettingsMenuAction( $menu, selector, action ) );
 
-				_this.showSaveSettingsDialog();
-				_this.closeSettings();
-			});
-
-			$menu.find( '[data-vc-save-template]' ).on( 'click', function ( e ) {
-				if ( $( this ).hasClass( 'select2-results__option--disabled' ) ) {
-					e.preventDefault();
-					e.stopPropagation();
-					return false;
-				}
-
-				_this.showSaveTemplateDialog();
-				_this.closeSettings();
-			});
-
-			$menu.find( '[data-vc-save-default-settings-preset]' ).on( 'click', function () {
-				_this.saveAsDefaultSettings();
-				_this.closeSettings();
-			});
-
-			$menu.find( '[data-vc-restore-default-settings-preset]' ).on( 'click', function () {
-				_this.restoreDefaultSettings();
-				_this.closeSettings();
-			});
-
-			$menu.find( '.vc_ui-prompt-close' ).on( 'click', function ( e ) {
-				if ( $( this ).hasClass( 'select2-results__option--disabled' ) ) {
-					e.preventDefault();
-					e.stopPropagation();
-					return false;
-				}
-
-				if ( _this.isPresetViewActive || _this.isTemplateViewActive ) {
-					const $contentContainer = _this.$el.find( '.vc_ui-panel-content-container' );
-					$contentContainer.find( '.vc_ui-prompt.vc_visible' ).removeClass( 'vc_visible' );
-					$contentContainer.removeClass( 'vc_ui-content-hidden' );
-
-					// Show tabs when exiting preset/template view
-					_this.$el.find( '.vc_edit-form-tab-control' ).show();
-
-					// Reset both flags
-					_this.isPresetViewActive = false;
-					_this.isTemplateViewActive = false;
-
-					// Update resizable minHeight based on panel visibility
-					_this.updateResizableMinHeight?.();
-					_this.resetMinimize();
-				}
-				// Always close the dropdown when clicking Edit element
-				_this.closeSettings();
-			});
-
+			this.updateDropdownItemStates();
 		},
 		reloadSettingsMenuContentAjaxData: function ( shortcodeName ) {
 			return {
@@ -616,16 +533,52 @@
 			};
 		},
 		/**
+		 * Re-select the tab that was active before the panel content was rebuilt
+		 *
+		 * @param {number} tabIndex
+		 */
+		restoreActiveTab ( tabIndex ) {
+			if ( !tabIndex ) {
+				return;
+			}
+
+			this.$el.find( `.vc_edit-form-tab-control[data-tab-index="${ tabIndex }"] [data-vc-ui-element="panel-tab-control"]` )
+				.trigger( 'click' );
+		},
+		/**
+		 * Pin the panel's current height while it reloads, so clearing the old content
+		 * for the spinner (same one shown when the panel is first opened) doesn't
+		 * visibly collapse and re-expand the panel
+		 */
+		pinContentHeightDuringReload () {
+			const $content = this.$el.find( this.contentSelector );
+
+			$content.css( 'minHeight', $content.height() ).addClass( 'wpb-copy-paste-param-values-reloading' );
+			this.once( 'afterRender', () => $content.css( 'minHeight', '' ).removeClass( 'wpb-copy-paste-param-values-reloading' ) );
+		},
+		/**
 		 * Render preset
 		 *
 		 * @see render
 		 *
 		 * @param {object} params
+		 * @param {number} [tabIndex] tab to activate once the panel is rendered, defaults to the currently active one
 		 * @return {vc.EditElementPanelView}
 		 */
-		applySettingsPreset: function ( params ) {
+		applySettingsPreset ( params, tabIndex = this.activeTabIndex ) {
 			this.currentModelParams = params;
 			vc.events.trigger( 'presets:apply', this.model, params );
+
+			this.pinContentHeightDuringReload();
+
+			// params/all.js resets the panel to the first tab on every 'editElementPanel:ready',
+			// so switch to the requested tab after that has run, not before
+			vc.events.once( 'editElementPanel:ready', () => {
+				this.restoreActiveTab( tabIndex );
+				if ( window.vc_auto_save ) {
+					this.save();
+				}
+			});
 
 			this._killEditor();
 			this.trigger( 'render' );
@@ -658,6 +611,80 @@
 			}
 
 			return params;
+		},
+		/**
+		 * Get param names flagged with `copy-paste-value` in the current element's config.
+		 */
+		getCopyPasteParamNames () {
+			return Object.values( this.mapped_params || {})
+				.filter( ( param ) => Boolean( param[ 'copy-paste-value' ]) )
+				.map( ( param ) => param.param_name );
+		},
+		/**
+		 * Copy the current element edit window param values flagged with `copy-paste-value` in config.
+		 */
+		copyParamsValues () {
+			const params = this.getParams();
+			const copiedParams = {};
+
+			this.getCopyPasteParamNames().forEach( ( paramName ) => {
+				copiedParams[ paramName ] = params[ paramName ] || this.model.getParam( paramName ) || '';
+			});
+
+			localStorage.setItem( this.paramValuesCopyPasteStorageKey, JSON.stringify( copiedParams ) );
+			this.updateDropdownItemStates();
+			window.wpbNotifications.show( window.i18nLocale.design_options_copied );
+		},
+		/**
+		 * Paste previously copied element edit window param values.
+		 */
+		pasteParamsValues () {
+			const stored = localStorage.getItem( this.paramValuesCopyPasteStorageKey );
+
+			if ( !stored ) {
+				return;
+			}
+
+			let copiedParams;
+			try {
+				copiedParams = JSON.parse( stored );
+			} catch ( e ) {
+				console.error( 'Failed to parse copied param values.', e );
+				return;
+			}
+
+			const params = this.getParams();
+			const allowedParamNames = new Set( this.getCopyPasteParamNames() );
+			const filteredParams = Object.fromEntries(
+				Object.entries( copiedParams ).filter( ([ paramName ]) => allowedParamNames.has( paramName ) )
+			);
+
+			Object.assign( params, filteredParams );
+
+			this.applySettingsPreset( params, this.getDesignOptionsTabIndex( filteredParams ) );
+			window.wpbNotifications.show( window.i18nLocale.design_options_applied );
+		},
+		/**
+		 * Get index of the tab holding design options when the pasted values contain them
+		 *
+		 * @param {Object} pastedParams param name => value
+		 * @return {number} tab index, 0 when design options are not pasted
+		 */
+		getDesignOptionsTabIndex ( pastedParams ) {
+			const designParamTypes = [ 'css_editor', 'animation_style' ];
+			const designParamName = Object.keys( this.mapped_params || {}).find( ( paramName ) => (
+				designParamTypes.includes( this.mapped_params[ paramName ].type ) && pastedParams[ paramName ]
+			) );
+
+			if ( !designParamName ) {
+				return 0;
+			}
+
+			const $tab = this.$el
+				.find( `input.wpb_vc_param_value[name="${ designParamName }"]` )
+				.closest( '[data-vc-ui-element="panel-edit-element-tab"]' );
+
+			return $tab.length ? $tab.index() : 0;
 		}
 	};
 

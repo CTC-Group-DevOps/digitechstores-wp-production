@@ -44,7 +44,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_portfolio_archive_loop' ) ) {
 						esc_html__( 'Text under image', 'woodmart' )            => 'text-shown',
 						esc_html__( 'Mouse move parallax', 'woodmart' )         => 'parallax',
 					),
-					'std'        => 'inherit',
+					'settings'   => array( 'default' => 'inherit' ),
 					'hint'       => esc_html__( 'You can use different style for your portfolio styled for the theme', 'woodmart' ),
 				),
 
@@ -119,7 +119,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_portfolio_archive_loop' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '20',
+					'settings'         => array( 'default' => '20' ),
 					'dependency'       => array(
 						'element'            => 'portfolio_style',
 						'value_not_equal_to' => array( 'inherit' ),
@@ -142,7 +142,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_portfolio_archive_loop' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element'            => 'portfolio_style',
 						'value_not_equal_to' => array( 'inherit' ),
@@ -165,7 +165,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_portfolio_archive_loop' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element'            => 'portfolio_style',
 						'value_not_equal_to' => array( 'inherit' ),

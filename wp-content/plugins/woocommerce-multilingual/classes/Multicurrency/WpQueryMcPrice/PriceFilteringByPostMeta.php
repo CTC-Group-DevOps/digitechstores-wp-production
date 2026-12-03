@@ -55,13 +55,13 @@ class PriceFilteringByPostMeta extends AbstractPriceByPostMeta implements \IWPML
 				$wp_query->wcml_filter_price = $this->findMinMax( $matchesQuery );
 			} else {
 				$query = [];
-				if ( $wp_query->query['min_price'] ) {
+				if ( ! empty( $wp_query->query['min_price'] ) ) {
 					$query['min'] = floatval( $wp_query->query['min_price'] );
 					unset( $wp_query->query['min_price'] );
 					unset( $wp_query->query_vars['min_price'] );
 				}
 
-				if ( $wp_query->query['max_price'] ) {
+				if ( ! empty( $wp_query->query['max_price'] ) ) {
 					$query['max'] = floatval( $wp_query->query['max_price'] );
 					unset( $wp_query->query['max_price'] );
 					unset( $wp_query->query_vars['max_price'] );

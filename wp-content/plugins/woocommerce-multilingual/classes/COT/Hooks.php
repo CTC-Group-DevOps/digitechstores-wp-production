@@ -4,9 +4,10 @@ namespace WCML\COT;
 
 use WPML\LIB\WP\Hooks as WPHooks;
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
+use WCML\Loader\IDependenciesNotMetAction;
 use WCML\StandAlone\IStandAloneAction;
 
-class Hooks implements \IWPML_Frontend_Action, \IWPML_Backend_Action, IStandAloneAction {
+class Hooks implements \IWPML_Frontend_Action, \IWPML_Backend_Action, IStandAloneAction, IDependenciesNotMetAction {
 
 	const FEATURE = 'custom_order_tables';
 

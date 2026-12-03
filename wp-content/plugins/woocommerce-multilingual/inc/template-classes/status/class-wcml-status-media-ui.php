@@ -39,7 +39,7 @@ class WCML_Status_Media_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'media.twig';
+		return 'media.php';
 	}
 
 }

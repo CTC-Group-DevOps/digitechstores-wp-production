@@ -8,6 +8,10 @@
  * @since 8.2
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	die( '-1' );
+}
+
 global $post;
 $post_type = get_post_type();
 ?>
@@ -17,10 +21,10 @@ vc_include_template( 'editors/partials/post-settings/post_status.tpl.php' );
 
 vc_include_template(
 	'editors/partials/post-settings/post_permalink.tpl.php',
-	[ 'permalink' => $permalink ] // @phpstan-ignore-line
+	[ 'permalink' => $permalink ]
 );
 
-if ( ! $is_layout_blank ) { // @phpstan-ignore-line
+if ( ! $is_layout_blank ) {
 	vc_include_template(
 		'editors/partials/post-settings/post_template.tpl.php'
 	);

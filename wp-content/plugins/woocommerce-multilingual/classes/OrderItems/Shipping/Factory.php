@@ -10,6 +10,8 @@ class Factory implements TranslatorFactory {
 
 	const ORDER_ITEM_TYPE = 'shipping';
 
+	private $translators = [];
+
 	public function getTranslator( $item ) {
 		if ( ! $item instanceof \WC_Order_Item_Shipping ) {
 			return null;
@@ -28,9 +30,17 @@ class Factory implements TranslatorFactory {
 		$orderItemShippingTranslators = apply_filters( 'wcml_order_item_shipping_method_translators', $orderItemShippingTranslators );
 
 		if ( array_key_exists( $shippingId, $orderItemShippingTranslators ) ) {
-			return make( $orderItemShippingTranslators[ $shippingId ] );
+			return $this->get( $orderItemShippingTranslators[ $shippingId ] );
 		}
 
-		return make( ShippingMethod::class );
+		return $this->get( ShippingMethod::class );
+	}
+
+	private function get( $class ) {
+		if ( ! isset( $this->translators[ $class ] ) ) {
+			$this->translators[ $class ] = make( $class );
+		}
+
+		return $this->translators[ $class ];
 	}
 }

@@ -6,7 +6,8 @@
 if( ! function_exists( 'woodmart_add_image_select_type' ) ) {
 	function woodmart_add_image_select_type( $settings, $value ) {
 		$settings_value = array_flip( $settings['value'] );
-		$value = ( ! $value && isset( $settings['std'] ) ) ? $settings['std'] : $value;
+		$default = isset( $settings['settings']['default'] ) ? $settings['settings']['default'] : '';
+		$value   = ( ! $value && $default ) ? $default : $value;
 		$tooltip = ( isset( $settings['wood_tooltip'] ) ) ? $settings['wood_tooltip'] : false;
 		$title = ( isset( $settings['title'] ) ) ? $settings['title'] : true;
 		$classes = $tooltip ? 'woodmart-css-tooltip' : '';

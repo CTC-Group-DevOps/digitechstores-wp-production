@@ -120,7 +120,7 @@ if ( ! function_exists( 'woodmart_get_page_heading_params' ) ) {
 					'div'  => 'div',
 					'span' => 'span',
 				),
-				'std'              => 'h2',
+				'settings'         => array( 'default' => 'h2' ),
 				'edit_field_class' => 'vc_col-sm-6 vc_column',
 			),
 

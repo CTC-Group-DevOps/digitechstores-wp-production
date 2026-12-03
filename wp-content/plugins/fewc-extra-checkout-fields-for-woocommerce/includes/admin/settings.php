@@ -39,16 +39,24 @@ class VIFEWC_Admin_Settings {
                 'section_id',
         ];
         $params = [];
-        foreach ($arg as $key){
-            if (isset($_POST[$key])){
-                $params[$key] = json_decode(wp_kses_post_deep(wp_unslash($_POST[$key])),true);
+        foreach ( $arg as $key ) {
+            if ( ! isset( $_POST[ $key ] ) ) {
+                continue;
             }
+            $decoded = json_decode( wp_unslash( $_POST[ $key ] ), true );
+            if ( ! is_array( $decoded ) ) {
+                $result['message'] = esc_html__( 'Invalid settings data.', 'fewc-extra-checkout-fields-for-woocommerce' );
+                wp_send_json( $result );
+            }
+            $params[ $key ] = villatheme_sanitize_kses( $decoded );
         }
+		$params = apply_filters( 'vifewc_checkout_form_settings_params', $params );
 		update_option( 'vifewc_sections_params', $params, 'no' );
 		if ( class_exists('WpFastestCache')) {
 			$cache = new WpFastestCache();
 			$cache->deleteCache( true );
 		}
+		do_action( 'vifewc_checkout_form_settings_saved', $params );
 		$result['status'] = 'success';
 		$result['message'] = esc_html__('Save successful.', 'fewc-extra-checkout-fields-for-woocommerce');
 		wp_send_json( $result );
@@ -84,13 +92,16 @@ class VIFEWC_Admin_Settings {
 		}
 		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 		$settings = isset( $_POST['data'] ) ? villatheme_json_decode( base64_decode( villatheme_sanitize_fields( $_POST['data'] ) ) ) : array();
-		if ( ! empty( $settings ) ) {
+		if ( ! empty( $settings ) && is_array( $settings ) ) {
+			$settings = villatheme_sanitize_kses( $settings );
+			$settings = apply_filters( 'vifewc_import_settings_data', $settings );
 			if ( is_plugin_active( 'wp-fastest-cache/wpFastestCache.php' ) ) {
 				$cache = new WpFastestCache();
 				$cache->deleteCache( true );
 			}
 			update_option( 'vifewc_settings_params', $settings['general'] ?? array(), 'no' );
 			update_option( 'vifewc_sections_params', $settings['sections'] ?? array(), 'no' );
+			do_action( 'vifewc_import_settings_saved', $settings );
 			$result['status'] ='success';
 			wp_send_json( $result );
 		}else{
@@ -138,8 +149,8 @@ class VIFEWC_Admin_Settings {
 					}
 					if ( ! isset( $value ) && in_array( 'user_meta', $save_as ) ) {
 						$customer_id = $customer_id ?? $order->get_customer_id();
-						if ( metadata_exists( 'user', $customer_id, $meta_key ) ) {
-							$value = get_post_meta( $customer_id, $meta_key, true );
+						if ( $customer_id && metadata_exists( 'user', $customer_id, $meta_key ) ) {
+							$value = get_user_meta( $customer_id, $meta_key, true );
 						}
 					}
 					if ( $value !== null ) {

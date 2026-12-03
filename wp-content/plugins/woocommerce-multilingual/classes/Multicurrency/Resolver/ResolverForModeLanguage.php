@@ -3,6 +3,7 @@
 namespace WCML\MultiCurrency\Resolver;
 
 use WCML\MultiCurrency\Settings;
+use WCML\Request\MainQuery;
 use WCML_Multi_Currency;
 use WPML\FP\Logic;
 
@@ -20,7 +21,7 @@ class ResolverForModeLanguage implements Resolver {
 		};
 
 		$reInitCurrencyIfLangHasChanged = function() use ( $currentLang, $storedLang, $storedCurrency, $getInitialCurrencyForLang ) {
-			$hasChangedLang = $storedLang && $currentLang !== $storedLang;
+			$hasChangedLang = $storedLang && $currentLang !== $storedLang && ! MainQuery::isBackgroundRequest();
 
 			if ( $hasChangedLang ) {
 				$initialCurrencyForLang = $getInitialCurrencyForLang();

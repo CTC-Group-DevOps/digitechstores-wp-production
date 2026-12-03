@@ -14,6 +14,8 @@ interface IMedia {
 
 	public function sync_product_gallery( $orig_post_id, $trnsl_post_id, $lang );
 
+	public function sync_variation_gallery( $variation_id, $translated_variation_id, $lang );
+
 	public function sync_product_gallery_to_all_languages( $product_id );
 
 	public function create_base_media_translation( $attachment_id, $parent_id, $target_lang );

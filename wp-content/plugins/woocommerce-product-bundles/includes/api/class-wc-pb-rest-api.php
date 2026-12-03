@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Add custom REST API fields.
  *
  * @class    WC_PB_REST_API
- * @version  8.5.16
+ * @version  8.7.0
  */
 class WC_PB_REST_API {
 
@@ -46,6 +46,8 @@ class WC_PB_REST_API {
 	 * @return void
 	 */
 	public static function init() {
+		add_filter( 'woocommerce_rest_pre_insert_product', array( __CLASS__, 'validate_bundled_item_discounts' ), 10, 2 );
+		add_filter( 'woocommerce_rest_pre_insert_product_object', array( __CLASS__, 'validate_bundled_item_discounts' ), 10, 2 );
 
 		// Register WP REST API custom product fields.
 		add_action( 'rest_api_init', array( __CLASS__, 'register_product_fields' ), 0 );
@@ -97,6 +99,41 @@ class WC_PB_REST_API {
 	| Products.
 	|--------------------------------------------------------------------------
 	*/
+
+	/**
+	 * Reject invalid discounts before WooCommerce saves any product changes.
+	 *
+	 * @since 8.6.0
+	 * @throws WC_REST_Exception When a bundled item discount is outside the supported range.
+	 * @param mixed $product Product prepared for saving.
+	 * @param mixed $request REST request.
+	 * @return mixed
+	 */
+	public static function validate_bundled_item_discounts( $product, $request ) {
+		if ( ! $product instanceof WC_Product || ! $product->is_type( 'bundle' ) || ! $request instanceof WP_REST_Request ) {
+			return $product;
+		}
+		// WooCommerce duplication does not apply additional field updates.
+		if ( '/duplicate' === substr( untrailingslashit( $request->get_route() ), -10 ) ) {
+			return $product;
+		}
+		$items = $request->get_param( 'bundled_items' );
+		if ( ! is_array( $items ) ) {
+			return $product;
+		}
+		foreach ( $items as $item ) {
+			$item_id = isset( $item['bundled_item_id'] ) ? absint( $item['bundled_item_id'] ) : 0;
+			if ( $item_id > 0 && ( ( isset( $item['delete'] ) && true === $item['delete'] ) || ( isset( $item['product_id'] ) && 0 === absint( $item['product_id'] ) ) ) ) {
+				continue;
+			}
+			foreach ( array( 'discount', 'sign_up_discount' ) as $field ) {
+				if ( isset( $item[ $field ] ) && ! WC_PB_Helpers::is_valid_discount( wc_format_decimal( $item[ $field ] ) ) ) {
+					throw new WC_REST_Exception( 'woocommerce_rest_invalid_bundled_item_discount', esc_html__( 'Bundled item discounts must be between 0 and 100.', 'woocommerce-product-bundles' ), 400 );
+				}
+			}
+		}
+		return $product;
+	}
 
 	/**
 	 * Filters WC REST API product responses to cast prices to string, as per the schema.
@@ -384,6 +421,11 @@ class WC_PB_REST_API {
 						),
 						'discount'                        => array(
 							'description' => __( 'Discount applied to the bundled product, applicable when the Priced Individually option is enabled.', 'woocommerce-product-bundles' ),
+							'type'        => 'string',
+							'context'     => array( 'view', 'edit' ),
+						),
+						'sign_up_discount'                => array(
+							'description' => __( 'Discount applied to the sign-up fee of the bundled subscription, applicable when the Priced Individually option is enabled.', 'woocommerce-product-bundles' ),
 							'type'        => 'string',
 							'context'     => array( 'view', 'edit' ),
 						),
@@ -926,6 +968,7 @@ class WC_PB_REST_API {
 								'optional'               => 'yes' === $data_item->get_meta( 'optional' ),
 								'hide_thumbnail'         => 'yes' === $data_item->get_meta( 'hide_thumbnail' ),
 								'discount'               => $data_item->get_meta( 'discount' ),
+								'sign_up_discount'       => (string) $data_item->get_meta( 'sign_up_discount' ),
 								'override_variations'    => 'yes' === $data_item->get_meta( 'override_variations' ),
 								'allowed_variations'     => (array) $data_item->get_meta( 'allowed_variations' ),
 								'override_default_variation_attributes' => 'yes' === $data_item->get_meta( 'override_default_variation_attributes' ),

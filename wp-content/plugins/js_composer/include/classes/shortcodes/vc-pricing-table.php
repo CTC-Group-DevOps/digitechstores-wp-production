@@ -21,7 +21,17 @@ class WPBakeryShortCode_Vc_Pricing_Table extends WPBakeryShortCode {
 	 * @var array
 	 * @since 7.0
 	 */
-	protected $template_vars = [];
+	protected array $template_vars = [];
+
+	/**
+	 * Get CSS file names for vc_pricing_table shortcode.
+	 *
+	 * @since 9.1
+	 * @return string[] CSS file names.
+	 */
+	public function get_shortcode_css_files() {
+		return [ $this->shortcode, 'wpb_button' ];
+	}
 
 	/**
 	 * Build templates where we are keeping element optionality
@@ -115,9 +125,9 @@ class WPBakeryShortCode_Vc_Pricing_Table extends WPBakeryShortCode {
 	 * @throws Exception
 	 */
 	public function getButton( $atts ) {
-		$data = vc_map_integrate_parse_atts( $this->shortcode, 'vc_btn', $atts, 'btn_' );
+		$data = vc_map_integrate_parse_atts( $this->shortcode, 'wpb_btn', $atts, 'btn_' );
 		if ( $data ) {
-			$btn = wpbakery()->getShortCode( 'vc_btn' );
+			$btn = wpbakery()->getShortCode( 'wpb_btn' );
 			if ( is_object( $btn ) ) {
 				return $btn->render( array_filter( $data ) );
 			}
@@ -135,7 +145,7 @@ class WPBakeryShortCode_Vc_Pricing_Table extends WPBakeryShortCode {
 	 * @return mixed|string
 	 */
 	public function getTemplateVariable( $var_name ) {
-		if ( is_array( $this->template_vars ) && isset( $this->template_vars[ $var_name ] ) ) {
+		if ( isset( $this->template_vars[ $var_name ] ) ) {
 
 			return $this->template_vars[ $var_name ];
 		}

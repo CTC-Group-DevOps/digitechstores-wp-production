@@ -10,6 +10,8 @@ class Factory implements TranslatorFactory {
 
 	const ORDER_ITEM_TYPE = 'line_item';
 
+	private $translators = [];
+
 	public function getTranslator( $item ) {
 		if ( ! $item instanceof \WC_Order_Item_Product ) {
 			return null;
@@ -19,10 +21,14 @@ class Factory implements TranslatorFactory {
 			return null;
 		}
 
-		if ( $item->get_variation_id() ) {
-			return make( Variation::class );
+		return $this->get( $item->get_variation_id() ? Variation::class : Product::class );
+	}
+
+	private function get( $class ) {
+		if ( ! isset( $this->translators[ $class ] ) ) {
+			$this->translators[ $class ] = make( $class );
 		}
 
-		return make( Product::class );
+		return $this->translators[ $class ];
 	}
 }

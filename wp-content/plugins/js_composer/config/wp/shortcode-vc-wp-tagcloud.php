@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 $tag_taxonomies = [];
 if ( 'vc_edit_form' === vc_post_param( 'action' ) && vc_verify_admin_nonce() ) {
 	$taxonomies = get_taxonomies();
-	if ( is_array( $taxonomies ) && ! empty( $taxonomies ) ) {
+	if ( $taxonomies ) {
 		foreach ( $taxonomies as $taxonomy ) {
 			$tax = get_taxonomy( $taxonomy );
 			if ( ( is_object( $tax ) && ( ! $tax->show_tagcloud || empty( $tax->labels->name ) ) ) || ! is_object( $tax ) ) {

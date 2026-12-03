@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Loads admin scripts, includes admin classes and adds admin hooks.
  *
  * @class    WC_PB_Admin
- * @version  8.5.16
+ * @version  8.7.0
  */
 class WC_PB_Admin {
 
@@ -222,8 +222,20 @@ class WC_PB_Admin {
 
 		$suffix = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
 
+		// WooCommerce registers this frontend script only on storefront requests.
+		wp_register_script( 'wc-add-to-cart-variation', WC()->plugin_url() . '/assets/js/frontend/add-to-cart-variation' . $suffix . '.js', array( 'jquery', 'wp-util', 'wc-jquery-blockui' ), WC_VERSION, true );
+		$variation_params = array(
+			'wc_ajax_url'                      => WC_AJAX::get_endpoint( '%%endpoint%%' ),
+			'i18n_no_matching_variations_text' => esc_attr__( 'Sorry, no products matched your selection. Please choose a different combination.', 'woocommerce' ),
+			'i18n_make_a_selection_text'       => esc_attr__( 'Please select some product options before adding this product to your cart.', 'woocommerce' ),
+			'i18n_unavailable_text'            => esc_attr__( 'Sorry, this product is unavailable. Please choose a different combination.', 'woocommerce' ),
+			'i18n_reset_alert_text'            => esc_attr__( 'Your selection has been reset. Please select some product options before adding this product to your cart.', 'woocommerce' ),
+		);
+		// Preserve native settings supplied by another extension, including unrelated localized data.
+		wp_add_inline_script( 'wc-add-to-cart-variation', 'var wc_add_to_cart_variation_params = window.wc_add_to_cart_variation_params || ' . wp_json_encode( $variation_params ) . ';', 'before' );
+
 		wp_register_script( 'wc-pb-admin-product-panel', WC_PB()->plugin_url() . '/assets/js/admin/meta-boxes-product' . $suffix . '.js', array( 'wc-admin-product-meta-boxes', 'sw-admin-select-init' ), WC_PB()->version, false );
-		wp_register_script( 'wc-pb-admin-order-panel', WC_PB()->plugin_url() . '/assets/js/admin/meta-boxes-order' . $suffix . '.js', array( 'wc-admin-order-meta-boxes' ), WC_PB()->version, false );
+		wp_register_script( 'wc-pb-admin-order-panel', WC_PB()->plugin_url() . '/assets/js/admin/meta-boxes-order' . $suffix . '.js', array( 'wc-admin-order-meta-boxes', 'wc-add-to-cart-variation' ), WC_PB()->version, false );
 
 		wp_register_style( 'wc-pb-admin-css', WC_PB()->plugin_url() . '/assets/css/admin/admin.css', array(), WC_PB()->version );
 		wp_style_add_data( 'wc-pb-admin-css', 'rtl', 'replace' );
@@ -313,6 +325,9 @@ class WC_PB_Admin {
 		} elseif ( in_array( $screen_id, array( 'shop_order', 'shop_subscription', 'woocommerce_page_wc-orders', 'woocommerce_page_wc-orders--shop_subscription' ), true ) ) {
 
 			wp_enqueue_script( 'wc-pb-admin-order-panel' );
+			if ( false === has_filter( 'admin_footer', array( __CLASS__, 'admin_variation_template' ) ) ) {
+				add_action( 'admin_footer', array( __CLASS__, 'admin_variation_template' ) );
+			}
 
 			$params = array(
 				'edit_bundle_nonce'     => wp_create_nonce( 'wc_bundles_edit_bundle' ),
@@ -323,6 +338,20 @@ class WC_PB_Admin {
 			);
 
 			wp_localize_script( 'wc-pb-admin-order-panel', 'wc_bundles_admin_order_params', $params );
+		}
+	}
+
+	/**
+	 * Print the shared native variation templates once on order screens.
+	 *
+	 * @since 8.7.0
+	 * @return void
+	 */
+	public static function admin_variation_template() {
+		static $printed = false;
+		if ( ! $printed ) {
+			$printed = true;
+			wc_get_template( 'single-product/add-to-cart/variation.php' );
 		}
 	}
 

@@ -75,7 +75,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_mailchimp' ) ) {
 					),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',
-					'std'              => 'center',
+					'settings'         => array( 'default' => 'center' ),
 				),
 				array(
 					'type'             => 'wd_slider',

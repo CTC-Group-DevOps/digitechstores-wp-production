@@ -23,7 +23,7 @@ class WPBakeryShortCode_Vc_Gitem_Post_Data extends WPBakeryShortCode_Vc_Custom_h
 	 * @return string
 	 */
 	public function getDataSource( array $atts ) {
-		return isset( $atts['data_source'] ) ? $atts['data_source'] : 'post_title';
+		return $atts['data_source'] ?? 'post_title';
 	}
 
 	/**

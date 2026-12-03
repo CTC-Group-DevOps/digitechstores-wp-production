@@ -15,17 +15,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Extend REST API to support bundle-sells.
  *
  * @class    WC_PB_BS_REST_API
- * @version  8.5.16
+ * @version  8.6.0
  */
 class WC_PB_BS_REST_API {
 
 	/**
 	 * Custom REST API product field names, indicating support for getting/updating.
 	 *
-	 * @var array
+	 * @var array<string, string[]>
 	 */
 	private static $product_fields = array(
-		'bundle_sell_ids' => array( 'get', 'update' ),
+		'bundle_sell_ids'       => array( 'get', 'update' ),
+		'bundle_sells_title'    => array( 'get', 'update' ),
+		'bundle_sells_discount' => array( 'get', 'update' ),
 	);
 
 	/**
@@ -67,7 +69,7 @@ class WC_PB_BS_REST_API {
 	 * Gets schema properties for PB product fields.
 	 *
 	 * @param  string $field_name Field name.
-	 * @return array
+	 * @return array<string, mixed>|null
 	 */
 	public static function get_product_field_schema( $field_name ) {
 
@@ -80,12 +82,12 @@ class WC_PB_BS_REST_API {
 	/**
 	 * Gets extended (unprefixed) schema properties for products.
 	 *
-	 * @return array
+	 * @return array<string, array<string, mixed>>
 	 */
 	private static function get_extended_product_schema() {
 
 		return array(
-			'bundle_sell_ids' => array(
+			'bundle_sell_ids'       => array(
 				'description' => __( 'List of bundle-sells product IDs.', 'woocommerce-product-bundles' ),
 				'type'        => 'array',
 				'required'    => false,
@@ -94,6 +96,19 @@ class WC_PB_BS_REST_API {
 					'type' => 'integer',
 				),
 			),
+			'bundle_sells_title'    => array(
+				'description' => __( 'Text to display above the bundle-sells section.', 'woocommerce-product-bundles' ),
+				'type'        => 'string',
+				'context'     => array( 'view', 'edit' ),
+			),
+			'bundle_sells_discount' => array(
+				'description' => __( 'Percentage discount applied to bundle-sells, from 0 to 100. An empty string clears the discount.', 'woocommerce-product-bundles' ),
+				'arg_options' => array(
+					'validate_callback' => array( 'WC_PB_Helpers', 'is_valid_discount' ),
+				),
+				'type'        => 'string',
+				'context'     => array( 'view', 'edit' ),
+			),
 
 		);
 	}
@@ -101,10 +116,10 @@ class WC_PB_BS_REST_API {
 	/**
 	 * Gets values for PB product fields.
 	 *
-	 * @param  array           $response The response object.
-	 * @param  string          $field_name Field name.
-	 * @param  WP_REST_Request $request The request object.
-	 * @return array|false|null Field value, or null when the response has no product ID.
+	 * @param  array<string, mixed> $response The response object.
+	 * @param  string               $field_name Field name.
+	 * @param  WP_REST_Request      $request The request object.
+	 * @return array<array-key, mixed>|string|false|null Field value, or null when the response has no product ID.
 	 */
 	public static function get_product_field_value( $response, $field_name, $request ) {  // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
 
@@ -121,7 +136,7 @@ class WC_PB_BS_REST_API {
 	/**
 	 * Updates values for bundle-sells product fields.
 	 *
-	 * @throws WC_REST_Exception When the bundle-sell product ID is invalid or unsupported.
+	 * @throws WC_REST_Exception When a bundle-sell product or setting is invalid or unsupported.
 	 *
 	 * @param  mixed  $field_value The field value.
 	 * @param  mixed  $response The response object.
@@ -142,11 +157,11 @@ class WC_PB_BS_REST_API {
 		}
 
 		// Bail out early.
-		if ( ! $product_id ) {
+		if ( ! $product_id || ! $product instanceof WC_Product ) {
 			return true;
 		}
 
-		if ( 'bundle_sell_ids' === $field_name ) {
+		if ( isset( self::$product_fields[ $field_name ] ) ) {
 
 			if ( ! WC_PB_BS_Product::supports_bundle_sells( $product ) ) {
 
@@ -164,6 +179,9 @@ class WC_PB_BS_REST_API {
 				);
 
 			}
+		}
+
+		if ( 'bundle_sell_ids' === $field_name ) {
 
 			// No need to prepare the data. The API schema takes care of this (bundle_sell_ids are set as an array of integers).
 			$bundle_sell_ids = ! empty( $field_value ) && is_array( $field_value )
@@ -213,6 +231,35 @@ class WC_PB_BS_REST_API {
 			}
 			$product->save();
 
+		} elseif ( 'bundle_sells_title' === $field_name ) {
+			if ( ! is_string( $field_value ) ) {
+				throw new WC_REST_Exception(
+					'woocommerce_rest_invalid_bundle_sells_title',
+					esc_html__( 'Bundle-sells title must be a string.', 'woocommerce-product-bundles' ),
+					400
+				);
+			}
+			$title = wp_kses( $field_value, WC_PB_Helpers::get_allowed_html( 'inline' ) );
+			if ( '' !== $title ) {
+				$product->update_meta_data( '_wc_pb_bundle_sells_title', $title );
+			} else {
+				$product->delete_meta_data( '_wc_pb_bundle_sells_title' );
+			}
+			$product->save();
+		} elseif ( 'bundle_sells_discount' === $field_name ) {
+			if ( ! WC_PB_Helpers::is_valid_discount( $field_value ) ) {
+				throw new WC_REST_Exception(
+					'woocommerce_rest_invalid_bundle_sells_discount',
+					esc_html__( 'Bundle-sells discount must be a number between 0 and 100, or an empty string.', 'woocommerce-product-bundles' ),
+					400
+				);
+			}
+			if ( '' !== $field_value && 0 < (float) $field_value ) {
+				$product->update_meta_data( '_wc_pb_bundle_sells_discount', wc_format_decimal( (float) $field_value ) );
+			} else {
+				$product->delete_meta_data( '_wc_pb_bundle_sells_discount' );
+			}
+			$product->save();
 		}
 
 		return true;
@@ -221,10 +268,10 @@ class WC_PB_BS_REST_API {
 	/**
 	 * Gets bundle-sells specific product data.
 	 *
-	 * @param  string     $key Field key.
-	 * @param  WC_Product $product Product object.
+	 * @param  string                $key Field key.
+	 * @param  WC_Product|false|null $product Product object, or an unresolved product.
 	 *
-	 * @return array|false Bundle-sell IDs, or false for an unknown field.
+	 * @return array<array-key, mixed>|string|false Field value, or false for an unknown field.
 	 */
 	private static function get_product_field( $key, $product ) {
 
@@ -237,6 +284,18 @@ class WC_PB_BS_REST_API {
 				$bundle_sell_ids = WC_PB_BS_Product::get_bundle_sell_ids( $product );
 				$value           = ! empty( $bundle_sell_ids ) ? $bundle_sell_ids : array();
 
+				break;
+
+			case 'bundle_sells_title':
+				$value = $product instanceof WC_Product && WC_PB_BS_Product::supports_bundle_sells( $product )
+					? (string) WC_PB_BS_Product::get_bundle_sells_title( $product, 'edit' )
+					: '';
+				break;
+			case 'bundle_sells_discount':
+				// Return the saved setting even when the active cart discount method does not use it.
+				$value = $product instanceof WC_Product && WC_PB_BS_Product::supports_bundle_sells( $product )
+					? (string) $product->get_meta( '_wc_pb_bundle_sells_discount', true, 'edit' )
+					: '';
 				break;
 
 		}

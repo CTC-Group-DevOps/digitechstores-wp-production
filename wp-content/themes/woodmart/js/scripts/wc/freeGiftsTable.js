@@ -123,7 +123,7 @@ woodmartThemeModule.addGiftProduct = function() {
 						return;
 					}
 
-					if ( window.wp?.data ) {
+					if ( window.wp?.data?.select( 'wc/store/cart' ) ) {
 						window.wp.data.dispatch( 'wc/store/cart' ).invalidateResolutionForStore();
 						updateGiftsTable();
 					} else {

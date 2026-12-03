@@ -26,7 +26,7 @@ class WPB_Unit_Option {
 	 * Given a value like '80px' or '2.5rem', returns '80' or '2.5'.
 	 * If the value is already numeric or empty, returns it as-is.
 	 *
-	 * @param string $value The CSS value string.
+	 * @param string|null $value The CSS value string.
 	 * @return string The numeric portion.
 	 * @since 9.0
 	 */
@@ -48,7 +48,7 @@ class WPB_Unit_Option {
 	 * Given '80px', returns 'px'. Given '2.5rem', returns 'rem'.
 	 * Returns empty string if no unit found.
 	 *
-	 * @param string $value The CSS value string.
+	 * @param string|null $value The CSS value string.
 	 * @return string The unit suffix.
 	 * @since 9.0
 	 */

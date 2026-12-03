@@ -192,7 +192,7 @@ abstract class WPBakeryShortCode_Vc_Container_Item_Base extends WPBakeryShortCod
 	public function getControlHtml( $control, $extended_css ) {
 		$controls_map = $this->get_column_controls_html_list( $extended_css );
 
-		return isset( $controls_map[ $control ] ) ? $controls_map[ $control ] : '';
+		return $controls_map[ $control ] ?? '';
 	}
 
 	/**
@@ -221,12 +221,11 @@ abstract class WPBakeryShortCode_Vc_Container_Item_Base extends WPBakeryShortCod
 	 * @since 8.7
 	 *
 	 * @param array $atts
-	 * @param null $content
+	 * @param null|string $content
 	 * @return string
 	 */
 	public function contentAdmin( $atts, $content = null ) {
 		$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
-		// @codingStandardsIgnoreLine
 		extract( $atts );
 		$this->atts = $atts;
 		$output = '';
@@ -295,8 +294,8 @@ abstract class WPBakeryShortCode_Vc_Container_Item_Base extends WPBakeryShortCod
 	 * @param string $item_class
 	 */
 	public function output_wrapper_attributes( $atts, $item_class = '' ) {
-		$el_class = isset( $atts['el_class'] ) ? $atts['el_class'] : '';
-		$css_animation = isset( $atts['css_animation'] ) ? $atts['css_animation'] : '';
+		$el_class = $atts['el_class'] ?? '';
+		$css_animation = $atts['css_animation'] ?? '';
 
 		$css_classes = [
 			$this->getItemClass(),

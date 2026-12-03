@@ -40,7 +40,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_off_canvas_btn' ) ) {
 					'param_name' => 'button_text',
 					'type'       => 'textfield',
 					'heading'    => esc_html__( 'Button text', 'woodmart' ),
-					'std'        => 'Show column',
+					'settings'   => array( 'default' => 'Show column' ),
 				),
 				array(
 					'param_name'       => 'sticky',
@@ -49,7 +49,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_off_canvas_btn' ) ) {
 					'hint'             => esc_html__( 'Add an additional sticky button.', 'woodmart' ),
 					'true_state'       => 'yes',
 					'false_state'      => 'no',
-					'std'              => 'no',
+					'settings'         => array( 'default' => 'no' ),
 					'edit_field_class' => 'vc_col-sm-12 vc_column',
 				),
 				array(
@@ -59,7 +59,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_off_canvas_btn' ) ) {
 					'hint'             => esc_html__( 'Hide the static button and show only the sticky one.', 'woodmart' ),
 					'true_state'       => 'yes',
 					'false_state'      => 'no',
-					'std'              => 'no',
+					'settings'         => array( 'default' => 'no' ),
 					'dependency'       => array(
 						'element' => 'sticky',
 						'value'   => array( 'yes' ),
@@ -130,7 +130,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_off_canvas_btn' ) ) {
 					'param_name'       => 'icon_type',
 					'type'             => 'woodmart_dropdown',
 					'heading'          => esc_html__( 'Type', 'woodmart' ),
-					'std'              => 'default',
+					'settings'         => array( 'default' => 'default' ),
 					'group'            => esc_html__( 'Style', 'woodmart' ),
 					'edit_field_class' => 'vc_col-sm-12 vc_column',
 					'value'            => array(

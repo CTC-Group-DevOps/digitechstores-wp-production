@@ -19,7 +19,7 @@ $section_titles_by_parent = [
 	'vc_tta_accordion' => esc_html__( 'Accordion section', 'js_composer' ),
 	'vc_tta_pageable' => esc_html__( 'Pageable container section', 'js_composer' ),
 ];
-$section_name = isset( $section_titles_by_parent[ $parent_tag ] ) ? $section_titles_by_parent[ $parent_tag ] : esc_html__( 'Section', 'js_composer' );
+$section_name = $section_titles_by_parent[ $parent_tag ] ?? esc_html__( 'Section', 'js_composer' );
 $section_id_heading = sprintf( esc_html__( '%s id', 'js_composer' ), $section_name );
 
 if ( $include_icon_params ) {
@@ -97,6 +97,18 @@ return [
 	],
 	'category' => esc_html__( 'Content', 'js_composer' ),
 	'description' => esc_html__( 'Section for Tabs, Tours, Accordions.', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_tta_section.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_prepare_tab_content.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+	],
 	'params' => $params,
 	'js_view' => 'VcBackendTtaSectionView',
 	'custom_markup' => '
@@ -108,6 +120,7 @@ return [
 			<div class="{{ container-class }}">
 			{{ content }}
 			</div>
+			{{ editor_controls_bottom_add }}
 		</div>',
 	'default_content' => '',
 ];

@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Admin notices handling.
  *
  * @class    WC_PB_Admin_Notices
- * @version  8.5.16
+ * @version  8.7.1
  */
 class WC_PB_Admin_Notices {
 
@@ -101,9 +101,10 @@ class WC_PB_Admin_Notices {
 	/**
 	 * Add a notice/error.
 	 *
-	 * @param string  $text        The notice text.
-	 * @param mixed   $args        The notice type or an array of arguments.
-	 * @param boolean $save_notice Whether to save the notice for the next request.
+	 * @param string       $text        The notice text.
+	 * @param array|string $args        The notice type or an array of arguments.
+	 * @param boolean      $save_notice Whether to save the notice for the next request.
+	 * @phpstan-param array{type: string, dismiss_class?: string, unique_context?: string, save_notice?: bool}|string $args
 	 * @return void
 	 */
 	public static function add_notice( $text, $args, $save_notice = false ) {
@@ -339,8 +340,9 @@ class WC_PB_Admin_Notices {
 	/**
 	 * Add a dimissible notice/error.
 	 *
-	 * @param string $text The notice text.
-	 * @param mixed  $args The notice type or an array of arguments.
+	 * @param string       $text The notice text.
+	 * @param array|string $args The notice type or an array of arguments.
+	 * @phpstan-param array{type: string, dismiss_class?: string, unique_context?: string, save_notice?: bool}|string $args
 	 *
 	 * @since  5.8.0
 	 * @return void
@@ -704,8 +706,6 @@ class WC_PB_Admin_Notices {
 
 		if ( class_exists( 'Automattic\WooCommerce\Admin\Notes\Note' ) ) {
 			$note_class = 'Automattic\WooCommerce\Admin\Notes\Note';
-		} elseif ( class_exists( 'Automattic\WooCommerce\Admin\Notes\WC_Admin_Note' ) ) {
-			$note_class = 'Automattic\WooCommerce\Admin\Notes\WC_Admin_Note';
 		} else {
 			return;
 		}
@@ -750,10 +750,6 @@ class WC_PB_Admin_Notices {
 		$note->set_content( $args['content'] );
 		$note->set_type( $args['type'] );
 
-		if ( ! method_exists( $note, 'set_image' ) ) {
-			$note->set_icon( $args['icon'] );
-		}
-
 		if ( $args['source'] ) {
 			$note->set_source( $args['source'] );
 		}
@@ -791,8 +787,6 @@ class WC_PB_Admin_Notices {
 
 		if ( class_exists( 'Automattic\WooCommerce\Admin\Notes\Note' ) ) {
 			$note_class = 'Automattic\WooCommerce\Admin\Notes\Note';
-		} elseif ( class_exists( 'Automattic\WooCommerce\Admin\Notes\WC_Admin_Note' ) ) {
-			$note_class = 'Automattic\WooCommerce\Admin\Notes\WC_Admin_Note';
 		} else {
 			return;
 		}

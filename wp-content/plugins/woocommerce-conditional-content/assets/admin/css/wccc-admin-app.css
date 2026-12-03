@@ -11,10 +11,6 @@
 
 }
 
-.wccc-rules-builder .or {
-	margin:0 0 5px 7px;
-}
-
 .wccc-rules-builder .wccc-add-rule-group {
 
 	margin: 0 0 0 6px;
@@ -80,20 +76,23 @@
 }
 
 .wccc-rules td.rule-type {
-	width:175px;
+	width:236px;
+	min-width:175px;
 }
 
 .wccc-rules td.rule-type select {
+	width:100%;
+	max-width:100%;
 	min-height: 40px;
 }
 
 .wccc-rules td.operator {
-	width:150px;
+	width:185px;
 }
 
 .wccc-rules td.operator select {
-	width:145px;
-	max-width:145px;
+	width:180px;
+	max-width:180px;
 	min-height:40px
 }
 
@@ -118,8 +117,7 @@
 
 .wccc-rules td.add {
 	width:50px;
-	vertical-align: bottom;
-	padding-bottom: 10px;
+	vertical-align: top;
 }
 
 .wccc-rules .wccc-rule td.remove .wccc-button-remove {
@@ -133,6 +131,8 @@
 
 .wccc-rules td.remove {
 	width:30px;
+	vertical-align: top;
+	padding-top: 22px;
 	border-left: 1px solid rgb(235, 230, 230);
 }
 
@@ -144,4 +144,23 @@
 
 .wccc-rules td.value .chzn-container-multi {
 	width:100% !important;
+}
+
+#wccc_shortcode {
+	font-family: Consolas, Monaco, monospace;
+	font-size: 11px;
+	line-height: 1.6;
+	white-space: pre-wrap;
+	word-break: normal;
+	overflow-wrap: normal;
+	resize: none;
+}
+
+.wccc-settings-custom label {
+	display: block;
+	margin: 12px 0 4px;
+}
+
+.wccc-settings-custom input {
+	display: block;
 }

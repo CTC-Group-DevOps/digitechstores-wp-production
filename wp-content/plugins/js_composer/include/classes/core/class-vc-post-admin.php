@@ -23,7 +23,12 @@ class Vc_Post_Admin {
 		add_action( 'wp_ajax_vc_save', [ $this, 'save_front_editor' ] );
 		add_action( 'wp_ajax_vc_preview', [ $this, 'preview_front_editor' ] );
 
-		add_filter( 'content_save_pre', 'wpb_remove_custom_html' );
+		add_filter( 'content_save_pre', [ $this, 'remove_custom_html' ] );
+
+		add_filter( 'wp_insert_post_empty_content', [
+			$this,
+			'allow_empty_editor_content',
+		], 10, 2 );
 
 		add_filter( 'wp_trash_post', [
 			$this,
@@ -34,6 +39,45 @@ class Vc_Post_Admin {
 	}
 
 	/**
+	 * Let user empty the post from our editor.
+	 *
+	 * WordPress skips the update when title, content and excerpt are empty and post
+	 * type supports excerpt. Post supports it, page does not, so deleting the last
+	 * element was saved for pages but ignored for posts.
+	 *
+	 * @since 9.1
+	 * @param bool $maybe_empty Whether WordPress treats the post as empty.
+	 * @param array $postarr Post data being saved.
+	 * @return bool
+	 */
+	public function allow_empty_editor_content( $maybe_empty, $postarr ) {
+		if ( ! $maybe_empty || ! $this->is_editor_save_request( $postarr ) ) {
+			return $maybe_empty;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if post is saved from our editor.
+	 *
+	 * @since 9.1
+	 * @param array $postarr Post data being saved.
+	 * @return bool
+	 */
+	public function is_editor_save_request( $postarr ) {
+		if ( empty( $postarr['post_type'] ) || ! vc_check_post_type( $postarr['post_type'] ) ) {
+			return false;
+		}
+
+		if ( 'vc_save' === vc_post_param( 'action' ) ) {
+			return true;
+		}
+
+		return 'true' === vc_post_param( 'wpb_vc_js_status' );
+	}
+
+	/**
 	 * Check if post title and content are empty and if yes set post title while moving to trash.
 	 *
 	 * @since 8.2
@@ -41,7 +85,7 @@ class Vc_Post_Admin {
 	 * @return void
 	 */
 	public function check_empty_fields_for_trash( $post_id ) {
-		if ( empty( get_the_title( $post_id ) ) && empty( get_the_content( $post_id ) ) ) {
+		if ( empty( get_the_title( $post_id ) ) && empty( get_the_content( null, false, $post_id ) ) ) {
 			wp_update_post( [
 				'ID' => $post_id,
 				'post_title' => 'Auto Draft',
@@ -263,22 +307,22 @@ class Vc_Post_Admin {
 	}
 
 	/**
-	 * Mark post as using new CSS bundles in hybrid mode.
+	 * Mark post as using optimized asset bundles in hybrid mode.
 	 *
-	 * When a post is saved/edited, mark it to use new CSS bundles.
-	 * This only applies in hybrid CSS loading mode.
+	 * When a post is saved/edited, mark it to use optimized asset bundles.
+	 * This only applies in hybrid loading mode and is handled per asset type.
 	 *
 	 * @param int $post_id
 	 * @since 9.0
 	 */
-	public function set_optimized_css_flag( $post_id ) {
-		$strategy = Vc_Css_Manager::get_css_loading_strategy();
+	public function set_optimized_asset_flag( $post_id ) {
+		foreach ( [ 'css', 'js' ] as $type ) {
+			if ( 'hybrid' !== Wpb_Assets_Optimization_Manager::get_loading_strategy( $type ) ) {
+				continue;
+			}
 
-		if ( 'hybrid' !== $strategy ) {
-			return;
+			update_post_meta( $post_id, '_wpb_vc_use_optimized_' . $type, '1' );
 		}
-
-		update_post_meta( $post_id, '_wpb_vc_use_optimized_css', '1' );
 	}
 
 	/**
@@ -330,7 +374,7 @@ class Vc_Post_Admin {
 	 * @todo check is it used everywhere and is it needed?!
 	 * @deprecated 4.4
 	 */
-	public function setInterfaceVersion( $post_id ) { // phpcs:ignore
+	public function setInterfaceVersion( $post_id ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
 		_deprecated_function( '\Vc_Post_Admin::setInterfaceVersion', '4.4', '' );
 	}
 
@@ -553,8 +597,8 @@ class Vc_Post_Admin {
 
 		$category_id = wp_create_category( $category_name, $parent_id );
 
-		if ( is_wp_error( $category_id ) ) {
-			wp_send_json_error( [ 'message' => $category_id->get_error_message() ] );
+		if ( ! $category_id ) {
+			wp_send_json_error( [ 'message' => esc_html__( 'Could not create category.', 'js_composer' ) ] );
 		}
 
 		wp_send_json_success( [
@@ -625,8 +669,8 @@ class Vc_Post_Admin {
 		$meta_list = $this->get_post_meta_list();
 		$this->setPostMetaByList( $id, $meta_list );
 
-		// Mark post as using new CSS in hybrid mode.
-		$this->set_optimized_css_flag( $id );
+		// Mark post as using optimized assets in hybrid mode.
+		$this->set_optimized_asset_flag( $id );
 
 		$types = [
 			'default',
@@ -701,5 +745,123 @@ class Vc_Post_Admin {
 				update_metadata( 'post', $id, '_wpb_post_' . $meta_name, $value );
 			}
 		}
+	}
+
+	/**
+	 * Remove custom html/js elements and custom onclick from content
+	 * for users without unfiltered_html access.
+	 *
+	 * @since 9.1
+	 * @param string $content
+	 * @return string
+	 */
+	public function remove_custom_html( $content ) {
+		if ( empty( $content ) ) {
+			return $content;
+		}
+
+		if ( vc_user_access()->part( 'unfiltered_html' )->checkStateAny( true, null )->get() ) {
+			return $content;
+		}
+
+		$regex = '/' . vc_get_shortcode_regex( implode( '|', $this->get_elements_with_custom_html() ) ) . '/';
+		// any removal can join surrounding text into a new unsafe shortcode, so repeat until stable.
+		do {
+			$previous = $content;
+			$content = $this->remove_custom_onclick_elements( $content );
+			$content = preg_replace( $regex, '', $content );
+		} while ( $previous !== $content );
+
+		return $content;
+	}
+
+	/**
+	 * Remove elements with custom onclick attribute from content.
+	 *
+	 * @since 9.1
+	 * @param string $content
+	 * @return string
+	 */
+	public function remove_custom_onclick_elements( $content ) {
+		$regex = '/' . vc_get_shortcode_regex( implode( '|', $this->get_elements_with_custom_onclick() ) ) . '/';
+
+		return preg_replace_callback( $regex, [ $this, 'remove_custom_onclick' ], $content );
+	}
+
+	/**
+	 * Remove shortcode match if it has custom onclick attribute.
+	 *
+	 * @since 9.1
+	 * @param array $match_list
+	 * @return string
+	 */
+	public function remove_custom_onclick( $match_list ) {
+		if ( $this->has_custom_onclick( $match_list[3] ) ) {
+			return '';
+		}
+
+		if ( empty( $match_list[5] ) ) {
+			return $match_list[0];
+		}
+
+		// enclosing elements render their body with do_shortcode(), so sanitize nested ones too.
+		$body = $this->remove_custom_onclick_elements( $match_list[5] );
+
+		return '[' . $match_list[1] . $match_list[2] . $match_list[3] . ']' . $body . '[/' . $match_list[2] . ']' . $match_list[6];
+	}
+
+	/**
+	 * Check if shortcode attributes have own or integrated (e.g. btn_custom_onclick) onclick params.
+	 *
+	 * @note we parse attributes as WordPress does, it lowercases their names.
+	 *
+	 * @since 9.1
+	 * @param string $atts_text
+	 * @return bool
+	 */
+	private function has_custom_onclick( $atts_text ) {
+		// content_save_pre gets slashed content, unslash or escaped quotes break parsing.
+		// cast as WordPress returns a string for empty attributes.
+		$atts = (array) shortcode_parse_atts( wp_unslash( $atts_text ) );
+
+		return [] !== preg_grep( '/(^|_)custom_onclick(_code)?$/', array_keys( $atts ) );
+	}
+
+	/**
+	 * Get elements that can output custom onclick js.
+	 *
+	 * @note elements with an integrated button get it from prefixed params (e.g. btn_custom_onclick).
+	 *
+	 * @since 9.1
+	 * @return array
+	 */
+	public function get_elements_with_custom_onclick() {
+		return apply_filters( 'wpb_custom_onclick_elements', [
+			'vc_btn',
+			'wpb_btn',
+			'vc_cta',
+			'vc_hoverbox',
+			'vc_pricing_table',
+			'vc_basic_grid',
+			'vc_media_grid',
+			'vc_masonry_grid',
+			'vc_masonry_media_grid',
+		] );
+	}
+
+	/**
+	 * Get elements that use custom html.
+	 *
+	 * @note only roles with unfiltered_html access can edit them, admin sets it in our role manager.
+	 *
+	 * @since 9.1
+	 * @return array
+	 */
+	public function get_elements_with_custom_html() {
+		return apply_filters( 'wpb_custom_html_elements', [
+			'vc_raw_html',
+			'vc_raw_js',
+			'vc_gmaps',
+		] );
 	}
 }

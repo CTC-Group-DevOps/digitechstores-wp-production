@@ -660,8 +660,7 @@ class Vc_License {
 	 * @return string
 	 */
 	public function generateLicenseKeyToken() {
-        // phpcs:ignore
-		$token = current_time( 'timestamp' ) . '|' . vc_random_string( 20 );
+		$token = current_time( 'timestamp' ) . '|' . vc_random_string( 20 ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested
 
 		return $token;
 	}
@@ -696,8 +695,7 @@ class Vc_License {
 
 		$chunks = explode( '|', $token );
 
-        // phpcs:ignore
-		if ( intval( $chunks[0] ) < ( current_time( 'timestamp' ) - $ttl_in_seconds ) ) {
+		if ( intval( $chunks[0] ) < ( current_time( 'timestamp' ) - $ttl_in_seconds ) ) { // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested
 			return false;
 		}
 
@@ -726,6 +724,10 @@ class Vc_License {
 	 * @return string
 	 */
 	public static function getSiteUrl() {
+		if ( defined( 'WP_SITEURL' ) && WP_SITEURL ) {
+			return untrailingslashit( WP_SITEURL );
+		}
+
 		if ( vc_is_network_plugin() ) {
 			return network_site_url();
 		} else {

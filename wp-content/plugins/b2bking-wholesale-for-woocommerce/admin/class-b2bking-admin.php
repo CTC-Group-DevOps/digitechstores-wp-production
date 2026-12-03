@@ -4469,6 +4469,10 @@ class B2bkingcore_Admin{
 											]);
 											$automatic_approval_default = get_user_meta($user->ID, 'b2bking_default_approval_manual', true);
 
+											if (get_option('b2bking_plugin_status_setting', 'b2b') === 'hybrid'){
+												echo '<option value="b2c">'.esc_html__('B2C Users', 'b2bking').'</option>';
+											}
+
 											foreach ($groups as $group){
 												echo '<option value="'.esc_attr($group->ID).'">'.esc_html($group->post_title).'</option>';
 											}
@@ -7372,17 +7376,18 @@ class B2bkingcore_Admin{
 
 		$data = self::b2bking_get_dashboard_data();	
 
-		// Send data to JS
+		// Send data to JS. The inline assignment also updates AJAX-loaded dashboard pages.
 		$translation_array = array(
 			'days_sales_b2b' => apply_filters('b2bking_dashboard_days_sales_b2b', $data['days_sales_array']),
 			'days_sales_b2c' => apply_filters('b2bking_dashboard_days_sales_b2c', $data['days_sales_b2c_array']),
 			'hours_sales_b2b' => array_values($data['hours_sales_array']),
 			'hours_sales_b2c' => array_values($data['hours_sales_b2c_array']),
 			'b2bking_demo' => apply_filters('b2bking_is_dashboard_demo', 0),
-			'currency_symbol' => get_woocommerce_currency_symbol(),
+			'currency_symbol' => html_entity_decode(get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8'),
 		);
 
 		wp_localize_script( 'b2bking_global_admin_script', 'b2bking_dashboard', $translation_array );
+		echo '<script>window.b2bking_dashboard = '.wp_json_encode($translation_array, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).';</script>';
 
 		?>
 
@@ -7629,282 +7634,10 @@ class B2bkingcore_Admin{
 		<?php
 	}
 
-	public static function b2bking_get_dashboard_data(){
-		$data = array();
-
-		$dashboarddata = get_transient('webwizards_dashboard_data_cache');
-		if ($dashboarddata){
-			$data = $dashboarddata;
-
-			// check cache time - clear every 12 hours
-			$time = intval(get_transient('webwizards_dashboard_data_cache_time'));
-			if (($time-time()) > apply_filters('b2bking_cache_time_setting', 1600)){
-				// clear cache
-				delete_transient('webwizards_dashboard_data_cache');
-				delete_transient('webwizards_dashboard_data_cache_time');
-				$dashboarddata = false;
-				$data = array();
-			}
-		}
-
-		if (!$dashboarddata){
-
-			// get all orders in past 31 days for calculations
-			global $wpdb;
-
-			if (apply_filters('b2bking_dashboard_set_timezone', true)){
-				$timezone = get_option('timezone_string');
-				if (empty($timezone) || $timezone === null){
-					$timezone = 'UTC';
-				}
-			}
-			
-			$date_to = date('Y-m-d H:i:s');
-			$date_from = date('Y-m-d');
-			$args = array(
-				'status' => apply_filters('b2bking_reports_statuses', array('wc-on-hold','wc-pending','wc-processing', 'wc-completed') ),
-			    'date_created' => $date_from,
-			    'limit' => -1,
-			    'type' => 'shop_order',
-
-			);
-			$orders_today = wc_get_orders( $args );
-
-
-			$date_from = date('Y-m-d', strtotime('-7 days'));
-
-			$args = array(
-				'status' => apply_filters('b2bking_reports_statuses', array('wc-on-hold','wc-pending','wc-processing', 'wc-completed') ),
-			    'date_created' => '>='.$date_from,
-			    'limit' => -1,
-			    'type' => 'shop_order',
-
-			);
-			$orders_seven_days = wc_get_orders( $args );
-
-
-			$date_from = date('Y-m-d', strtotime('-31 days'));
-
-			
-	        $args = array(
-	        	'status' => apply_filters('b2bking_reports_statuses', array('wc-on-hold','wc-pending','wc-processing', 'wc-completed') ),
-	            'date_created' => '>='.$date_from,
-	            'limit' => -1,
-	            'type' => 'shop_order',
-
-	        );
-	        $orders_thirtyone_days = wc_get_orders( $args );
-
-			// if b2bking is in b2b mode, ignore whether user is B2B
-			$plugin_status = get_option( 'b2bking_plugin_status_setting', 'b2b' );
-
-			// total b2b sales
-			$total_b2b_sales_today = 0;
-			$total_b2b_sales_seven_days = 0;
-			$total_b2b_sales_thirtyone_days = 0;
-
-			// total tax
-			$tax_b2b_sales_today = 0;
-			$tax_b2b_sales_seven_days = 0;
-			$tax_b2b_sales_thirtyone_days = 0;
-
-			// nr of orders
-			$number_b2b_sales_today = 0;
-			$number_b2b_sales_seven_days = 0;
-			$number_b2b_sales_thirtyone_days = 0;
-
-			// nr of unique customers
-			$customers_b2b_sales_today = 0;
-			$customers_b2b_sales_seven_days = 0;
-			$customers_b2b_sales_thirtyone_days = 0;
-
-			//calculate today
-			$array_of_customers_ids = array();
-			foreach ($orders_today as $order){
-				$order_user_id = $order->get_customer_id();
-
-				if ($plugin_status === 'b2b'){
-					$total_b2b_sales_today += $order->get_total();
-					$tax_b2b_sales_today += $order->get_total_tax();
-					$number_b2b_sales_today++;
-					array_push($array_of_customers_ids, $order_user_id);
-
-				} else {
-					if (get_user_meta($order_user_id,'b2bking_b2buser', true) === 'yes'){
-						$total_b2b_sales_today += $order->get_total();
-						$tax_b2b_sales_today += $order->get_total_tax();
-						$number_b2b_sales_today++;
-						array_push($array_of_customers_ids, $order_user_id);
-					}
-				}
-			}
-			$customers_b2b_sales_today=count(array_unique($array_of_customers_ids));
-
-			//calculate seven days
-			$array_of_customers_ids = array();
-			foreach ($orders_seven_days as $order){
-				$order_user_id = $order->get_customer_id();
-
-				if ($plugin_status === 'b2b'){
-					$total_b2b_sales_seven_days += $order->get_total();
-					$tax_b2b_sales_seven_days += $order->get_total_tax();
-					$number_b2b_sales_seven_days++;
-					array_push($array_of_customers_ids, $order_user_id);
-				} else {
-					// check user
-					if (get_user_meta($order_user_id,'b2bking_b2buser', true) === 'yes'){
-						$total_b2b_sales_seven_days += $order->get_total();
-						$tax_b2b_sales_seven_days += $order->get_total_tax();
-						$number_b2b_sales_seven_days++;
-						array_push($array_of_customers_ids, $order_user_id);
-					}
-				}
-			}
-			$customers_b2b_sales_seven_days=count(array_unique($array_of_customers_ids));
-
-			//calculate thirtyone days
-			$array_of_customers_ids = array();
-			foreach ($orders_thirtyone_days as $order){
-				$order_user_id = $order->get_customer_id();
-
-				if ($plugin_status === 'b2b'){
-					$total_b2b_sales_thirtyone_days += $order->get_total();
-					$tax_b2b_sales_thirtyone_days += $order->get_total_tax();
-					$number_b2b_sales_thirtyone_days++;
-					array_push($array_of_customers_ids, $order_user_id);
-				} else {
-					if (get_user_meta($order_user_id,'b2bking_b2buser', true) === 'yes'){
-						$total_b2b_sales_thirtyone_days += $order->get_total();
-						$tax_b2b_sales_thirtyone_days += $order->get_total_tax();
-						$number_b2b_sales_thirtyone_days++;
-						array_push($array_of_customers_ids, $order_user_id);
-					}
-				}
-			}
-			$customers_b2b_sales_thirtyone_days=count(array_unique($array_of_customers_ids));
-
-			// get each day in the past 31 days and form an array with day and total sales
-			$i=1;
-			$days_sales_array = array();
-			$days_sales_b2c_array = array();
-			$hours_sales_b2c_array = $hours_sales_array = array(
-				'00' => 0,
-				'01' => 0,
-				'02' => 0,
-				'03' => 0,
-				'04' => 0,
-				'05' => 0,
-				'06' => 0,
-				'07' => 0,
-				'08' => 0,
-				'09' => 0,
-				'10' => 0,
-				'11' => 0,
-				'12' => 0,
-				'13' => 0,
-				'14' => 0,
-				'15' => 0,
-				'16' => 0,
-				'17' => 0,
-				'18' => 0,
-				'19' => 0,
-				'20' => 0,
-				'21' => 0,
-				'22' => 0,
-				'23' => 0,
-			);
-
-			while ($i<32){
-				$date_from = $date_to = date('Y-m-d', strtotime('-'.($i-1).' days'));
-
-				$args = array(
-					'status' => apply_filters('b2bking_reports_statuses', array('wc-on-hold','wc-pending','wc-processing', 'wc-completed') ),
-				    'date_created' => $date_from,
-				    'limit' => -1,
-				    'type' => 'shop_order',
-				);
-				$orders_day = wc_get_orders( $args );
-
-				//calculate totals
-				$sales_total = 0;
-				$sales_total_b2c = 0;
-				foreach ($orders_day as $order){
-					$order_user_id = $order->get_customer_id();
-
-					if ($plugin_status === 'b2b'){
-						$sales_total += $order->get_total();
-					} else {
-						// check user
-						if (get_user_meta($order_user_id,'b2bking_b2buser', true) === 'yes'){
-							$sales_total += $order->get_total();
-						} else {
-							$sales_total_b2c += $order->get_total();
-						}
-					}
-				}
-
-				// if first day, get this by hour
-				if ($i===1){
-					$date_to = date('Y-m-d H:i:s');
-					$date_from = date('Y-m-d');
-
-					$args = array(
-						'status' => apply_filters('b2bking_reports_statuses', array('wc-on-hold','wc-pending','wc-processing', 'wc-completed') ),
-					    'date_created' => '>='.$date_from,
-					    'limit' => -1,
-					    'type' => 'shop_order',
-
-					);
-					$orders_seven_days = wc_get_orders( $args );
-
-					foreach ($orders_day as $order){
-						// get hour of the order
-						$date = $order->get_date_created();
-						$hour = explode(':',explode('T', $date)[1])[0];
-
-						if ($plugin_status === 'b2b'){
-							$hours_sales_array[$hour] += $order->get_total();
-						} else {
-							// check user
-							if (get_user_meta($order_user_id,'b2bking_b2buser', true) === 'yes'){
-								$hours_sales_array[$hour] += $order->get_total();
-							} else {
-								$hours_sales_b2c_array[$hour] += $order->get_total();
-							}
-						}
-					}
-				}
-
-				array_push ($days_sales_array, $sales_total);
-				array_push ($days_sales_b2c_array, $sales_total_b2c);
-				$i++;
-			}
-
-			$data['days_sales_array'] = $days_sales_array;
-			$data['days_sales_b2c_array'] = $days_sales_b2c_array;
-			$data['hours_sales_array'] = $hours_sales_array;
-			$data['hours_sales_b2c_array'] = $hours_sales_b2c_array;
-			$data['total_b2b_sales_today'] = $total_b2b_sales_today;
-			$data['total_b2b_sales_seven_days'] = $total_b2b_sales_seven_days;
-			$data['total_b2b_sales_thirtyone_days'] = $total_b2b_sales_thirtyone_days;
-			$data['number_b2b_sales_today'] = $number_b2b_sales_today;
-			$data['number_b2b_sales_seven_days'] = $number_b2b_sales_seven_days;
-			$data['number_b2b_sales_thirtyone_days'] = $number_b2b_sales_thirtyone_days;
-			$data['customers_b2b_sales_today'] = $customers_b2b_sales_today;
-			$data['customers_b2b_sales_seven_days'] = $customers_b2b_sales_seven_days;
-			$data['customers_b2b_sales_thirtyone_days'] = $customers_b2b_sales_thirtyone_days;
-			$data['tax_b2b_sales_today'] = $tax_b2b_sales_today;
-			$data['tax_b2b_sales_seven_days'] = $tax_b2b_sales_seven_days;
-			$data['tax_b2b_sales_thirtyone_days'] = $tax_b2b_sales_thirtyone_days;
-
-			set_transient('webwizards_dashboard_data_cache', $data);
-			set_transient('webwizards_dashboard_data_cache_time', time());
-		}
-		
-		
-		return $data;
+	public static function b2bking_get_dashboard_data($force = false){
+		require_once B2BKINGCORE_DIR . '/includes/class-b2bking-dashboard-stats.php';
+		return B2bking_Dashboard_Stats::get_data($force);
 	}
-
 
 	function b2bking_admin_order_meta_billing( $address, $raw_address, $order ){
 		$custom_fields = get_posts([
@@ -8305,16 +8038,14 @@ class B2bkingcore_Admin{
 		if (substr( $hook, 0, 7 ) === "b2bking" || substr( $hook, 0, 18 ) === "admin_page_b2bking" || substr($type, 0, 7) === 'b2bking' || substr($post_type, 0, 7) === 'b2bking' || $hook === 'toplevel_page_b2bkingcore'){
 
 
-			$data = self::b2bking_get_dashboard_data();	
-
-			// Send data to JS
+			// Keep the JS contract available without calculating dashboard statistics globally.
 			$translation_array = array(
-				'days_sales_b2b' => apply_filters('b2bking_dashboard_days_sales_b2b', $data['days_sales_array']),
-				'days_sales_b2c' => apply_filters('b2bking_dashboard_days_sales_b2c', $data['days_sales_b2c_array']),
-				'hours_sales_b2b' => array_values($data['hours_sales_array']),
-				'hours_sales_b2c' => array_values($data['hours_sales_b2c_array']),
+				'days_sales_b2b' => array_fill(0, 31, 0),
+				'days_sales_b2c' => array_fill(0, 31, 0),
+				'hours_sales_b2b' => array_fill(0, 24, 0),
+				'hours_sales_b2c' => array_fill(0, 24, 0),
 				'b2bking_demo' => apply_filters('b2bking_is_dashboard_demo', 0),
-				'currency_symbol' => get_woocommerce_currency_symbol(),
+				'currency_symbol' => html_entity_decode(get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8'),
 			);
 
 			wp_localize_script( 'b2bking_global_admin_script', 'b2bking_dashboard', $translation_array );

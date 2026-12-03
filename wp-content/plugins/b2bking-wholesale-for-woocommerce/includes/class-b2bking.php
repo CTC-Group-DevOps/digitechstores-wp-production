@@ -798,9 +798,7 @@ class B2bkingcore {
 			wp_die();
 		}
 
-		// clear cache
-		delete_transient('webwizards_dashboard_data_cache');
-		delete_transient('webwizards_dashboard_data_cache_time');
+		B2bkingcore_Admin::b2bking_get_dashboard_data(true);
 
 		echo 'success';
 		exit();
@@ -1528,11 +1526,28 @@ class B2bkingcore {
 		$user_id = sanitize_text_field($_POST['user']);
 		$group = sanitize_text_field($_POST['chosen_group']);
 
+		if ($group === 'b2c' && get_option('b2bking_plugin_status_setting', 'b2b') !== 'hybrid'){
+			wp_send_json_error('B2C approval is only available in hybrid mode.');
+			wp_die();
+		}
+
 		// approve account
 		update_user_meta($user_id, 'b2bking_account_approved', 'yes');
 
-		// if user was set to be agent
-		if (substr($group, 0, 6) === 'salesk'){
+		if ($group === 'b2c'){
+			update_user_meta($user_id, 'b2bking_customergroup', 'no');
+			update_user_meta($user_id, 'b2bking_b2buser', 'no');
+
+			if (apply_filters('b2bking_use_wp_roles', false)){
+				$user_obj = new WP_User($user_id);
+				$user_obj->add_role('b2bking_role_b2cuser');
+
+				if (apply_filters('b2bking_use_wp_roles_only_b2b', false)){
+					$user_obj->set_role('b2bking_role_b2cuser');
+				}
+			}
+		} else if (substr($group, 0, 6) === 'salesk'){
+			// if user was set to be agent
 			$group_id = explode('_', $group)[1];
 			update_user_meta($user_id, 'salesking_group', $group_id);
 			update_user_meta( $user_id, 'salesking_user_choice', 'agent');
@@ -1553,9 +1568,11 @@ class B2bkingcore {
 			update_user_meta($user_id, 'b2bking_b2buser', 'yes');
 		}
 
-		// create action hook to send "account approved" email
-		$email_address = sanitize_text_field(get_user_by('id', $user_id)->user_email);
-		do_action( 'b2bking_account_approved_finish', $email_address );
+		if ($group !== 'b2c'){
+			// create action hook to send "account approved" email
+			$email_address = sanitize_text_field(get_user_by('id', $user_id)->user_email);
+			do_action( 'b2bking_account_approved_finish', $email_address );
+		}
 
 		echo 'success';
 		exit();	
@@ -2209,4 +2226,3 @@ class B2bkingcore {
 		return $price;
 	}
 }
-

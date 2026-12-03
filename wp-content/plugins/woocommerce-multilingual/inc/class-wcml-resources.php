@@ -1,5 +1,6 @@
 <?php
 
+use WCML\Utilities\Resources;
 use function WCML\functions\isStandAlone;
 use WCML\Utilities\AdminPages;
 use WCML\Utilities\AdminUrl;
@@ -67,7 +68,7 @@ class WCML_Resources {
 		$originalProductId = self::getOriginalProductIdFromTrid();
 
 		return $originalProductId
-			&& ! WPML_TM_Post_Edit_TM_Editor_Mode::is_using_tm_editor( self::$sitepress, $originalProductId );
+			&& \WCML\TranslationPolicy\Loader::productEditor()->usesNativeEditor( $originalProductId );
 	}
 
 	private static function getOriginalProductIdFromTrid(): int {
@@ -89,7 +90,7 @@ class WCML_Resources {
 			self::load_management_css();
 
 			if ( $is_multi_currency || $is_store_url ) {
-				wp_register_style( 'wcml-dialogs', WCML_PLUGIN_URL . '/res/css/dialogs.css', [ 'wpml-dialog' ], WCML_VERSION );
+				wp_register_style( 'wcml-dialogs', WCML_PLUGIN_URL . '/res/css/dialogs.css', [ 'wpml-dialog' ], Resources::getAssetVersion( '/res/css/dialogs.css' ) );
 				wp_enqueue_style( 'wcml-dialogs' );
 			}
 
@@ -97,19 +98,19 @@ class WCML_Resources {
 		}
 
 		if ( is_admin() ) {
-			wp_register_style( 'wcml_admin', WCML_PLUGIN_URL . '/res/css/admin.css', [ 'wp-pointer' ], WCML_VERSION );
+			wp_register_style( 'wcml_admin', WCML_PLUGIN_URL . '/res/css/admin.css', [ 'wp-pointer' ], Resources::getAssetVersion( '/res/css/admin.css' ) );
 			wp_enqueue_style( 'wcml_admin' );
 		}
 	}
 
 	public static function load_management_css() {
-		wp_register_style( 'wpml-wcml', WCML_PLUGIN_URL . '/res/css/management.css', [], WCML_VERSION );
+		wp_register_style( 'wpml-wcml', WCML_PLUGIN_URL . '/res/css/management.css', [], Resources::getAssetVersion( '/res/css/management.css' ) );
 		wp_enqueue_style( 'wpml-wcml' );
 	}
 
 	public static function load_taxonomy_translation_scripts() {
-		wp_register_script( 'wcml-scripts', WCML_PLUGIN_URL . '/res/js/scripts' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-core', 'jquery-ui-resizable' ], WCML_VERSION, true );
-		wp_register_script( 'wcml-taxonomy-translation-scripts', WCML_PLUGIN_URL . '/res/js/taxonomy_translation' . WCML_JS_MIN . '.js', [ 'jquery', 'wcml-scripts' ], WCML_VERSION, true );
+		wp_register_script( 'wcml-scripts', WCML_PLUGIN_URL . '/res/js/scripts' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-core', 'jquery-ui-resizable' ], Resources::getAssetVersion( '/res/js/scripts' . WCML_JS_MIN . '.js' ), true );
+		wp_register_script( 'wcml-taxonomy-translation-scripts', WCML_PLUGIN_URL . '/res/js/taxonomy_translation' . WCML_JS_MIN . '.js', [ 'jquery', 'wcml-scripts' ], Resources::getAssetVersion( '/res/js/taxonomy_translation' . WCML_JS_MIN . '.js' ), true );
 		wp_enqueue_script( 'wcml-taxonomy-translation-scripts' );
 	}
 
@@ -125,15 +126,15 @@ class WCML_Resources {
 
 		if ( $is_wcml_settings ) {
 
-			wp_register_script( 'wcml-scripts', WCML_PLUGIN_URL . '/res/js/scripts' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-core', 'jquery-ui-resizable' ], WCML_VERSION, true );
+			wp_register_script( 'wcml-scripts', WCML_PLUGIN_URL . '/res/js/scripts' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-core', 'jquery-ui-resizable' ], Resources::getAssetVersion( '/res/js/scripts' . WCML_JS_MIN . '.js' ), true );
 
 			self::load_taxonomy_translation_scripts();
 
-			wp_register_script( 'wcml-dialogs', WCML_PLUGIN_URL . '/res/js/dialogs' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-core', 'jquery-ui-dialog', 'underscore' ], WCML_VERSION, true );
-			wp_register_script( 'wcml-troubleshooting', WCML_PLUGIN_URL . '/res/js/troubleshooting' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION, true );
+			wp_register_script( 'wcml-dialogs', WCML_PLUGIN_URL . '/res/js/dialogs' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-core', 'jquery-ui-dialog', 'underscore' ], Resources::getAssetVersion( '/res/js/dialogs' . WCML_JS_MIN . '.js' ), true );
+			wp_register_script( 'wcml-troubleshooting', WCML_PLUGIN_URL . '/res/js/troubleshooting' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/troubleshooting' . WCML_JS_MIN . '.js' ), true );
 
 			if ( ! isStandalone() && self::$woocommerce_wpml->is_wpml_prior_4_2() ) {
-				wp_register_script( 'wcml-translation-interface-dialog-warning', WCML_PLUGIN_URL . '/res/js/trnsl_interface_dialog_warning' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION, true );
+				wp_register_script( 'wcml-translation-interface-dialog-warning', WCML_PLUGIN_URL . '/res/js/trnsl_interface_dialog_warning' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/trnsl_interface_dialog_warning' . WCML_JS_MIN . '.js' ), true );
 				wp_enqueue_script( 'wcml-translation-interface-dialog-warning' );
 			}
 
@@ -154,20 +155,20 @@ class WCML_Resources {
 		}
 
 		if ( '' === $force_mode && AdminPages::isTranslationsDashboard() ) {
-			wp_register_script( 'wpml_tm', WCML_PLUGIN_URL . '/res/js/wpml_tm' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION, true );
+			wp_register_script( 'wpml_tm', WCML_PLUGIN_URL . '/res/js/wpml_tm' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/wpml_tm' . WCML_JS_MIN . '.js' ), true );
 			wp_enqueue_script( 'wpml_tm' );
 		}
 
 		if ( self::$pagenow == 'widgets.php' ) {
-			wp_register_script( 'wcml_widgets', WCML_PLUGIN_URL . '/res/js/widgets' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION, true );
+			wp_register_script( 'wcml_widgets', WCML_PLUGIN_URL . '/res/js/widgets' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/widgets' . WCML_JS_MIN . '.js' ), true );
 			wp_enqueue_script( 'wcml_widgets' );
 		}
 
 		if ( $is_multi_currency ) {
-			wp_register_script( 'multi-currency', WCML_PLUGIN_URL . '/res/js/multi-currency' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-sortable' ], WCML_VERSION, true );
+			wp_register_script( 'multi-currency', WCML_PLUGIN_URL . '/res/js/multi-currency' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-sortable' ], Resources::getAssetVersion( '/res/js/multi-currency' . WCML_JS_MIN . '.js' ), true );
 			wp_enqueue_script( 'multi-currency' );
 
-			wp_register_script( 'currency-switcher-settings', WCML_PLUGIN_URL . '/res/js/currency-switcher-settings' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-sortable', 'underscore' ], WCML_VERSION, true );
+			wp_register_script( 'currency-switcher-settings', WCML_PLUGIN_URL . '/res/js/currency-switcher-settings' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-sortable', 'underscore' ], Resources::getAssetVersion( '/res/js/currency-switcher-settings' . WCML_JS_MIN . '.js' ), true );
 			wp_enqueue_script( 'currency-switcher-settings' );
 			wp_localize_script(
 				'currency-switcher-settings',
@@ -177,7 +178,7 @@ class WCML_Resources {
 				]
 			);
 
-			wp_register_script( 'exchange-rates', WCML_PLUGIN_URL . '/res/js/exchange-rates' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION, true );
+			wp_register_script( 'exchange-rates', WCML_PLUGIN_URL . '/res/js/exchange-rates' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/exchange-rates' . WCML_JS_MIN . '.js' ), true );
 			wp_enqueue_script( 'exchange-rates' );
 		}
 
@@ -185,17 +186,17 @@ class WCML_Resources {
 			'wcml-pointer',
 			WCML_PLUGIN_URL . '/res/js/pointer' . WCML_JS_MIN . '.js',
 			[ 'wp-pointer' ],
-			WCML_VERSION,
+			Resources::getAssetVersion( '/res/js/pointer' . WCML_JS_MIN . '.js' ),
 			true
 		);
 
-		wp_register_script( 'wcml-messages', WCML_PLUGIN_URL . '/res/js/wcml-messages' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION, true );
+		wp_register_script( 'wcml-messages', WCML_PLUGIN_URL . '/res/js/wcml-messages' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/wcml-messages' . WCML_JS_MIN . '.js' ), true );
 		wp_enqueue_script( 'wcml-messages' );
 
 		$is_attr_page = apply_filters( 'wcml_is_attributes_page', AdminPages::isWcProductAttributesPage() );
 
 		if ( $is_attr_page ) {
-			wp_register_script( 'wcml-attributes', WCML_PLUGIN_URL . '/res/js/wcml-attributes' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION, true );
+			wp_register_script( 'wcml-attributes', WCML_PLUGIN_URL . '/res/js/wcml-attributes' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/wcml-attributes' . WCML_JS_MIN . '.js' ), true );
 			wp_enqueue_script( 'wcml-attributes' );
 		}
 
@@ -203,7 +204,7 @@ class WCML_Resources {
 
 			self::load_tooltip_resources();
 			wp_enqueue_media();
-			wp_register_script( 'wcml-editor', WCML_PLUGIN_URL . '/res/js/wcml-translation-editor' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-core' ], WCML_VERSION, true );
+			wp_register_script( 'wcml-editor', WCML_PLUGIN_URL . '/res/js/wcml-translation-editor' . WCML_JS_MIN . '.js', [ 'jquery', 'jquery-ui-core' ], Resources::getAssetVersion( '/res/js/wcml-translation-editor' . WCML_JS_MIN . '.js' ), true );
 			wp_enqueue_script( 'wcml-editor' );
 			wp_localize_script(
 				'wcml-editor',
@@ -225,7 +226,7 @@ class WCML_Resources {
 
 		if ( isset( $_GET['post_type'] ) && 'product' === $_GET['post_type'] && 'edit.php' === self::$pagenow ) {
 			self::load_tooltip_resources();
-			wp_enqueue_script( 'products-screen-options', WCML_PLUGIN_URL . '/res/js/products-screen-option.js', [ 'jquery', 'wcml-tooltip-init' ], WCML_VERSION, true );
+			wp_enqueue_script( 'products-screen-options', WCML_PLUGIN_URL . '/res/js/products-screen-option.js', [ 'jquery', 'wcml-tooltip-init' ], Resources::getAssetVersion( '/res/js/products-screen-option.js' ), true );
 			wp_localize_script( 'products-screen-options', 'products_screen_option', [ 'nonce' => wp_create_nonce( 'products-screen-option-action' ) ] );
 		}
 	}
@@ -261,7 +262,7 @@ class WCML_Resources {
 			}
 
 			if ( wp_script_is( $jQueryTipTipHandler, 'registered' ) ) {
-				wp_register_script( 'wcml-tooltip-init', WCML_PLUGIN_URL . '/res/js/tooltip_init' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION, true );
+				wp_register_script( 'wcml-tooltip-init', WCML_PLUGIN_URL . '/res/js/tooltip_init' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/tooltip_init' . WCML_JS_MIN . '.js' ), true );
 				wp_enqueue_script( $jQueryTipTipHandler );
 				wp_enqueue_script( 'wcml-tooltip-init' );
 			}
@@ -281,7 +282,7 @@ class WCML_Resources {
 	public static function load_lock_fields_js() {
 		global $pagenow;
 
-		wp_register_script( 'wcml-lock-script', WCML_PLUGIN_URL . '/res/js/lock_fields' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION, true );
+		wp_register_script( 'wcml-lock-script', WCML_PLUGIN_URL . '/res/js/lock_fields' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/lock_fields' . WCML_JS_MIN . '.js' ), true );
 		wp_enqueue_script( 'wcml-lock-script' );
 
 		$product_id = false;
@@ -308,6 +309,7 @@ class WCML_Resources {
 				'ids'         => apply_filters( 'wcml_js_lock_fields_ids', [] ),
 				'classes'     => apply_filters( 'wcml_js_lock_fields_classes', [] ),
 				'input_names' => apply_filters( 'wcml_js_lock_fields_input_names', [] ),
+				'selectors'   => apply_filters( 'wcml_js_lock_fields_selectors', [] ),
 			]
 		);
 

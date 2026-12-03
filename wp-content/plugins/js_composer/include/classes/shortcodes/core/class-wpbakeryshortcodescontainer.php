@@ -43,7 +43,7 @@ abstract class WPBakeryShortCodesContainer extends WPBakeryShortCode {
 	 * @param int $i
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
 	public function mainHtmlBlockParams( $width, $i ) {
 		$sortable = ( vc_user_access_check_shortcode_all( $this->shortcode ) ? 'wpb_sortable' : $this->nonDraggableClass );
@@ -54,12 +54,21 @@ abstract class WPBakeryShortCodesContainer extends WPBakeryShortCode {
 	/**
 	 * Add container classes.
 	 *
-	 * @param string $width
-	 * @param int $i
+	 * @since 9.1 The `$width` and `$i` parameters are deprecated and unused.
+	 *
+	 * @param string $deprecated Not used.
+	 * @param string $deprecated_2 Not used.
 	 *
 	 * @return string
 	 */
-	public function containerHtmlBlockParams( $width, $i ) {
+	public function containerHtmlBlockParams( $deprecated, $deprecated_2 ) {
+		if ( '' !== $deprecated ) {
+			_deprecated_argument( __METHOD__, '9.1', '$width' );
+		}
+		if ( '' !== $deprecated_2 ) {
+			_deprecated_argument( __METHOD__, '9.1', '$i' );
+		}
+
 		return 'class="' . $this->containerContentClass() . '"';
 	}
 
@@ -96,7 +105,7 @@ abstract class WPBakeryShortCodesContainer extends WPBakeryShortCode {
 			'clone' => [
 				'classes' => 'column_clone',
 				'title' => sprintf( esc_html__( 'Clone this %s', 'js_composer' ), strtolower( $this->settings( 'name' ) ) ),
-				'icon' => 'vc-c-icon-content_copy',
+				'icon' => 'vc-c-icon-clone',
 			],
 			'edit' => [
 				'classes' => 'column_edit',
@@ -125,15 +134,15 @@ abstract class WPBakeryShortCodesContainer extends WPBakeryShortCode {
 	/**
 	 * Get colum controls html.
 	 *
-	 * @param string $controls
+	 * @param string|array $controls
 	 * @param string $extended_css
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
 	public function getColumnControls( $controls = 'full', $extended_css = '' ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
 		$controls_html = $this->get_column_controls_html_list( $extended_css );
-		$controls_html['move'] = isset( $controls_html['move'] ) ? $controls_html['move'] : '';
+		$controls_html['move'] = $controls_html['move'] ?? '';
 
 		$controls_html['start'] = '<div class="vc_controls vc_controls-visible controls_column' . ( ! empty( $extended_css ) ? " {$extended_css}" : '' ) . '">';
 		$controls_html['end'] = '</div>';
@@ -172,10 +181,10 @@ abstract class WPBakeryShortCodesContainer extends WPBakeryShortCode {
 	 * Get admin output.
 	 *
 	 * @param array $atts
-	 * @param null $content
+	 * @param null|string $content
 	 *
 	 * @return string
-	 * @throws \Exception
+	 * @throws Exception
 	 */
 	public function contentAdmin( $atts, $content = null ) {
 		$width = '';
@@ -193,10 +202,10 @@ abstract class WPBakeryShortCodesContainer extends WPBakeryShortCode {
 
 		if ( isset( $this->settings['custom_markup'] ) && '' !== $this->settings['custom_markup'] ) {
 			$markup = $this->settings['custom_markup'];
-			$output .= $this->customMarkup( $markup );
+			$output .= $this->get_custom_markup( $markup );
 		} else {
-			$output .= $this->outputTitle( $this->settings['name'] );
-			$output .= '<div ' . $this->containerHtmlBlockParams( $width, 1 ) . '>';
+			$output .= $this->add_element_image_container( $this->settings['name'] );
+			$output .= '<div ' . $this->containerHtmlBlockParams( '', '' ) . '>';
 			$output .= do_shortcode( shortcode_unautop( $content ) );
 			$output .= '</div>';
 			$output .= $this->paramsHtmlHolders( $atts );
@@ -220,6 +229,24 @@ abstract class WPBakeryShortCodesContainer extends WPBakeryShortCode {
 	 * @return string
 	 */
 	protected function outputTitle( $title ) {
+		return '<div class="wpb_element_title_container">' . vc_get_template( 'editors/partials/backend_element_title.tpl.php', [
+			'title' => $title,
+		] ) . $this->admin_labels . '</div>';
+	}
+
+	/**
+	 * Get the element's image container with a title.
+	 *
+	 * @param string $title
+	 *
+	 * @return string
+	 */
+	protected function add_element_image_container( $title ) {
+		$title_html = $this->outputTitle( $title );
+		if ( '' === $title_html || false !== strpos( $title_html, 'wpb_element_image_container' ) ) {
+			return $title_html;
+		}
+
 		$icon = $this->settings( 'icon' );
 		if ( filter_var( $icon, FILTER_VALIDATE_URL ) ) {
 			$icon = '';
@@ -230,7 +257,10 @@ abstract class WPBakeryShortCodesContainer extends WPBakeryShortCode {
 			'title' => $title,
 		];
 
-		return '<h4 class="wpb_element_title"> ' . $this->getIcon( $params ) . '</h4>';
+		return vc_get_template( 'editors/partials/backend_element_image_container.tpl.php', [
+			'icon_html' => $this->getIcon( $params ),
+			'title_html' => $title_html,
+		] );
 	}
 
 	/**

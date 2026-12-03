@@ -11,13 +11,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $custom_menus = [];
 if ( 'vc_edit_form' === vc_post_param( 'action' ) && vc_verify_admin_nonce() ) {
-	// phpcs:ignore
-	$menus = get_terms( 'nav_menu', array( 'hide_empty' => false ) );
-	if ( is_array( $menus ) && ! empty( $menus ) ) {
+	$menus = get_terms( [
+		'taxonomy' => 'nav_menu',
+		'hide_empty' => false,
+	] );
+	if ( is_array( $menus ) ) {
 		foreach ( $menus as $single_menu ) {
-			if ( is_object( $single_menu ) && isset( $single_menu->name, $single_menu->term_id ) ) {
-				$custom_menus[ $single_menu->name ] = $single_menu->term_id;
-			}
+			$custom_menus[ $single_menu->name ] = $single_menu->term_id;
 		}
 	}
 }

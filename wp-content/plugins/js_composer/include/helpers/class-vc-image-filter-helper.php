@@ -51,7 +51,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a sepia filter to the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function sepia() {
 		imagefilter( $this->image, IMG_FILTER_GRAYSCALE );
@@ -63,7 +63,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a modified sepia filter to the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function sepia2() {
 		imagefilter( $this->image, IMG_FILTER_GRAYSCALE );
@@ -77,7 +77,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Sharpen the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function sharpen() {
 		$gaussian = [
@@ -105,7 +105,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply an emboss effect to the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function emboss() {
 		$gaussian = [
@@ -134,7 +134,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a "cool" filter effect to the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function cool() {
 		imagefilter( $this->image, IMG_FILTER_MEAN_REMOVAL );
@@ -146,7 +146,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a light enhancement filter to the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function light() {
 		imagefilter( $this->image, IMG_FILTER_BRIGHTNESS, 10 );
@@ -158,7 +158,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply an aqua tint filter to the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function aqua() {
 		imagefilter( $this->image, IMG_FILTER_COLORIZE, 0, 70, 0, 30 );
@@ -169,7 +169,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a fuzzy blur effect to the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function fuzzy() {
 		$gaussian = [
@@ -198,7 +198,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a contrast and brightness boost to the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function boost() {
 		imagefilter( $this->image, IMG_FILTER_CONTRAST, - 35 );
@@ -210,7 +210,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a grayscale filter with enhanced contrast.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function gray() {
 		imagefilter( $this->image, IMG_FILTER_CONTRAST, - 60 );
@@ -222,7 +222,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply an antique effect to the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function antique() {
 		imagefilter( $this->image, IMG_FILTER_BRIGHTNESS, 0 );
@@ -235,7 +235,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a black and white filter with slight brightness and contrast adjustments.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function blackwhite() {
 		imagefilter( $this->image, IMG_FILTER_GRAYSCALE );
@@ -248,7 +248,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a second version of the contrast boost filter with color adjustments.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function boost2() {
 		imagefilter( $this->image, IMG_FILTER_CONTRAST, - 35 );
@@ -260,7 +260,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a blur effect with additional contrast adjustments.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function blur() {
 		imagefilter( $this->image, IMG_FILTER_SELECTIVE_BLUR );
@@ -274,7 +274,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a vintage effect to the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function vintage() {
 		imagefilter( $this->image, IMG_FILTER_BRIGHTNESS, 10 );
@@ -287,7 +287,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Concentrate and smooth the image using a Gaussian blur.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function concentrate() {
 		imagefilter( $this->image, IMG_FILTER_GAUSSIAN_BLUR );
@@ -299,7 +299,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a colorization effect with purples and blues, with a contrast reduction.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function hermajesty() {
 		imagefilter( $this->image, IMG_FILTER_BRIGHTNESS, - 10 );
@@ -312,7 +312,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a soft warm glow effect to the image.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function everglow() {
 		imagefilter( $this->image, IMG_FILTER_BRIGHTNESS, - 30 );
@@ -325,7 +325,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a tender pinkish color tint with selective blur.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function freshblue() {
 		imagefilter( $this->image, IMG_FILTER_CONTRAST, - 5 );
@@ -337,7 +337,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a tender pinkish color tint with selective blur.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function tender() {
 		imagefilter( $this->image, IMG_FILTER_CONTRAST, 5 );
@@ -351,7 +351,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a dreamy, colorized filter with multiple negations and a Gaussian blur.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function dream() {
 		imagefilter( $this->image, IMG_FILTER_COLORIZE, 150, 0, 0, 50 );
@@ -366,7 +366,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a frozen effect to the image with blue colorization and Gaussian blur.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function frozen() {
 		imagefilter( $this->image, IMG_FILTER_BRIGHTNESS, - 15 );
@@ -380,7 +380,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a deep forest-like color filter with smoothing.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function forest() {
 		imagefilter( $this->image, IMG_FILTER_COLORIZE, 0, 0, 150, 50 );
@@ -395,7 +395,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a rain effect using Gaussian blur, mean removal, and colorization.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function rain() {
 		imagefilter( $this->image, IMG_FILTER_GAUSSIAN_BLUR );
@@ -411,7 +411,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply an orange peel effect with colorization, smoothing, and gamma correction.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function orangepeel() {
 		imagefilter( $this->image, IMG_FILTER_COLORIZE, 100, 20, - 50, 20 );
@@ -426,7 +426,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Darken the image with grayscale and brightness reduction.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function darken() {
 		imagefilter( $this->image, IMG_FILTER_GRAYSCALE );
@@ -438,7 +438,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a summer effect with green colorization and a negative inversion.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function summer() {
 		imagefilter( $this->image, IMG_FILTER_COLORIZE, 0, 150, 0, 50 );
@@ -452,7 +452,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a retro effect with grayscale and light colorization.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function retro() {
 		imagefilter( $this->image, IMG_FILTER_GRAYSCALE );
@@ -464,7 +464,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a washed-out effect with brightness adjustment and color negation.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function country() {
 		imagefilter( $this->image, IMG_FILTER_BRIGHTNESS, - 30 );
@@ -477,7 +477,7 @@ class Vc_Image_Filter_Helper {
 	/**
 	 * Apply a washed effect with brightness adjustment and color negation.
 	 *
-	 * @return vcImageFilter
+	 * @return Vc_Image_Filter_Helper
 	 */
 	public function washed() {
 		imagefilter( $this->image, IMG_FILTER_BRIGHTNESS, 30 );

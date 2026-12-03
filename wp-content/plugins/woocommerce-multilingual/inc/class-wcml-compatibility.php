@@ -23,19 +23,24 @@ class WCML_Compatibility {
 	public function init() {
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 
+		( new \WCML\StandAlone\ActionFilterLoader() )->load( $this->get_loaders() );
+	}
+
+	public function get_loaders() {
 		$isActiveTheme = Relation::equals( wp_get_theme()->get( 'Name' ) );
 
-		$loaders = wpml_collect( [
-			\WCML\Compatibility\WcTabManager\Factory::class           => class_exists( 'WC_Tab_Manager' ),
+		return wpml_collect( [
+			\WCML\Compatibility\WcTabManager\Factory::class          => class_exists( 'WC_Tab_Manager' ),
 			\WCML\Compatibility\TableRateShipping\Factory::class      => defined( 'TABLE_RATE_SHIPPING_VERSION' ),
 			\WCML\Compatibility\WcSubscriptions\Factory::class        => class_exists( 'WC_Subscriptions' ),
-			\WCML\Compatibility\WcNameYourPrice\Factory::class        => class_exists( 'WC_Name_Your_Price' ),
+			\WCML\Compatibility\WcNameYourPrice\Factory::class        => function_exists( 'WC_Name_Your_Price' ) && version_compare( WC_Name_Your_Price()->version, '4.0.0-dev', '<' ),
+			\WCML\Compatibility\WcDeposits\Factory::class             => defined( 'WC_DEPOSITS_VERSION' ),
 			\WCML\Compatibility\WcProductBundles\Factory::class       => class_exists( 'WC_Product_Bundle' ) && function_exists( 'WC_PB' ),
 			\WCML\Compatibility\WcSwatches\Factory::class             => class_exists( 'WC_SwatchesPlugin' ),
-			\WCML\Compatibility\WcProductAddons\Factory::class        => defined( 'WC_PRODUCT_ADDONS_VERSION' ) || class_exists( 'Product_Addon_Display' ),
+			\WCML\Compatibility\WcProductAddons\Factory::class        => defined( 'WC_PRODUCT_ADDONS_VERSION' ),
 			\WCML\Compatibility\PerProductShipping\Factory::class     => defined( 'PER_PRODUCT_SHIPPING_VERSION' ),
 			\WCML\Compatibility\WcExporter\Factory::class             => defined( 'WOO_CE_PATH' ),
-			\WCML\Compatibility\GravityForms\Factory::class           => class_exists( 'GFForms' ),
+			\WCML\Compatibility\GravityForms\Factory::class           => defined( 'WC_GFPA_VERSION' ),
 			\WCML\Compatibility\Sensei\Factory::class                 => class_exists( 'WooThemes_Sensei' ),
 			\WCML\Compatibility\TmExtraProductOptions\Factory::class  => class_exists( 'TM_Extra_Product_Options' ),
 			\WCML\Compatibility\WcDynamicPricing\Factory::class       => class_exists( 'WC_Dynamic_Pricing' ),
@@ -49,7 +54,6 @@ class WCML_Compatibility {
 			\WCML\Compatibility\WcMixAndMatch\Factory::class          => class_exists( 'WC_Mix_and_Match' ),
 			\WCML\Compatibility\WpSeo\Factory::class                  => defined( 'WPSEO_VERSION' ),
 			\WCML\Compatibility\AdventureTours\Factory::class         => function_exists( 'adventure_tours_check' ),
-			\WCML\Compatibility\Flatsome\Factory::class               => $isActiveTheme( 'Flatsome' ),
 			\WCML\Compatibility\Aurum\Factory::class                  => $isActiveTheme( 'Aurum' ),
 			\WCML\Compatibility\WcShowSingleVariations\Factory::class => defined( 'JCK_WSSV_PATH' ),
 			\WCML\Compatibility\WcPip\Factory::class                  => class_exists( 'WC_PIP' ),
@@ -57,6 +61,8 @@ class WCML_Compatibility {
 			\WCML\Compatibility\KlarnaPayments\Factory::class         => class_exists( 'WC_Gateway_Klarna' ),
 			\WCML\Compatibility\YithWcQuickView\Factory::class        => class_exists( 'YITH_WCQV' ),
 			\WCML\Compatibility\WcMemberships\Factory::class          => class_exists( 'WC_Memberships' ),
+			\WCML\Compatibility\WcBrands\Factory::class               => class_exists( 'WC_Brands_Coupons' ),
+			\WCML\Compatibility\WcSmartCoupons\Factory::class         => class_exists( 'WC_SC_Coupons_By_Taxonomy' ),
 			\WCML\Compatibility\MaxStorePro\Factory::class            => function_exists( 'maxstore_pro_setup' ),
 			\WCML\Compatibility\WpBakery\Factory::class               => defined( 'WPB_VC_VERSION' ),
 			\WCML\Compatibility\WoofWcProductFilter\Factory::class    => defined( 'WOOF_PLUGIN_NAME' ),
@@ -66,11 +72,10 @@ class WCML_Compatibility {
 			\WCML\Compatibility\YikesCustomProductTabs\Factory::class => class_exists( 'YIKES_Custom_Product_Tabs' ),
 			\WCML\Compatibility\WcOrderStatusManager\Factory::class   => class_exists( 'WC_Order_Status_Manager' ),
 			\WCML\Compatibility\FacebookForWc\Factory::class          => class_exists( WC_Facebookcommerce::class ),
+			\WCML\Compatibility\WcPayPalPayments\Factory::class       => defined( 'PPCP_PAYPAL_BN_CODE' ),
 			\WCML\Compatibility\WpAllImport\MultiCurrency::class      => class_exists( 'PMXI_Plugin' ),
 		] )->filter( Logic::isTruthy() )
 			->keys()
 			->toArray();
-
-		( new \WCML\StandAlone\ActionFilterLoader() )->load( $loaders );
 	}
 }

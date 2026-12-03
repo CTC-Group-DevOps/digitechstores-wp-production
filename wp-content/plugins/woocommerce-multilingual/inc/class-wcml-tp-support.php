@@ -2,11 +2,16 @@
 
 use WCML\TranslationJob\Hooks;
 use WCML\Utilities\CustomFieldPreferences;
+use WCML\Utilities\SerializedMeta;
 use function WCML\functions\flushProductCachePrefixById;
 
 class WCML_TP_Support {
 
 	const CUSTOM_FIELD_NAME = 'wc_variation_field:';
+
+	const ATTRIBUTE_NAME_FIELD = 'wc_attribute_name:';
+
+	const ATTRIBUTE_VALUE_FIELD = 'wc_attribute_value:';
 
 	const DOWNLOADABLE_FILES_TRANSLATABLE_FIELDS = [ 'name', 'file' ];
 
@@ -37,6 +42,16 @@ class WCML_TP_Support {
 			$this,
 			'append_variation_custom_fields_to_translation_package'
 		], 10, 2 );
+
+		add_filter( 'wpml_tm_populate_prev_translation', [
+			$this,
+			'populate_prev_translation_for_variation_fields'
+		], 10, 3 );
+
+		add_filter( 'wpml_tm_populate_prev_translation', [
+			$this,
+			'populate_prev_translation_for_attribute_fields'
+		], 10, 3 );
 
 		add_filter( 'wpml_tm_translation_job_data', [
 			$this,
@@ -151,12 +166,14 @@ class WCML_TP_Support {
 
 			if ( $value['finished'] && isset( $value['field_type'] ) && strpos( $value['field_type'], 'wc_attribute_' ) === 0 ) {
 
+				$text = html_entity_decode( (string) $value['data'], ENT_QUOTES, 'UTF-8' );
+
 				if ( strpos( $value['field_type'], 'wc_attribute_name:' ) === 0 ) {
 
 					$exp           = explode( ':', $value['field_type'], 2 );
 					$attribute_key = $exp[1];
 
-					$translated_attributes[ $attribute_key ]['name'] = $value['data'];
+					$translated_attributes[ $attribute_key ]['name'] = $text;
 
 				} else if ( strpos( $value['field_type'], 'wc_attribute_value:' ) === 0 ) {
 
@@ -164,7 +181,7 @@ class WCML_TP_Support {
 					$value_key     = $exp[1];
 					$attribute_key = $exp[2];
 
-					$translated_attributes[ $attribute_key ]['values'][ $value_key ] = $value['data'];
+					$translated_attributes[ $attribute_key ]['values'][ $value_key ] = $text;
 
 				}
 
@@ -257,7 +274,7 @@ class WCML_TP_Support {
 						continue;
 					}
 
-					$meta_value = maybe_unserialize( $meta_values[0] );
+					$meta_value = SerializedMeta::decode( $meta_values[0] );
 
 					if ( $meta_value && is_scalar( $meta_value ) ) {
 						$values[ self::CUSTOM_FIELD_NAME . $meta_key . ':' . $variation_id ] = $meta_value;
@@ -280,6 +297,187 @@ class WCML_TP_Support {
 
 		return $package;
 	}
+
+	public function populate_prev_translation_for_variation_fields( $prev_translation, $package, $lang ) {
+		global $wpml_post_translations;
+
+		if ( ! is_array( $prev_translation ) || ! isset( $package['contents'] ) || ! is_array( $package['contents'] ) ) {
+			return $prev_translation;
+		}
+
+		foreach ( $package['contents'] as $key => $field ) {
+			if ( ! is_string( $key )
+				 || 0 !== strpos( $key, self::CUSTOM_FIELD_NAME )
+				 || empty( $field['translate'] )
+			) {
+				continue;
+			}
+
+			if ( isset( $prev_translation[ $key ] )
+				 && $prev_translation[ $key ] instanceof \WPML_TM_Translated_Field
+				 && '' !== trim( (string) $prev_translation[ $key ]->get_translation() )
+			) {
+				continue;
+			}
+
+			$meta_and_id = substr( $key, strlen( self::CUSTOM_FIELD_NAME ) );
+			$last_colon  = strrpos( $meta_and_id, ':' );
+			if ( false === $last_colon ) {
+				continue;
+			}
+
+			$meta_key           = substr( $meta_and_id, 0, $last_colon );
+			$variation_id       = substr( $meta_and_id, $last_colon + 1 );
+			if ( '' === $meta_key || ! ctype_digit( $variation_id ) ) {
+				continue;
+			}
+
+			$translated_variation_id = $wpml_post_translations->element_id_in( (int) $variation_id, $lang );
+			if ( ! $translated_variation_id ) {
+				continue;
+			}
+
+			$meta_value = SerializedMeta::decode( get_post_meta( (int) $translated_variation_id, $meta_key, true ) );
+			if ( ! $meta_value || ! is_scalar( $meta_value ) ) {
+				continue;
+			}
+
+			$prev_translation[ $key ] = new \WPML_TM_Translated_Field(
+				'',
+				$this->tp->encode_field_data( (string) $meta_value ),
+				false
+			);
+		}
+
+		return $prev_translation;
+	}
+
+	public function populate_prev_translation_for_attribute_fields( $prev_translation, $package, $lang ) {
+		global $wpml_post_translations;
+
+		if ( ! is_array( $prev_translation ) || ! isset( $package['contents'] ) || ! is_array( $package['contents'] ) ) {
+			return $prev_translation;
+		}
+
+		$attribute_keys = [];
+		foreach ( $package['contents'] as $key => $field ) {
+			if ( ! is_string( $key ) || empty( $field['translate'] ) ) {
+				continue;
+			}
+			if ( 0 === strpos( $key, self::ATTRIBUTE_NAME_FIELD ) || 0 === strpos( $key, self::ATTRIBUTE_VALUE_FIELD ) ) {
+				$attribute_keys[] = $key;
+			}
+		}
+
+		if ( ! $attribute_keys || empty( $package['contents']['original_id']['data'] ) ) {
+			return $prev_translation;
+		}
+
+		$translated_product_id = $wpml_post_translations->element_id_in( (int) $package['contents']['original_id']['data'], $lang );
+		if ( ! $translated_product_id ) {
+			return $prev_translation;
+		}
+
+		$attributes = get_post_meta( (int) $translated_product_id, '_product_attributes', true );
+		$attributes = is_array( $attributes ) ? $attributes : [];
+		$labels     = $this->woocommerce_wpml->attributes->get_attr_label_translations( (int) $translated_product_id, $lang );
+		$labels     = is_array( $labels ) ? $labels : [];
+
+		foreach ( $attribute_keys as $key ) {
+			$field = $package['contents'][ $key ];
+
+			if ( 0 === strpos( $key, self::ATTRIBUTE_NAME_FIELD ) ) {
+				$attribute_key = substr( $key, strlen( self::ATTRIBUTE_NAME_FIELD ) );
+				$candidate     = $this->translated_attribute_name( $attribute_key, $labels, $attributes );
+			} else {
+				$rest      = substr( $key, strlen( self::ATTRIBUTE_VALUE_FIELD ) );
+				$separator = strpos( $rest, ':' );
+				if ( false === $separator ) {
+					continue;
+				}
+				$value_key     = substr( $rest, 0, $separator );
+				$attribute_key = substr( $rest, $separator + 1 );
+				$candidate     = $this->translated_attribute_value( $attribute_key, $value_key, $labels, $attributes );
+			}
+
+			if ( null === $candidate || '' === $candidate ) {
+				continue;
+			}
+
+			if ( isset( $field['data'] ) && $this->tp->encode_field_data( $candidate ) === $field['data'] ) {
+				continue;
+			}
+
+			if ( isset( $prev_translation[ $key ] )
+				 && $prev_translation[ $key ] instanceof \WPML_TM_Translated_Field
+			) {
+				$existing = trim( (string) $prev_translation[ $key ]->get_translation() );
+				if ( '' !== $existing && ( ! isset( $field['data'] ) || $existing !== $field['data'] ) ) {
+					continue;
+				}
+			}
+
+			$prev_translation[ $key ] = new \WPML_TM_Translated_Field(
+				'',
+				$this->tp->encode_field_data( $candidate ),
+				false
+			);
+		}
+
+		return $prev_translation;
+	}
+
+	private function translated_attribute_name( $attribute_key, $labels, $attributes ) {
+		if ( isset( $labels[ $attribute_key ] ) && is_scalar( $labels[ $attribute_key ] ) ) {
+			return (string) $labels[ $attribute_key ];
+		}
+
+		$entry = $this->find_translated_attribute_entry( $attributes, $attribute_key );
+		if ( $entry && isset( $entry['name'] ) && is_scalar( $entry['name'] ) ) {
+			return (string) $entry['name'];
+		}
+
+		return null;
+	}
+
+	private function translated_attribute_value( $attribute_key, $value_key, $labels, $attributes ) {
+		$label = isset( $labels[ $attribute_key ] ) && is_scalar( $labels[ $attribute_key ] )
+			? (string) $labels[ $attribute_key ]
+			: null;
+
+		$entry = $this->find_translated_attribute_entry( $attributes, $attribute_key, $label );
+		if ( ! $entry || ! isset( $entry['value'] ) || ! is_scalar( $entry['value'] ) ) {
+			return null;
+		}
+
+		$values = array_map( 'trim', explode( '|', (string) $entry['value'] ) );
+		$index  = (int) $value_key;
+
+		return isset( $values[ $index ] ) && '' !== $values[ $index ] ? $values[ $index ] : null;
+	}
+
+	private function find_translated_attribute_entry( $attributes, $attribute_key, $label = null ) {
+		if ( isset( $attributes[ $attribute_key ] ) && is_array( $attributes[ $attribute_key ] ) ) {
+			return $attributes[ $attribute_key ];
+		}
+
+		foreach ( $attributes as $entry ) {
+			if ( ! is_array( $entry ) || ! isset( $entry['name'] ) || ! is_scalar( $entry['name'] ) ) {
+				continue;
+			}
+			if ( sanitize_title( (string) $entry['name'] ) === $attribute_key ) {
+				return $entry;
+			}
+			if ( null !== $label
+				 && ( (string) $entry['name'] === $label || sanitize_title( (string) $entry['name'] ) === sanitize_title( $label ) )
+			) {
+				return $entry;
+			}
+		}
+
+		return null;
+	}
+
 
 	public function append_variation_custom_fields_to_post_signature( $custom_fields_values, $post_id ) {
 		if ( 'product' !== get_post_type( $post_id ) ) {
@@ -398,11 +596,16 @@ class WCML_TP_Support {
 
 		$allowed_variation_ids = $this->get_original_product_variation_ids( (int) $job->original_doc_id );
 
+		$fields_in_job = [];
+
 		foreach ( $data as $value ) {
 
-			if ( $value['finished'] && isset( $value['field_type'] ) && strpos( $value['field_type'], self::CUSTOM_FIELD_NAME ) === 0 ) {
+			if ( isset( $value['field_type'] ) && strpos( $value['field_type'], self::CUSTOM_FIELD_NAME ) === 0 ) {
 
-				$exp          = explode( ':', $value['field_type'], 3 );
+				$exp = explode( ':', $value['field_type'], 3 );
+				if ( count( $exp ) < 3 ) {
+					continue;
+				}
 				$meta_key     = $exp[1];
 				$variation_id = $exp[2];
 
@@ -410,13 +613,13 @@ class WCML_TP_Support {
 					continue;
 				}
 
-				if ( is_post_type_translated( 'product_variation' ) ) {
-					$translated_variation_id = apply_filters( 'wpml_object_id', $variation_id, 'product_variation', false, $language );
-				} else {
-					global $wpml_post_translations;
-					$translations            = $wpml_post_translations->get_element_translations( $variation_id );
-					$translated_variation_id = $translations[ $language ] ?? false;
+				$fields_in_job[ (int) $variation_id ][ $meta_key ] = true;
+
+				if ( empty( $value['finished'] ) ) {
+					continue;
 				}
+
+				$translated_variation_id = $this->get_translated_variation_id( $variation_id, $language );
 
 				if ( $translated_variation_id ) {
 					update_post_meta( $translated_variation_id, $meta_key, $value['data'] );
@@ -424,6 +627,37 @@ class WCML_TP_Support {
 			}
 		}
 
+		foreach ( $this->get_translatable_product_variations( (int) $job->original_doc_id ) as $variation ) {
+			$variation_id = (int) $variation->ID;
+			if ( ! in_array( $variation_id, $allowed_variation_ids, true ) ) {
+				continue;
+			}
+
+			$translated_variation_id = $this->get_translated_variation_id( $variation_id, $language );
+			if ( ! $translated_variation_id ) {
+				continue;
+			}
+
+			$keys_in_job = $fields_in_job[ $variation_id ] ?? [];
+			WCML_Synchronize_Variations_Data::sync_emptied_translatable_fields(
+				$variation_id,
+				(int) $translated_variation_id,
+				function ( $meta_key ) use ( $keys_in_job ) {
+					return isset( $keys_in_job[ $meta_key ] );
+				}
+			);
+		}
+	}
+
+	private function get_translated_variation_id( $variation_id, $language ) {
+		if ( is_post_type_translated( 'product_variation' ) ) {
+			return apply_filters( 'wpml_object_id', $variation_id, 'product_variation', false, $language );
+		}
+
+		global $wpml_post_translations;
+		$translations = $wpml_post_translations->get_element_translations( $variation_id );
+
+		return $translations[ $language ] ?? false;
 	}
 
 	public function append_images_to_translation_package( $package, $post ) {

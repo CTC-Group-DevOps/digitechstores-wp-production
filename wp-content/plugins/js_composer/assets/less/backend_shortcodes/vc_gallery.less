@@ -1,31 +1,109 @@
 /* Image Gallery
 ---------------------------------------------------------- */
+@wpb_image_collection_icon_size: 40px;
+
 .wpb_vc_gallery,
 .wpb_vc_images_carousel,
 .wpb_vc_media_grid,
 .wpb_vc_masonry_media_grid {
-  .column_edit_trigger {
-    margin-top: 2px;
-  }
-  .attachment-thumbnails {
-    overflow: hidden;
-    height: 20px;
-    padding: 0;
-    margin: 0;
-    li {
-      height: 20px;
-      width: 20px;
+  > .wpb_element_wrapper {
+    display: flex;
+    align-items: center;
+    height: auto;
+
+    .wpb_element_image_container {
+      display: flex;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .attachment-thumbnails {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 4px;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      padding: 0;
+      margin: 0;
       overflow: hidden;
-      margin-right: 1px;
-      margin-bottom: 0;
-      display: inline-block;
-      .vc_icon-remove {
+
+      li {
+        display: inline-flex;
+        flex: 0 0 @wpb_image_collection_icon_size;
+        justify-content: center;
+        align-items: center;
+        width: @wpb_image_collection_icon_size;
+        height: @wpb_image_collection_icon_size;
+        margin: 0;
+        overflow: hidden;
+        border-radius: @vc_border_radius;
+      }
+
+      .wpb_attachment_thumbnail_hidden {
         display: none;
       }
+
+      .wpb_attachment_thumbnails_more {
+        display: none;
+        color: @grayBlueLight;
+        background-color: @white;
+
+        &.is-visible {
+          display: inline-flex;
+        }
+
+        span,
+        span::before,
+        span::after {
+          display: block;
+          width: 3px;
+          height: 3px;
+          border-radius: 50%;
+          background-color: currentColor;
+        }
+
+        span {
+          position: relative;
+
+          &::before,
+          &::after {
+            content: '';
+            position: absolute;
+            top: 0;
+          }
+
+          &::before {
+            left: -5px;
+          }
+
+          &::after {
+            left: 5px;
+          }
+        }
+      }
     }
-    img {
-      height: 20px;
-      width: auto;
+  }
+
+  .column_edit_trigger {
+    float: left;
+    text-decoration: none;
+
+    .vc-composer-icon {
+      box-sizing: border-box;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      width: @wpb_image_collection_icon_size;
+      height: @wpb_image_collection_icon_size;
+      border: 1px dashed @wpb-ui-border-color;
+      border-radius: @vc_border_radius;
+      font-size: 19px;
+      color: @textGray;
     }
+  }
+
+  .wpb_element_title_container:has(> .wpb_element_title.image-exists) {
+    display: none;
   }
 }

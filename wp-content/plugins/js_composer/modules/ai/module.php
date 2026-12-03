@@ -175,7 +175,7 @@ class Vc_Ai_Module {
 		}
 
 		$ai_param_types = $this->get_ai_param_types();
-		if ( empty( $param['heading'] ) || ! is_array( $ai_param_types ) ) {
+		if ( empty( $param['heading'] ) ) {
 			return $ai_icon;
 		}
 
@@ -215,7 +215,7 @@ class Vc_Ai_Module {
 		foreach ( $heading_words as $word ) {
 			$word = strtolower( $word );
 			$lib_of_words = $this->get_lib_ai_icon_words();
-			if ( is_array( $lib_of_words ) && in_array( $word, $lib_of_words ) ) {
+			if ( in_array( $word, $lib_of_words ) ) {
 				$is_content = true;
 			}
 		}
@@ -242,7 +242,7 @@ class Vc_Ai_Module {
 			'subheading',
 		];
 
-		return apply_filters( 'wpb_module_ai_text_field_words', $word_list );
+		return (array) apply_filters( 'wpb_module_ai_text_field_words', $word_list );
 	}
 
 	/**
@@ -266,7 +266,7 @@ class Vc_Ai_Module {
 			'us_text',
 		];
 
-		return apply_filters( 'wpb_module_ai_element_param_types', array_merge( $params, $params_addons ) );
+		return (array) apply_filters( 'wpb_module_ai_element_param_types', array_merge( $params, $params_addons ) );
 	}
 
 	/**

@@ -204,7 +204,7 @@ class Vc_Current_User_Access_Controller extends Vc_Role_Access_Controller {
 	 * @param mixed $value
 	 */
 	public function setState( $value = true ) {
-		if ( false === $value && is_null( $value ) ) {
+		if ( is_null( $value ) ) {
 			wp_get_current_user()->remove_cap( $this->getStateKey() );
 		} else {
 			wp_get_current_user()->add_cap( $this->getStateKey(), $value );
@@ -216,8 +216,8 @@ class Vc_Current_User_Access_Controller extends Vc_Role_Access_Controller {
 	/**
 	 * Get state of the Vc access rules part.
 	 *
-	 * @return mixed;
 	 * @throws \Exception
+	 * @return mixed
 	 */
 	public function getState() {
 		$currentUser = wp_get_current_user();
@@ -233,7 +233,7 @@ class Vc_Current_User_Access_Controller extends Vc_Role_Access_Controller {
 		}
 
 		// if state of rule not saving in settings we should get default value of it.
-		if ( is_null( $state ) && isset( $currentUser->roles ) ) {
+		if ( is_null( $state ) ) {
 			foreach ( $currentUser->roles as $role ) {
 				$state = vc_role_access()->who( $role )->part( $this->getPart() )->getState();
 

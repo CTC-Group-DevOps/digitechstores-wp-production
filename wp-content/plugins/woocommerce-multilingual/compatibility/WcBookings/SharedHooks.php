@@ -4,6 +4,7 @@ namespace WCML\Compatibility\WcBookings;
 
 use WC_Product;
 use WCML_Bookings;
+use WCML\Utilities\Resources;
 
 class SharedHooks implements \IWPML_Action {
 
@@ -41,10 +42,10 @@ class SharedHooks implements \IWPML_Action {
 			$productType = $product->get_type();
 
 			if ( ( self::isBooking( $product ) || $productType === $externalProductType ) || $pagenow == 'post-new.php' ) {
-				wp_register_style( 'wcml-bookings-css', WCML_PLUGIN_URL . '/compatibility/res/css/wcml-bookings.css', [], WCML_VERSION );
+				wp_register_style( 'wcml-bookings-css', WCML_PLUGIN_URL . '/compatibility/res/css/wcml-bookings.css', [], Resources::getAssetVersion( '/compatibility/res/css/wcml-bookings.css' ) );
 				wp_enqueue_style( 'wcml-bookings-css' );
 
-				wp_register_script( 'wcml-bookings-js', WCML_PLUGIN_URL . '/compatibility/res/js/wcml-bookings.js', [ 'jquery' ], WCML_VERSION, true );
+				wp_register_script( 'wcml-bookings-js', WCML_PLUGIN_URL . '/compatibility/res/js/wcml-bookings.js', [ 'jquery' ], Resources::getAssetVersion( '/compatibility/res/js/wcml-bookings.js' ), true );
 				wp_enqueue_script( 'wcml-bookings-js' );
 			}
 		}

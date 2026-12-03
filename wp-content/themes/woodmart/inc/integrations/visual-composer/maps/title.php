@@ -73,7 +73,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_title' ) ) {
 						'left'   => WOODMART_ASSETS_IMAGES . '/settings/align/left.jpg',
 						'right'  => WOODMART_ASSETS_IMAGES . '/settings/align/right.jpg',
 					),
-					'std'              => 'center',
+					'settings'         => array( 'default' => 'center' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',
 				),
@@ -305,11 +305,11 @@ if ( ! function_exists( 'woodmart_get_vc_map_title' ) ) {
 					'param_name' => 'title_divider',
 				),
 				array(
-					'type'       => 'textarea',
-					'holder'     => 'div',
-					'heading'    => esc_html__( 'Title', 'woodmart' ),
-					'group'      => esc_html__( 'Title', 'woodmart' ),
-					'param_name' => 'title',
+					'type'        => 'textarea',
+					'admin_label' => true,
+					'heading'     => esc_html__( 'Title', 'woodmart' ),
+					'group'       => esc_html__( 'Title', 'woodmart' ),
+					'param_name'  => 'title',
 				),
 				array(
 					'type'             => 'dropdown',
@@ -413,7 +413,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_title' ) ) {
 						'div'  => 'div',
 						'span' => 'span',
 					),
-					'std'              => 'h4',
+					'settings'         => array( 'default' => 'h4' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 
@@ -449,7 +449,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_title' ) ) {
 						esc_html__( 'Bordered', 'woodmart' ) => 'bordered',
 						esc_html__( 'Gradient', 'woodmart' ) => 'gradient',
 					),
-					'std'              => 'colored',
+					'settings'         => array( 'default' => 'colored' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 
@@ -578,7 +578,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_title' ) ) {
 						esc_html__( 'Classic', 'woodmart' ) => 'classic',
 						esc_html__( 'Gradient', 'woodmart' ) => 'gradient',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'group'            => esc_html__( 'Title', 'woodmart' ),
 					'edit_field_class' => 'vc_col-sm-12 vc_column',
 					'dependency'       => array(
@@ -639,7 +639,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_title' ) ) {
 						esc_html__( 'Classic', 'woodmart' ) => 'classic',
 						esc_html__( 'Gradient', 'woodmart' ) => 'gradient',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'edit_field_class' => 'vc_col-sm-12 vc_column',
 					'dependency'       => array(
 						'element' => 'title_decoration_style',

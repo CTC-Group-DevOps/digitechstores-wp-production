@@ -4,12 +4,24 @@ namespace WCML\Tax\Strings;
 
 use IWPML_Backend_Action;
 use IWPML_Frontend_Action;
+use WCML\Orders\Helper as OrdersHelper;
 use WCML_Orders;
-use WPML\Collect\Support\Collection;
 
 class Hooks implements IWPML_Backend_Action, IWPML_Frontend_Action {
 
 	const STRINGS_CONTEXT = 'admin_texts_woocommerce_tax';
+
+	const ORDER_ITEMS_ACTIONS = [
+		'woocommerce_calc_line_taxes',
+		'woocommerce_add_order_tax',
+		'woocommerce_add_order_item',
+		'woocommerce_remove_order_item',
+		'woocommerce_add_order_fee',
+		'woocommerce_add_order_shipping',
+		'woocommerce_add_coupon_discount',
+		'woocommerce_remove_order_coupon',
+		'woocommerce_save_order_items',
+	];
 
 	public function add_hooks() {
 		add_action( 'woocommerce_tax_rate_added', [ $this, 'registerLabelString' ], 10, 2 );
@@ -66,20 +78,40 @@ class Hooks implements IWPML_Backend_Action, IWPML_Frontend_Action {
 		return 'tax_label_' . $taxId;
 	}
 
-	private function isSendingOrderDetails( $postData ) {
-		return $postData->get( 'post_ID' )
-			&& 'shop_order' === $postData->get( 'post_type' )
-			&& 'send_order_details' === $postData->get( 'wc_order_action' );
-	}
-
 	private function getTargetLanguage() {
 		$postData = wpml_collect( $_POST );
 
-		if ( $this->isSendingOrderDetails( $postData ) ) {
+		if ( OrdersHelper::isSendingOrderDetails( $postData ) ) {
 			return WCML_Orders::getLanguage( (int) $postData->get( 'post_ID' ) );
 		}
 
+		if ( OrdersHelper::isOrderScreenSubmit( $postData ) ) {
+			$isNewOrder = in_array( $postData->get( 'post_status' ), [ 'auto-draft', 'draft' ], true );
+
+			return $this->getOrderItemsLanguage( (int) $postData->get( 'post_ID' ), $isNewOrder );
+		}
+
+		if ( in_array( $postData->get( 'action' ), self::ORDER_ITEMS_ACTIONS, true ) ) {
+			return $this->getOrderItemsLanguage( (int) $postData->get( 'order_id' ) );
+		}
+
 		return null;
+	}
+
+	private function getOrderItemsLanguage( int $orderId, ?bool $isNewOrder = null ): ?string {
+		$language = $orderId ? WCML_Orders::getLanguage( $orderId ) : false;
+
+		if ( ! $language && ( $isNewOrder ?? $this->isNewOrder( $orderId ) ) && isset( $_COOKIE[ WCML_Orders::DASHBOARD_COOKIE_NAME ] ) ) {
+			$language = sanitize_key( wp_unslash( $_COOKIE[ WCML_Orders::DASHBOARD_COOKIE_NAME ] ) );
+		}
+
+		return $language ?: null;
+	}
+
+	private function isNewOrder( int $orderId ): bool {
+		$order = $orderId ? wc_get_order( $orderId ) : false;
+
+		return ! $order || 'auto-draft' === $order->get_status();
 	}
 
 }

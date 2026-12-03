@@ -32,6 +32,7 @@ class WPBakeryShortCode_Vc_Tta_Section extends WPBakeryShortCode_Vc_Tta_Accordio
 		'edit',
 		'clone',
 		'copypaste',
+		'toggle',
 		'delete',
 	];
 
@@ -45,7 +46,7 @@ class WPBakeryShortCode_Vc_Tta_Section extends WPBakeryShortCode_Vc_Tta_Accordio
 	/**
 	 * Base shortcode for TTA.
 	 *
-	 * @var WPBakeryShortCode_Vc_Tta_Accordion
+	 * @var null|WPBakeryShortCode_Vc_Tta_Accordion
 	 */
 	public static $tta_base_shortcode;
 
@@ -63,6 +64,31 @@ class WPBakeryShortCode_Vc_Tta_Section extends WPBakeryShortCode_Vc_Tta_Accordio
 	 */
 	public static $section_info = [];
 
+
+	/**
+	 * Get column controls html for the backend editor.
+	 *
+	 * The accordion parent suppresses the containers' bottom "append" bar for all
+	 * TTA elements, but a section needs it under its content so new elements can
+	 * be appended. The $extended_css argument both supplies wrapper CSS classes
+	 * and selects the renderer: a 'bottom-controls' request is delegated to the
+	 * base container implementation (skipping the accordion suppression), while
+	 * all other calls retain the accordion's modular TTA toolbar.
+	 *
+	 * @since 9.1
+	 * @param string|array $controls List of controls to render, or 'full' for all of them.
+	 * @param string $extended_css Extra CSS classes for the controls wrapper; 'bottom-controls' requests the bottom "append" bar.
+	 *
+	 * @return string Controls html.
+	 * @throws \Exception
+	 */
+	public function getColumnControls( $controls = 'full', $extended_css = '' ) {
+		if ( false !== strpos( (string) $extended_css, 'bottom-controls' ) ) {
+			return WPBakeryShortCodesContainer::getColumnControls( $controls, $extended_css );
+		}
+
+		return parent::getColumnControls( $controls, $extended_css );
+	}
 
 	/**
 	 * Get name.
@@ -373,7 +399,7 @@ class WPBakeryShortCode_Vc_Tta_Section extends WPBakeryShortCode_Vc_Tta_Accordio
 	 * Get CSS file names for vc_tta_section shortcode.
 	 *
 	 * @since 9.0
-	 * @return array
+	 * @return string|array
 	 */
 	public function get_shortcode_css_files() {
 		return [ 'vc_tta', 'vc_tta_toggle' ];

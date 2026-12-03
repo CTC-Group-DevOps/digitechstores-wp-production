@@ -18,7 +18,7 @@ use Automattic\WooCommerce\StoreApi\Schemas\V1\ProductSchema;
 /**
  * Extends the store public API with bundle related data for each bundle parent and child item.
  *
- * @version 8.5.16
+ * @version 8.6.0
  */
 class WC_PB_Store_API {
 
@@ -114,6 +114,9 @@ class WC_PB_Store_API {
 
 		self::extend_store();
 
+		// Declare bundled parents for core's cart counts (WooCommerce 11.3+).
+		add_filter( 'woocommerce_store_api_cart_item_parent_item_key', array( __CLASS__, 'filter_cart_item_parent_key' ), 10, 2 );
+
 		// Aggregate cart item prices/subtotals and filter min/max/multipleof quantities.
 		add_filter( 'rest_request_after_callbacks', array( __CLASS__, 'filter_cart_item_data' ), 10, 3 );
 		add_filter( 'woocommerce_hydration_request_after_callbacks', array( __CLASS__, 'filter_cart_item_data' ), 10, 3 );
@@ -166,6 +169,22 @@ class WC_PB_Store_API {
 				'schema_type'     => ARRAY_A,
 			)
 		);
+	}
+
+	/**
+	 * Declare bundled children to core's cart quantity display.
+	 *
+	 * @since 8.5.17
+	 * @param mixed $parent_item_key Parent key from earlier callbacks.
+	 * @param mixed $cart_item Cart item supplied to the filter.
+	 * @return mixed
+	 */
+	public static function filter_cart_item_parent_key( $parent_item_key, $cart_item ) {
+		if ( is_array( $cart_item ) && wc_pb_maybe_is_bundled_cart_item( $cart_item ) && is_string( $cart_item['bundled_by'] ) ) {
+			return $cart_item['bundled_by'];
+		}
+
+		return $parent_item_key;
 	}
 
 	/**
@@ -881,7 +900,8 @@ class WC_PB_Store_API {
 			return $response;
 		}
 
-		$data = $response->get_data();
+		$response_data = $response->get_data();
+		$data          = isset( $response_data['__experimentalCart'] ) ? (array) $response_data['__experimentalCart'] : $response_data;
 
 		if ( empty( $data['items'] ) ) {
 			return $response;
@@ -927,7 +947,13 @@ class WC_PB_Store_API {
 			}
 		}
 
-		$response->set_data( $data );
+		if ( isset( $response_data['__experimentalCart'] ) ) {
+			$response_data['__experimentalCart'] = is_object( $response_data['__experimentalCart'] ) ? (object) $data : $data;
+		} else {
+			$response_data = $data;
+		}
+
+		$response->set_data( $response_data );
 
 		return $response;
 	}
@@ -983,7 +1009,6 @@ class WC_PB_Store_API {
 		}
 
 		$notice = __( 'This product is a mandatory part of a bundle and cannot be removed.', 'woocommerce-product-bundles' );
-		// @phpstan-ignore class.notFound (WooCommerce Store API class is missing from the installed stubs.)
 		throw new RouteException( 'woocommerce_store_api_mandatory_bundled_item', esc_html( $notice ) );
 	}
 }

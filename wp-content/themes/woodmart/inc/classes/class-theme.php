@@ -471,6 +471,9 @@ class Theme {
 				'admin/modules/dashboard/class-html-blocks',
 				'admin/modules/dashboard/class-portfolio',
 				'admin/modules/dashboard/class-status-button',
+				'admin/modules/dashboard/class-remote-feed',
+				'admin/modules/dashboard/class-announcements',
+				'admin/modules/dashboard/class-spotlight',
 				'admin/modules/guide-tour/class-main',
 			)
 		);

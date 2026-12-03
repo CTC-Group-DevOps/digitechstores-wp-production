@@ -330,11 +330,11 @@ if ( ! function_exists( 'woodmart_get_vc_map_hotspot' ) ) {
 					),
 				),
 				array(
-					'type'       => 'textfield',
-					'holder'     => 'div',
-					'heading'    => esc_html__( 'Title', 'woodmart' ),
-					'param_name' => 'title',
-					'dependency' => array(
+					'type'        => 'textfield',
+					'admin_label' => true,
+					'heading'     => esc_html__( 'Title', 'woodmart' ),
+					'param_name'  => 'title',
+					'dependency'  => array(
 						'element' => 'hotspot_type',
 						'value'   => array( 'text' ),
 					),
@@ -384,7 +384,6 @@ if ( ! function_exists( 'woodmart_get_vc_map_hotspot' ) ) {
 				),
 				array(
 					'type'       => 'textarea_html',
-					'holder'     => 'div',
 					'heading'    => esc_html__( 'Content', 'woodmart' ),
 					'param_name' => 'content',
 					'dependency' => array(

@@ -151,6 +151,11 @@ function wc_pb_update_300_db_version() {
 function wc_pb_update_500_delete_unused_meta() {
 
 	global $wpdb;
+	/**
+	 * WordPress database abstraction object.
+	 *
+	 * @var \wpdb $wpdb
+	 */
 
 	// Delete unused meta.
 	$wpdb->query(
@@ -513,6 +518,11 @@ function wc_pb_update_510_main( $updater = false ) {
 function wc_pb_update_510_delete_unused_meta() {
 
 	global $wpdb;
+	/**
+	 * WordPress database abstraction object.
+	 *
+	 * @var \wpdb $wpdb
+	 */
 
 	// Delete unused meta.
 	$wpdb->query(
@@ -551,4 +561,31 @@ function wc_pb_update_8516_refund_analytics( $updater = null ) {
  */
 function wc_pb_update_8516_db_version() {
 	WC_PB_Install::update_db_version( '8.5.16' );
+}
+
+/**
+ * Mark cached bundle stock for recalculation by the existing batched sync task.
+ *
+ * @since 8.5.17
+ * @return void
+ */
+function wc_pb_update_8517_stock_sync() {
+	/**
+	 * Bundle product store behind WooCommerce's dynamic dispatcher.
+	 *
+	 * @var WC_Product_Bundle_Data_Store_CPT $data_store
+	 */
+	$data_store = WC_Data_Store::load( 'product-bundle' );
+	$data_store->reset_bundled_items_stock_status();
+	WC_PB_DB_Sync::schedule_sync();
+}
+
+/**
+ * Complete the bundle stock cache update.
+ *
+ * @since 8.5.17
+ * @return void
+ */
+function wc_pb_update_8517_db_version() {
+	WC_PB_Install::update_db_version( '8.5.17' );
 }

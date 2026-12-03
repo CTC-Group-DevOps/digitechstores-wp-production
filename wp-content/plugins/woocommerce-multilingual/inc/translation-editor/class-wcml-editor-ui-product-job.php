@@ -1,6 +1,11 @@
 <?php
 
 use WCML\Utilities\CustomFieldPreferences;
+use WCML\Utilities\SerializedMeta;
+use WPML\FP\Fns;
+use WPML\TM\API\Jobs;
+use WPML\TM\ATE\Review\ReviewRulesFactory;
+use WPML\TM\Jobs\FieldId;
 use WPML\Translation\TranslationElements\FieldCompression;
 
 class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
@@ -26,6 +31,12 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 	private $translation_job_id = 0;
 
 	private $authorized_job_data;
+
+	private $refused_term_messages = [];
+
+	private $term_fields_in_job = [];
+
+	private $job_id_to_read;
 
 	public function __construct( $job_details, $woocommerce_wpml, $sitepress, $wpdb ) {
 		global $iclTranslationManagement;
@@ -127,7 +138,11 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 		$targetLanguage       = $this->job_details['target'];
 		$product_trid         = $this->sitepress->get_element_trid( $this->product_id, 'post_product' );
 		$product_translations = $this->sitepress->get_element_translations( $product_trid, 'post_product', false, false, true );
-		if ( isset( $product_translations[ $targetLanguage ] ) && get_post_meta( $product_translations[ $targetLanguage ]->element_id, '_icl_lang_duplicate_of', true ) === $this->product_id ) {
+		if (
+			! \WCML\TranslationPolicy\Loader::isCutOver()
+			&& isset( $product_translations[ $targetLanguage ] )
+			&& get_post_meta( $product_translations[ $targetLanguage ]->element_id, '_icl_lang_duplicate_of', true ) === $this->product_id
+		) {
 			$is_duplicate_product = true;
 		}
 
@@ -142,10 +157,10 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 			$this->add_field( new WPML_Editor_UI_Single_Line_Field( 'slug', __( 'Slug', 'woocommerce-multilingual' ), $this->data, true ) );
 		}
 
-		if ( $this->woocommerce_wpml->page_builders->get_page_builders_string_packages( $this->product_id ) ) {
-			$page_builders_strings_section = $this->woocommerce_wpml->page_builders->get_page_builders_strings_section( $this->data, $this->product_id, $this->get_target_language() );
+		if ( $this->woocommerce_wpml->page_builders->has_page_builders_strings( $this->product_id ) ) {
+			$page_builders_strings_sections = $this->woocommerce_wpml->page_builders->get_page_builders_strings_section( $this->data, $this->product_id, $this->get_target_language() );
 
-			if ( $page_builders_strings_section ) {
+			foreach ( $page_builders_strings_sections as $page_builders_strings_section ) {
 				$this->add_field( $page_builders_strings_section );
 			}
 		} else {
@@ -230,13 +245,7 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 					$custom_fields_values = (array) $this->get_custom_field_values( $this->product_id, $custom_field );
 
 					if ( $custom_fields_values ) {
-						$cf_fields_group = new WPML_Editor_UI_Field_Group();
-
-						foreach ( array_values( array_filter( $custom_fields_values ) ) as $custom_field_index => $custom_field_val ) {
-							$cf_fields_group = $this->add_single_custom_field_content( $cf_fields_group, $custom_field, $custom_field_index, $custom_field_val );
-						}
-
-						$custom_fields_section->add_field( $cf_fields_group );
+						$custom_fields_section->add_field( $this->add_custom_field_members( new WPML_Editor_UI_Field_Group(), $custom_field, $custom_fields_values ) );
 					}
 				}
 			}
@@ -312,6 +321,9 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 					/* translators: Warning above the product-category and tag fields in WPML's translation editor: the translation is shared by every product using that term. */
 					$tax_section = new WPML_Editor_UI_Field_Section( $taxonomy_obj->label, __( 'Changes in these translations will affect terms in general! ( Not only for this product )', 'woocommerce-multilingual' ) );
 					foreach ( $product_terms as $term ) {
+						if ( $this->is_term_left_out_of_job( $term ) ) {
+							continue;
+						}
 						if (
 							$this->sitepress->get_setting( 'tm_block_retranslating_terms' ) &&
 							! is_null( apply_filters( 'wpml_object_id', $term->term_id, $taxonomy, false, $this->get_target_language() ) )
@@ -320,6 +332,11 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 						}
 						$term_field = new WPML_Editor_UI_Single_Line_Field( 't_' . $term->term_taxonomy_id, '', $this->data, false );
 						$tax_section->add_field( $term_field );
+						foreach ( array_keys( $this->get_term_fields_in_job( (int) $term->term_taxonomy_id ) ) as $field_type ) {
+							if ( isset( $this->data[ $field_type ] ) ) {
+								$tax_section->add_field( $this->get_term_field_input( $field_type, (int) $term->term_taxonomy_id ) );
+							}
+						}
 					}
 					if ( isset( $term_field ) ) {
 						$this->add_field( $tax_section );
@@ -349,6 +366,14 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 
 	}
 
+	private function add_custom_field_members( WPML_Editor_UI_Field_Group $group, string $field_key, array $values ): WPML_Editor_UI_Field_Group {
+		foreach ( array_values( array_filter( $values ) ) as $index => $value ) {
+			$group = $this->add_single_custom_field_content( $group, $field_key, $index, $value );
+		}
+
+		return $group;
+	}
+
 	public function add_single_custom_field_content_value( $element_data, $custom_field, $custom_field_index, $custom_field_val, $trnsl_custom_field_value ) {
 
 		if ( is_scalar( $custom_field_val ) ) {
@@ -372,11 +397,16 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 
 		foreach ( $custom_fields as $custom_field ) {
 
-			if ( $this->get_custom_field_values( $variation_id, $custom_field ) ) {
+			$custom_field_values = $this->get_custom_field_values( $variation_id, $custom_field );
+
+			if ( $custom_field_values ) {
 
 				$custom_field_id = $custom_field . $variation_id;
 
-				if ( key( $this->data[ $custom_field_id ] ) !== 'original' ) {
+				if ( ! $this->is_single_value( $custom_field_values, $variation_id, $custom_field ) ) {
+					$group = new WPML_Editor_UI_Field_Group( $this->get_product_custom_field_label( $custom_field, $variation_id ), true );
+					$custom_fields_section->add_field( $this->add_custom_field_members( $group, $custom_field_id, (array) $custom_field_values ) );
+				} elseif ( key( $this->data[ $custom_field_id ] ) !== 'original' ) {
 					$group = new WPML_Editor_UI_Field_Group( $this->get_product_custom_field_label( $custom_field, $variation_id ), true );
 					foreach ( $this->data[ $custom_field_id ] as $custom_field_key => $custom_field_array ) {
 						if ( '_variation_description' === $custom_field ) {
@@ -401,6 +431,10 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 
 	}
 
+	private function get_original_slug() {
+		return $this->original_post->post_name ?: sanitize_title( $this->original_post->post_title );
+	}
+
 	public function get_data() {
 		$trn_product_id = apply_filters( 'wpml_object_id', $this->product_id, 'product', false, $this->get_target_language() );
 		$translation    = false;
@@ -410,7 +444,7 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 
 		$element_data = [
 			'title'           => [ 'original' => $this->original_post->post_title ],
-			'slug'            => [ 'original' => urldecode( $this->original_post->post_name ) ],
+			'slug'            => [ 'original' => urldecode( $this->get_original_slug() ) ],
 			'product_excerpt' => [ 'original' => $this->original_post->post_excerpt ],
 			'_purchase_note'  => [ 'original' => get_post_meta( $this->product_id, '_purchase_note', true ) ],
 		];
@@ -422,7 +456,7 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 			$element_data['_purchase_note']['translation']  = get_post_meta( $translation->ID, '_purchase_note', true );
 		}
 
-		if ( $this->woocommerce_wpml->page_builders->get_page_builders_string_packages( $this->product_id ) ) {
+		if ( $this->woocommerce_wpml->page_builders->has_page_builders_strings( $this->product_id ) ) {
 			$element_data = $this->woocommerce_wpml->page_builders->page_builders_data( $element_data, $this->product_id, $this->get_target_language() );
 		} else {
 			$element_data['product_content'] = [
@@ -518,6 +552,14 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 		return isset( $array[ $key ] ) && $array[ $key ] ? $array[ $key ] : '';
 	}
 
+	private function is_term_left_out_of_job( $term ) {
+		if ( ! method_exists( 'WPML_Element_Translation_Package', 'isTermCoveredInLanguage' ) ) {
+			return false;
+		}
+
+		return \WPML_Element_Translation_Package::isTermCoveredInLanguage( (int) $term->term_taxonomy_id, (string) $this->get_target_language() );
+	}
+
 	public function add_taxonomies_to_element_data( $element_data ) {
 
 		$taxonomies = get_object_taxonomies( 'product', 'objects' );
@@ -527,22 +569,133 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 				$product_terms = wp_get_post_terms( $this->product_id, $taxonomy );
 				if ( ! is_wp_error( $product_terms ) ) {
 					foreach ( $product_terms as $term ) {
+						if ( $this->is_term_left_out_of_job( $term ) ) {
+							continue;
+						}
 						$translated_term = $this->woocommerce_wpml->terms->wcml_get_translated_term( $term->term_id, $taxonomy, $this->get_target_language() );
-						if (
-							$this->sitepress->get_setting( 'tm_block_retranslating_terms' ) &&
-							$translated_term->term_taxonomy_id != $term->term_taxonomy_id
-						) {
+						$is_translated   = (int) $translated_term->term_taxonomy_id !== (int) $term->term_taxonomy_id;
+						if ( $this->sitepress->get_setting( 'tm_block_retranslating_terms' ) && $is_translated ) {
 							continue;
 						}
 
 						$element_data[ 't_' . $term->term_taxonomy_id ]                = [ 'original' => htmlspecialchars_decode( $term->name ) ];
-						$element_data[ 't_' . $term->term_taxonomy_id ]['translation'] = $translated_term->term_taxonomy_id != $term->term_taxonomy_id ? $translated_term->name : '';
+						$element_data[ 't_' . $term->term_taxonomy_id ]['translation'] = $is_translated ? $translated_term->name : '';
+
+						$element_data = $this->add_term_fields_to_element_data( $element_data, (int) $term->term_taxonomy_id, $is_translated ? $translated_term : null );
 					}
 				}
 			}
 		}
 
 		return $element_data;
+	}
+
+	private function get_term_fields_in_job( int $term_taxonomy_id ): array {
+		$job_id = $this->get_job_id_to_read();
+		if ( ! $job_id ) {
+			return [];
+		}
+
+		if ( ! isset( $this->term_fields_in_job[ $term_taxonomy_id ] ) ) {
+			$wpdb              = $this->wpdb;
+			$meta_field_prefix = $wpdb->esc_like( FieldId::TERM_META_FIELD_PREFIX ) . '%-' . $term_taxonomy_id;
+
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT field_type, field_data, field_data_translated FROM {$wpdb->prefix}icl_translate
+					WHERE job_id = %d AND ( field_type = %s OR field_type LIKE %s OR field_type LIKE %s )
+					ORDER BY tid",
+					$job_id,
+					FieldId::TERM_DESCRIPTION_PREFIX . $term_taxonomy_id,
+					$meta_field_prefix,
+					$meta_field_prefix . $wpdb->esc_like( '_' ) . '%'
+				)
+			);
+
+			$fields = [];
+			foreach ( (array) $rows as $row ) {
+				$original = $this->decode_job_field( $row->field_data );
+				if ( '' !== $original ) {
+					$fields[ $row->field_type ] = [
+						'original'    => $original,
+						'translation' => $this->decode_job_field( $row->field_data_translated ),
+					];
+				}
+			}
+
+			$this->term_fields_in_job[ $term_taxonomy_id ] = $fields;
+		}
+
+		return $this->term_fields_in_job[ $term_taxonomy_id ];
+	}
+
+	private function get_job_id_to_read(): int {
+		if ( $this->translation_job_id ) {
+			return $this->translation_job_id;
+		}
+
+		if ( null === $this->job_id_to_read ) {
+			$trid = $this->sitepress->get_element_trid( $this->product_id, 'post_product' );
+
+			$this->job_id_to_read = $trid ? (int) apply_filters( 'wpml_translation_job_id', 0, [ 'trid' => $trid, 'language_code' => $this->get_target_language() ] ) : 0;
+		}
+
+		return $this->job_id_to_read;
+	}
+
+	private function add_term_fields_to_element_data( array $element_data, int $term_taxonomy_id, ?\stdClass $translated_term ): array {
+		foreach ( $this->get_term_fields_in_job( $term_taxonomy_id ) as $field_type => $field ) {
+			if ( '' === $field['translation'] && $translated_term ) {
+				$field['translation'] = $this->get_translated_term_field_value( $field_type, $term_taxonomy_id, $translated_term );
+			}
+			$element_data[ $field_type ] = $field;
+		}
+
+		return $element_data;
+	}
+
+	private function decode_job_field( ?string $value ): string {
+		if ( ! $value ) {
+			return '';
+		}
+
+		return (string) ( class_exists( FieldCompression::class ) ? FieldCompression::decompress( $value ) : base64_decode( $value ) );
+	}
+
+	private function get_translated_term_field_value( string $field_type, int $term_taxonomy_id, \stdClass $translated_term ): string {
+		if ( FieldId::is_a_term_description( $field_type ) ) {
+			return (string) $translated_term->description;
+		}
+
+		if ( FieldId::forTermMeta( $term_taxonomy_id, $this->get_term_meta_key( $field_type, $term_taxonomy_id ) ) !== $field_type ) {
+			return '';
+		}
+
+		$value = get_term_meta( $translated_term->term_id, $this->get_term_meta_key( $field_type, $term_taxonomy_id ), true );
+
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	private function get_term_meta_key( string $field_type, int $term_taxonomy_id ): string {
+		$key    = substr( $field_type, strlen( FieldId::TERM_META_FIELD_PREFIX ) );
+		$suffix = '-' . $term_taxonomy_id;
+
+		if ( substr( $key, -strlen( $suffix ) ) === $suffix ) {
+			return substr( $key, 0, -strlen( $suffix ) );
+		}
+
+		$end = strpos( $key, $suffix . '_' );
+
+		return false === $end ? $key : substr( $key, 0, $end );
+	}
+
+	private function get_term_field_input( string $field_type, int $term_taxonomy_id ): WPML_Editor_UI_Field {
+		if ( FieldId::is_a_term_description( $field_type ) ) {
+			/* translators: Label of a description field in WPML's translation editor for a product. Noun. */
+			return new WPML_Editor_UI_TextArea_Field( $field_type, __( 'Description', 'woocommerce-multilingual' ), $this->data, false );
+		}
+
+		return new WPML_Editor_UI_Single_Line_Field( $field_type, $this->get_term_meta_key( $field_type, $term_taxonomy_id ), $this->data, false );
 	}
 
 	public function add_custom_field_to_element_data( $element_data, $element_id, $translation_id, $is_variation = false ) {
@@ -579,13 +732,13 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 						}
 					} else {
 
-						$custom_fields            = $this->get_custom_field_values( $element_id, $custom_field );
+						$custom_fields            = (array) $this->get_custom_field_values( $element_id, $custom_field );
 						$translated_custom_fields = [];
 
 						if ( $custom_fields ) {
 
 							if ( $translation_id ) {
-								$translated_custom_fields = $this->get_custom_field_values( $translation_id, $custom_field );
+								$translated_custom_fields = (array) $this->get_custom_field_values( $translation_id, $custom_field );
 							}
 
 							$i = 0;
@@ -606,7 +759,33 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 	public function save( $data ) {
 		$this->authorized_job_data = is_array( $data ) ? $data : [];
 
-		return parent::save( $data );
+		$targetLanguageError = $this->getTargetLanguageError();
+		if ( $targetLanguageError ) {
+			return new WPML_Ajax_Response( false, $targetLanguageError->get_error_message() );
+		}
+
+		$response = parent::save( $data );
+
+		if ( $this->refused_term_messages && $response->is_success() ) {
+			return new WPML_Ajax_Response( true, [ 'messages' => $this->refused_term_messages ] );
+		}
+
+		return $response;
+	}
+
+	private function getTargetLanguageError(): ?WP_Error {
+		$targetLanguage = (string) $this->get_target_language();
+		$sourceLanguage = (string) $this->sitepress->get_language_for_element( $this->product_id, 'post_product' );
+
+		if ( '' !== $targetLanguage && $targetLanguage !== $sourceLanguage ) {
+			return null;
+		}
+
+		return new WP_Error(
+			'invalid_target_language',
+			/* translators: Error shown in the product translation editor when the translation job has no valid target language. */
+			__( 'The translation was not saved because this job has no valid target language. Send the product to translation again.', 'woocommerce-multilingual' )
+		);
 	}
 
 	public function save_translations( $translations ) {
@@ -614,6 +793,11 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 
 		if ( $this->original_post->post_type !== 'product' ) {
 			return [];
+		}
+
+		$targetLanguageError = $this->getTargetLanguageError();
+		if ( $targetLanguageError ) {
+			return $targetLanguageError;
 		}
 
 		$product_trid  = $this->sitepress->get_element_trid( $this->product_id, 'post_' . $this->original_post->post_type );
@@ -627,7 +811,7 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 			$args['post_title']   = $translations[ md5( 'title' ) ];
 			$args['post_name']    = $translations[ md5( 'slug' ) ] ?? '';
 			$args['post_type']    = $this->original_post->post_type;
-			$args['post_content'] = $translations[ md5( 'product_content' ) ] ?? '';
+			$args['post_content'] = $this->get_translated_content( $translations );
 			$args['post_excerpt'] = $translations[ md5( 'product_excerpt' ) ];
 
 			if ( ! $args['post_title'] && ! $args['post_content'] && ! $args['post_excerpt'] ) {
@@ -668,7 +852,7 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 			$args                   = [];
 			$args['ID']             = $tr_product_id;
 			$args['post_title']     = $translations[ md5( 'title' ) ];
-			$args['post_content']   = $translations[ md5( 'product_content' ) ] ?? '';
+			$args['post_content']   = $this->get_translated_content( $translations );
 			$args['post_excerpt']   = $translations[ md5( 'product_excerpt' ) ];
 			$args['post_author']    = $this->original_post->post_author;
 			$args['post_status']    = $this->original_post->post_status;
@@ -704,6 +888,12 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 			$this->sitepress->set_element_language_details( $tr_product_id, 'post_' . $this->original_post->post_type, $product_trid, $this->get_target_language() );
 		}
 
+		$isTranslationComplete = $this->is_translation_complete();
+
+		if ( $tr_product_id && $isTranslationComplete ) {
+			do_action( 'wpml_pro_translation_after_post_save', $tr_product_id );
+		}
+
 		$product_translations = $this->sitepress->get_element_translations( $product_trid, 'post_product', false, false, true );
 		
 		
@@ -714,6 +904,8 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 
 		do_action( 'wcml_before_sync_product_data', $this->product_id, $tr_product_id, $this->get_target_language() );
 
+
+		$this->sitepress->copy_custom_fields( $this->product_id, $tr_product_id );
 
 		$this->woocommerce_wpml->sync_product_data->duplicate_product_post_meta( $this->product_id, $tr_product_id, $translations );
 
@@ -736,6 +928,7 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 				'is_troubleshooting'  => true,
 			]
 		);
+		$this->sitepress->copy_custom_fields( $this->product_id, $tr_product_id );
 
 		do_action( \WCML\Synchronization\Hooks::HOOK_SYNCHRONIZE_PRODUCT_COMPONENT, $this->original_post, $translationsIds, $translationsLanguages, \WCML\Synchronization\Store::COMPONENT_LINKED );
 		do_action( \WCML\Synchronization\Hooks::HOOK_SYNCHRONIZE_PRODUCT_COMPONENT, $this->original_post, $translationsIds, $translationsLanguages, \WCML\Synchronization\Store::COMPONENT_STOCK );
@@ -771,14 +964,41 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 		if ( $product_translations ) {
 			wpml_tm_set_local_translation_status(
 				(int) $product_translations[ $this->get_target_language() ]->translation_id,
-				$this->is_translation_complete() ? ICL_TM_COMPLETE : ICL_TM_IN_PROGRESS
+				$isTranslationComplete ? ICL_TM_COMPLETE : ICL_TM_IN_PROGRESS
 			);
+		}
+
+		if ( $isTranslationComplete ) {
+			$this->accept_review_on_completion();
 		}
 
 		delete_post_meta( $tr_product_id, '_icl_lang_duplicate_of', $this->product_id );
 
 		return [];
 
+	}
+
+	private function get_translated_content( array $translations ): string {
+		$content_key = md5( 'product_content' );
+
+		if ( array_key_exists( $content_key, $translations ) ) {
+			return (string) $translations[ $content_key ];
+		}
+
+		return (string) $this->original_post->post_content;
+	}
+
+	private function accept_review_on_completion() {
+		if ( ! $this->translation_job_id || ! class_exists( ReviewRulesFactory::class ) ) {
+			return;
+		}
+
+		$job = Jobs::get( $this->translation_job_id );
+		if ( ! is_object( $job ) ) {
+			return;
+		}
+
+		ReviewRulesFactory::create()->acceptOnCompletion( $job, Fns::always( true ) );
 	}
 
 	private function save_translated_terms() {
@@ -794,7 +1014,7 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 		$job = new WPML_Post_Translation_Job( $this->translation_job_id );
 
 		foreach ( $job_data['fields'] as $field_key => $field ) {
-			if ( substr( $field_key, 0, 2 ) === 't_' && isset( $field['data'] ) ) {
+			if ( FieldId::is_any_term_field( (string) $field_key ) && isset( $field['data'] ) ) {
 				$encoded_value = class_exists( FieldCompression::class ) ?
 					FieldCompression::compress( $field['data'], false ) :
 					base64_encode( $field['data'] );
@@ -803,7 +1023,11 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 			}
 		}
 
-		$job->save_terms_to_post();
+		foreach ( (array) $job->save_terms_to_post() as $refused ) {
+			if ( ! empty( $refused['message'] ) ) {
+				$this->refused_term_messages[] = (string) $refused['message'];
+			}
+		}
 	}
 
 	public function get_custom_product_atributes() {
@@ -878,12 +1102,15 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 	}
 
 	public function check_custom_field_is_single_value( $product_id, $meta_key ) {
+		return $this->is_single_value( $this->get_custom_field_values( $product_id, $meta_key ), $product_id, $meta_key );
+	}
 
-		if ( is_array( $this->get_custom_field_values( $product_id, $meta_key ) ) ) {
+	private function is_single_value( $values, $product_id, $meta_key ): bool {
+		if ( is_array( $values ) ) {
 			return false;
-		} else {
-			return apply_filters( 'wcml_check_is_single', true, $product_id, $meta_key );
 		}
+
+		return (bool) apply_filters( 'wcml_check_is_single', true, $product_id, $meta_key );
 	}
 
 	public function requires_translation_complete_for_each_field() {
@@ -903,13 +1130,9 @@ class WCML_Editor_UI_Product_Job extends WPML_Editor_UI_Job {
 	}
 
 	private function get_custom_field_values( $product_id, $field_key ) {
-		$maybe_double_unserialize = function ( $value ) {
-			return maybe_unserialize( $value );
-		};
-
 		$values = array_map(
-			$maybe_double_unserialize,
-			array_filter( get_post_meta( $product_id, $field_key ) )
+			[ SerializedMeta::class, 'decode' ],
+			array_filter( get_post_meta( $product_id, $field_key, false ) )
 		);
 
 		return count( $values ) === 1 ? $values[0] : $values;

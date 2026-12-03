@@ -48,7 +48,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_blog_archive_loop' ) ) {
 						esc_html__( 'Meta on image', 'woodmart' ) => 'meta-image',
 						esc_html__( 'List', 'woodmart' )  => 'list',
 					),
-					'std'              => 'inherit',
+					'settings'         => array( 'default' => 'inherit' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 					'hint'             => esc_html__( 'You can use different design for your blog styled for the theme', 'woodmart' ),
 				),
@@ -137,7 +137,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_blog_archive_loop' ) ) {
 						'20' => 20,
 						'30' => 30,
 					),
-					'std'              => '20',
+					'settings'         => array( 'default' => '20' ),
 					'dependency'       => array(
 						'element' => 'blog_design',
 						'value'   => array( 'mask', 'masonry', 'meta-image' ),
@@ -160,7 +160,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_blog_archive_loop' ) ) {
 						'20' => 20,
 						'30' => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'blog_design',
 						'value'   => array( 'mask', 'masonry', 'meta-image' ),
@@ -183,7 +183,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_blog_archive_loop' ) ) {
 						'20' => 20,
 						'30' => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'blog_design',
 						'value'   => array( 'mask', 'masonry', 'meta-image' ),

@@ -7,7 +7,7 @@
  * @var array $controls
  * @var string $search_template
  * @var string $header_tabs_template
- * @var array|null $header_tabs_template_variables
+ * @var mixed $header_tabs_template_variables
  * @var bool|null $stacked_bottom
  * @var bool $is_ai_token_usage
  * @var string|null $id
@@ -44,13 +44,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php
 				foreach ( $controls as $key => $control ) :
 					if ( is_array( $control ) && isset( $control['template'] ) ) :
-						vc_include_template( $control['template'], isset( $control['variables'] ) ? $control['variables'] : [] );
+						vc_include_template( $control['template'], $control['variables'] ?? [] );
 					elseif ( is_array( $control ) ) :
 						vc_include_template(
 								'editors/popups/partials/popup-control-button.php',
 								[
 									'control_slug' => $key,
-									'title' => isset( $control['title'] ) ? $control['title'] : ucfirst( $key ),
+									'title' => $control['title'] ?? ucfirst( $key ),
 								]
 						);
 					else :

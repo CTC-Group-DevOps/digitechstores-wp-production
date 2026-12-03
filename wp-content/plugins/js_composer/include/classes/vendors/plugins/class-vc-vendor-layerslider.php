@@ -71,8 +71,7 @@ class Vc_Vendor_Layerslider {
 	 * @since 4.3
 	 */
 	public function setId( $output ) {
-        // phpcs:ignore
-		return preg_replace( '/(layerslider_\d+)/', '$1_' . $_SERVER['REQUEST_TIME'], $output );
+		return preg_replace( '/(layerslider_\d+)/', '$1_' . $_SERVER['REQUEST_TIME'], $output ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 	}
 
 	/**
@@ -86,8 +85,7 @@ class Vc_Vendor_Layerslider {
 	 * @since 4.3
 	 */
 	public function setMarkupId( $markup, $slider, $id ) {
-        // phpcs:ignore
-		return str_replace( $id, $id . '_' . $_SERVER['REQUEST_TIME'], $markup );
+		return str_replace( $id, $id . '_' . $_SERVER['REQUEST_TIME'], $markup ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 	}
 
 	/**
@@ -119,7 +117,7 @@ class Vc_Vendor_Layerslider {
 			$ls = wp_cache_get( 'vc_vendor_layerslider_list' );
 
 			if ( empty( $ls ) ) {
-				// @codingStandardsIgnoreLine
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 				$ls = $wpdb->get_results( '
   SELECT id, name, date_c
   FROM ' . $wpdb->prefix . "layerslider

@@ -145,6 +145,12 @@ if ( ! function_exists( 'woodmart_get_blog_shortcode_ajax' ) ) {
 			$paged             = ( empty( $_POST['paged'] ) ) ? 2 : sanitize_text_field( (int) $_POST['paged'] ) + 1; // phpcs:ignore.
 			$atts['ajax_page'] = $paged;
 
+			foreach ( $atts as $key => $value ) {
+				if ( 'false' === $value ) {
+					$atts[ $key ] = false; // Validate for gutenberg toggle.
+				}
+			}
+
 			if ( ! empty( $atts['offset'] ) ) {
 				$atts['offset'] = (int) $atts['offset'] + (int) $paged * (int) $atts['items_per_page'];
 			}

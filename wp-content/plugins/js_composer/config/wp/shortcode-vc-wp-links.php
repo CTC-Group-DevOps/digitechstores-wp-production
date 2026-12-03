@@ -11,12 +11,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( 'vc_edit_form' === vc_post_param( 'action' ) && vc_verify_admin_nonce() ) {
 	$link_category = [ esc_html__( 'All Links', 'js_composer' ) => '' ];
-	$link_cats = get_terms( 'link_category' );
+	$link_cats = get_terms( [ 'taxonomy' => 'link_category' ] );
 	if ( is_array( $link_cats ) && ! empty( $link_cats ) ) {
 		foreach ( $link_cats as $link_cat ) {
-			if ( is_object( $link_cat ) && isset( $link_cat->name, $link_cat->term_id ) ) {
-				$link_category[ $link_cat->name ] = $link_cat->term_id;
-			}
+			$link_category[ $link_cat->name ] = $link_cat->term_id;
 		}
 	}
 } else {

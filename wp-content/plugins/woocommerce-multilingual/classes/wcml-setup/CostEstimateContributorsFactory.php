@@ -2,11 +2,12 @@
 
 namespace WCML\Setup;
 
+use WCML\Loader\IDependenciesNotMetAction;
 use WCML\Media\Wrapper\Factory as MediaFactory;
 use function WCML\functions\getSitePress;
 use function WCML\functions\isStandAlone;
 
-class CostEstimateContributorsFactory implements \IWPML_Backend_Action_Loader, \IWPML_Frontend_Action_Loader {
+class CostEstimateContributorsFactory implements \IWPML_Backend_Action_Loader, \IWPML_Frontend_Action_Loader, IDependenciesNotMetAction {
 
 	public function create() {
 		if ( isStandAlone() || getSitePress()->is_setup_complete() ) {
@@ -39,8 +40,11 @@ class CostEstimateContributorsFactory implements \IWPML_Backend_Action_Loader, \
 			$woocommerce_wpml->media = MediaFactory::create();
 		}
 
+		$settings = $woocommerce_wpml->get_settings();
+
 		return new CostEstimateContributors(
-			new \WCML_TP_Support( $woocommerce_wpml, $wpdb, new \WPML_Element_Translation_Package() )
+			new \WCML_TP_Support( $woocommerce_wpml, $wpdb, new \WPML_Element_Translation_Package() ),
+			isset( $settings['attributes_settings'] ) && is_array( $settings['attributes_settings'] ) ? $settings['attributes_settings'] : []
 		);
 	}
 }

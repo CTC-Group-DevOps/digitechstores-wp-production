@@ -61,7 +61,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_image' ) ) {
 						esc_html__( 'Aspect ratio', 'woodmart' ) => 'aspect_ratio',
 						esc_html__( 'Custom', 'woodmart' ) => 'custom',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -428,3 +428,106 @@ if ( ! function_exists( 'woodmart_get_vc_map_image' ) ) {
 		);
 	}
 }
+
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound, PEAR.NamingConventions.ValidClassName.Invalid, Universal.Files.SeparateFunctionsFromOO.Mixed, Generic.Files.OneObjectStructurePerFile.MultipleFound, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+
+if ( class_exists( 'WPBakeryShortCode' ) ) {
+	/**
+	 * Shortcode name must be in format: WPBakeryShortCode_[your_base_name_from_mapping]
+	 *
+	 * Shows the image preview in the backend editor, like the default WPBakery "Single Image" element.
+	 */
+	class WPBakeryShortCode_woodmart_image extends WPBakeryShortCode {
+		/**
+		 * Image preview HTML.
+		 *
+		 * @var string
+		 */
+		protected $image_preview = '';
+
+		/**
+		 * Whether the WPBakery backend editor supports the new element view (WPBakery 9.1+).
+		 *
+		 * @return bool
+		 */
+		protected function is_preview_supported() {
+			return method_exists( $this, 'output_compact_view_icon' ) && function_exists( 'wpb_get_image_data_by_source' );
+		}
+
+		/**
+		 * Get element holder. Adds default "Single Image" class to reuse WPBakery backend styles.
+		 *
+		 * @param string $width Element width.
+		 * @return string
+		 */
+		public function getElementHolder( $width ) {
+			$output = parent::getElementHolder( $width );
+
+			if ( ! $this->is_preview_supported() ) {
+				return $output;
+			}
+
+			return str_replace( 'class="wpb_woodmart_image ', 'class="wpb_woodmart_image wpb_vc_single_image ', $output );
+		}
+
+		/**
+		 * Render params holders.
+		 *
+		 * @param array $atts Shortcode attributes.
+		 * @return string
+		 */
+		protected function paramsHtmlHolders( $atts ) {
+			$this->image_preview = '';
+
+			return parent::paramsHtmlHolders( $atts );
+		}
+
+		/**
+		 * Render single param holder. Collects image preview for the "img_id" param.
+		 *
+		 * @param array  $param Param settings.
+		 * @param string $value Param value.
+		 * @return string
+		 */
+		public function singleParamHtmlHolder( $param, $value ) {
+			if ( ! $this->is_preview_supported() || 'attach_image' !== ( $param['type'] ?? '' ) || 'img_id' !== ( $param['param_name'] ?? '' ) ) {
+				return parent::singleParamHtmlHolder( $param, $value );
+			}
+
+			$decoded    = json_decode( stripslashes( (string) $value ), true );
+			$image_id   = is_array( $decoded ) ? (int) array_key_first( $decoded ) : (int) $value;
+			$image_data = wpb_get_image_data_by_source( 'media_library', 0, $image_id, 'thumbnail' );
+			$has_image  = ! empty( $image_data['image_src'] );
+
+			$this->image_preview = sprintf(
+				'<div class="wpb_element_image_container"><img width="150" height="150" src="%1$s" alt="%2$s" class="attachment-thumbnail" data-name="%3$s"%4$s><a href="#" class="column_edit_trigger%5$s"><span class="no_image_image vc-composer-icon vc-c-images"></span></a></div>',
+				esc_url( $has_image ? $image_data['image_src'] : vc_asset_url( 'vc/blank.gif' ) ),
+				esc_attr( $image_data['image_alt'] ),
+				esc_attr( $param['param_name'] ),
+				$has_image ? '' : ' style="display: none;"',
+				$has_image ? ' image-exists' : ''
+			);
+
+			// NOTE The "admin_label_image" class is updated by WPBakery JS together with the thumbnail.
+			$this->admin_labels = '<span class="vc_admin_label admin_label_image' . ( empty( $image_data['image_label'] ) ? ' hidden-label' : '' ) . '">' . esc_html( $image_data['image_label'] ) . '</span>' . $this->admin_labels;
+
+			return '';
+		}
+
+		/**
+		 * Get element image container with title.
+		 *
+		 * @param string $title Element title.
+		 * @return string
+		 */
+		protected function add_element_image_container( $title ) {
+			if ( ! $this->is_preview_supported() ) {
+				return parent::add_element_image_container( $title );
+			}
+
+			return $this->image_preview . parent::outputTitle( $title );
+		}
+	}
+}
+
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound, PEAR.NamingConventions.ValidClassName.Invalid, Universal.Files.SeparateFunctionsFromOO.Mixed, Generic.Files.OneObjectStructurePerFile.MultipleFound, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid

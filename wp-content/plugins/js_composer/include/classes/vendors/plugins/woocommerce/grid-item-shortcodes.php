@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
-return [
+$element = [
 	'vc_gitem_wocommerce' => [
 		'name' => esc_html__( 'WooCommerce field', 'js_composer' ),
 		'base' => 'vc_gitem_wocommerce',
@@ -83,7 +83,9 @@ return [
 				'heading' => esc_html__( 'Show label', 'js_composer' ),
 				'param_name' => 'show_label',
 				'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-				'std' => '',
+				'settings' => [
+					'default' => '',
+				],
 				'save_always' => true,
 				'description' => esc_html__( 'Enter label to display before key value.', 'js_composer' ),
 			],
@@ -92,7 +94,9 @@ return [
 				'heading' => esc_html__( 'Alignment', 'js_composer' ),
 				'param_name' => 'align',
 				'value' => vc_config()->get_text_align_param_value(),
-				'std' => 'left',
+				'settings' => [
+					'default' => 'left',
+				],
 				'save_always' => true,
 				'description' => esc_html__( 'Select alignment.', 'js_composer' ),
 			],
@@ -102,3 +106,5 @@ return [
 		'sections' => vc_config()->get_advanced_sections(),
 	],
 ];
+$element['vc_gitem_wocommerce']['params'] = vc_config()->attach_deprecated_default( $element['vc_gitem_wocommerce']['params'] );
+return $element;

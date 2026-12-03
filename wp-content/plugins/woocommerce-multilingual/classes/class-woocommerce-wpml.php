@@ -42,8 +42,6 @@ class woocommerce_wpml {
 	public $duplicate_product;
 	public $page_builders;
 
-	private $wcml_products_screen;
-
 	public function __construct() {
 		$sitepress = getSitePress();
 
@@ -157,22 +155,21 @@ class woocommerce_wpml {
 		$tp_support = new WCML_TP_Support( $this, $wpdb, new WPML_Element_Translation_Package() );
 		$tp_support->add_content_signature_hooks();
 
+		$tp_support->add_hooks();
+		$sync_downloadable_files_from_ATE = new \WCML\DownloadableFiles\SyncDownloadableFilesFromATE();
+		$sync_downloadable_files_from_ATE->add_hooks();
+
 		if ( is_admin() || wpml_is_rest_request() ) {
 			$this->translation_editor = new WCML_Translation_Editor( $this, $sitepress, $wpdb );
 			$this->translation_editor->add_hooks();
-			$tp_support->add_hooks();
-			$sync_downloadable_files_from_ATE = new \WCML\DownloadableFiles\SyncDownloadableFilesFromATE();
-			$sync_downloadable_files_from_ATE->add_hooks();
 		}
 
 		if ( is_admin() ) {
 			WCML_Multi_Currency_Configuration::clean_up_persisted_price_keys();
 
 			$this->sync_variations_data->add_hooks();
-			$this->troubleshooting      = new WCML_Troubleshooting( $this, $sitepress, $wpdb );
-			$this->wcml_products_screen = new WCML_Products_Screen_Options();
-			$this->wcml_products_screen->init();
-			$wcml_pointers = new WCML_Pointers();
+			$this->troubleshooting = new WCML_Troubleshooting( $this, $sitepress, $wpdb );
+			$wcml_pointers         = new WCML_Pointers();
 			$wcml_pointers->add_hooks();
 		}
 
@@ -208,7 +205,7 @@ class woocommerce_wpml {
 		$this->endpoints->add_hooks();
 		$this->requests = new WCML_Requests();
 		$this->cart->add_hooks();
-		$this->coupons = new WCML_Coupons( $sitepress );
+		$this->coupons = new WCML_Coupons();
 		$this->coupons->add_hooks();
 		$this->locale = new WCML_Locale( $sitepress );
 		$this->media  = WCML\Media\Wrapper\Factory::create();
@@ -216,8 +213,6 @@ class woocommerce_wpml {
 		$this->downloadable = new WCML_Downloadable_Products( $this, $sitepress, $wpdb );
 		$this->downloadable->add_hooks();
 		$this->page_builders        = new WCML_Page_Builders( $sitepress );
-		$this->wcml_products_screen = new WCML_Products_Screen_Options();
-		$this->wcml_products_screen->init();
 		$this->cart_sync_warnings = new WCML_Cart_Sync_Warnings( $this, $sitepress );
 		$this->cart_sync_warnings->add_hooks();
 		$this->comments = new WCML_Comments( $this, $sitepress, $wpml_post_translations, $wpdb );

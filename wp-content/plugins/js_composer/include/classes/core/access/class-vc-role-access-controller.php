@@ -88,7 +88,7 @@ class Vc_Role_Access_Controller extends Vc_Access {
 	/**
 	 * Get part for role.
 	 *
-	 * @return bool
+	 * @return bool|string
 	 */
 	public function getPart() {
 		return $this->part;
@@ -97,13 +97,13 @@ class Vc_Role_Access_Controller extends Vc_Access {
 	/**
 	 * Get state of the Vc access rules part.
 	 *
-	 * @return mixed;
 	 * @throws \Exception
+	 * @return mixed
 	 */
 	public function getState() {
 		$role = $this->getRole();
 		$state = null;
-		if ( $role && isset( $role->capabilities, $role->capabilities[ $this->getStateKey() ] ) ) {
+		if ( $role && isset( $role->capabilities[ $this->getStateKey() ] ) ) {
 			$state = $role->capabilities[ $this->getStateKey() ];
 		}
 

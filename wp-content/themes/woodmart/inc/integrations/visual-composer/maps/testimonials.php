@@ -89,7 +89,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_testimonials' ) ) {
 						'5' => '5',
 						'6' => '6',
 					),
-					'std'              => '3',
+					'settings'         => array( 'default' => '3' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'grid' ),
@@ -112,7 +112,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_testimonials' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'grid' ),
@@ -135,7 +135,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_testimonials' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'grid' ),
@@ -189,7 +189,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_testimonials' ) ) {
 						'2'  => '2',
 						'0'  => '0',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_tabs',
 						'value'   => array( 'tablet' ),
@@ -208,7 +208,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_testimonials' ) ) {
 						'2'  => '2',
 						'0'  => '0',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_tabs',
 						'value'   => array( 'mobile' ),
@@ -323,7 +323,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_testimonials' ) ) {
 						'element'            => 'style',
 						'value_not_equal_to' => array( 'info-top' ),
 					),
-					'std'              => 'center',
+					'settings'         => array( 'default' => 'center' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column title-align',
 				),
@@ -445,7 +445,6 @@ if ( ! function_exists( 'woodmart_get_vc_map_testimonial' ) ) {
 				),
 				array(
 					'type'       => 'textarea_html',
-					'holder'     => 'div',
 					'heading'    => esc_html__( 'Text', 'woodmart' ),
 					'param_name' => 'content',
 				),

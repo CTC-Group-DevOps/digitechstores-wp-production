@@ -5,16 +5,23 @@
  * This template can be overridden by copying it to yourtheme/vc_templates/vc_posts_slider.php.
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
+ *
+ * @version 9.1
+ *
+ * @var WPBakeryShortCode_Vc_Posts_slider $this
+ * @var array $atts
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
+$title = $type = $count = $interval = $slides_content = $slides_title = $link = $custom_links = $thumb_size = $posttypes = $posts_in = $categories = $order = $orderby = $el_class = $el_id = $css = $css_animation = $link_image_start = '';
+$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
+extract( $atts );
 /**
- * Shortcode attributes
+ * Shortcode attributes.
  *
- * @var array $atts
  * @var string $title
  * @var string $type
  * @var string $count
@@ -32,12 +39,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $el_class
  * @var string $el_id
  * @var string $css
- * Shortcode class
- * @var WPBakeryShortCode_Vc_Posts_slider $this
+ * @var string $css_animation
  */
-$title = $type = $count = $interval = $slides_content = $slides_title = $link = $custom_links = $thumb_size = $posttypes = $posts_in = $categories = $order = $orderby = $el_class = $el_id = $css = $css_animation = $link_image_start = '';
-$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
-extract( $atts );
 
 $gal_images = '';
 $link_start = '';
@@ -94,7 +97,7 @@ if ( '' !== $count && ! is_numeric( $count ) ) {
 	$count = - 1;
 }
 
-if ( '0' !== $count && '' !== $count && is_numeric( $count ) ) {
+if ( '0' !== $count && '' !== $count ) {
 	$query_args['posts_per_page'] = $count;
 }
 
@@ -119,7 +122,7 @@ if ( '' !== $categories ) {
 	// http://snipplr.com/view/17434/wordpress-get-category-slug/.
 	$query_args['category_name'] = $gc;
 
-	$taxonomies = get_taxonomies( '', 'object' );
+	$taxonomies = get_taxonomies( [], 'objects' );
 	$query_args['tax_query'] = [ 'relation' => 'OR' ];
 	foreach ( $taxonomies as $t ) {
 		if ( in_array( $t->object_type[0], $pt, true ) ) {
@@ -133,7 +136,7 @@ if ( '' !== $categories ) {
 }
 
 // Order posts.
-if ( null !== $orderby ) {
+if ( '' !== $orderby ) {
 	$query_args['orderby'] = $orderby;
 }
 $query_args['order'] = $order;
@@ -176,15 +179,15 @@ while ( $my_query->have_posts() ) {
 	// Link logic.
 	if ( 'link_no' !== $link ) {
 		if ( 'link_post' === $link ) {
-			$link_image_start = '<a class="link_image" href="' . esc_url( get_permalink( $post_id ) ) . '" title="' . sprintf( esc_attr__( 'Permalink to %s', 'js_composer' ), the_title_attribute( 'echo=0' ) ) . '">';
+			$link_image_start = '<a class="link_image" href="' . esc_url( get_permalink( $post_id ) ) . '" title="' . sprintf( esc_attr__( 'Permalink to %s', 'js_composer' ), the_title_attribute( [ 'echo' => false ] ) ) . '">';
 		} elseif ( 'link_image' === $link ) {
 			$p_video = get_post_meta( $post_id, '_p_video', true );
 			if ( '' !== $p_video ) {
 				$p_link = $p_video;
 			} else {
-				$p_link = isset( $p_img_large[0] ) ? $p_img_large[0] : '';
+				$p_link = $p_img_large[0] ?? '';
 			}
-			$link_image_start = '<a class="link_image" href="' . esc_url( $p_link ) . '" ' . $pretty_rel_random . ' title="' . the_title_attribute( 'echo=0' ) . '" >';
+			$link_image_start = '<a class="link_image" href="' . esc_url( $p_link ) . '" ' . $pretty_rel_random . ' title="' . the_title_attribute( [ 'echo' => false ] ) . '" >';
 		} elseif ( 'custom_link' === $link ) {
 			if ( isset( $custom_links[ $i ] ) ) {
 				$slide_custom_link = $custom_links[ $i ];

@@ -7,11 +7,13 @@ use woocommerce_wpml;
 use wpdb;
 class ShippingMethod implements Translator {
 
-	use StoreInDefaultLanguage;
-
 	private $woocommerce_wpml;
 
 	private $wpdb;
+
+	private $shippingMethods = [];
+
+	private $titleRows = [];
 
 	public function __construct( woocommerce_wpml $woocommerce_wpml, wpdb $wpdb ) {
 		$this->woocommerce_wpml = $woocommerce_wpml;
@@ -36,7 +38,7 @@ class ShippingMethod implements Translator {
 			return;
 		}
 
-		$shippingMethod = \WC_Shipping_Zones::get_shipping_method( $shippingInstanceId );
+		$shippingMethod = $this->getShippingMethod( $shippingInstanceId );
 		if ( false === $shippingMethod ) {
 			return;
 		}
@@ -51,25 +53,14 @@ class ShippingMethod implements Translator {
 			return;
 		}
 
-		$itemShippingMethodData = $this->wpdb->get_row( $this->wpdb->prepare(
-			"SELECT s.value as originalMethodTitle, st.language as itemMethodTitleLanguage FROM {$this->wpdb->prefix}icl_strings AS s
-				LEFT JOIN {$this->wpdb->prefix}icl_string_translations AS st
-				ON st.string_id = s.id
-				WHERE s.context = %s
-				AND st.value = %s
-				AND s.name = %s
-				LIMIT 1
-			",
-			\WCML_WC_Shipping::STRINGS_CONTEXT,
+		$itemShippingMethodData = $this->getTitleRow(
 			$shippingTitle,
 			str_replace( ':', '', $shippingId . $shippingInstanceId ) . \WCML_WC_Shipping::NAME_SUFFIX
-		) );
+		);
 
 		if ( ! $itemShippingMethodData ) {
 			return;
 		}
-
-		$this->maybeSaveItem( $item, $itemShippingMethodData->originalMethodTitle, $targetLanguage );
 
 		if ( $targetLanguage === $itemShippingMethodData->itemMethodTitleLanguage ) {
 			return;
@@ -82,6 +73,35 @@ class ShippingMethod implements Translator {
 				$targetLanguage
 			)
 		);
+	}
+
+	private function getShippingMethod( $instanceId ) {
+		if ( ! array_key_exists( $instanceId, $this->shippingMethods ) ) {
+			$this->shippingMethods[ $instanceId ] = \WC_Shipping_Zones::get_shipping_method( $instanceId );
+		}
+
+		return $this->shippingMethods[ $instanceId ];
+	}
+
+	private function getTitleRow( $title, $name ) {
+		$key = $name . "\0" . $title;
+		if ( ! array_key_exists( $key, $this->titleRows ) ) {
+			$this->titleRows[ $key ] = $this->wpdb->get_row( $this->wpdb->prepare(
+				"SELECT s.value as originalMethodTitle, st.language as itemMethodTitleLanguage FROM {$this->wpdb->prefix}icl_strings AS s
+					LEFT JOIN {$this->wpdb->prefix}icl_string_translations AS st
+					ON st.string_id = s.id
+					WHERE s.context = %s
+					AND st.value = %s
+					AND s.name = %s
+					LIMIT 1
+				",
+				\WCML_WC_Shipping::STRINGS_CONTEXT,
+				$title,
+				$name
+			) );
+		}
+
+		return $this->titleRows[ $key ];
 	}
 
 }

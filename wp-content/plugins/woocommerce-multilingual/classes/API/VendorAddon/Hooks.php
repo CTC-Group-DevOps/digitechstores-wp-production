@@ -6,6 +6,7 @@ use WPML\Element\API\Languages;
 use WPML\FP\Fns;
 use WPML\FP\Obj;
 use WPML\LIB\WP\Hooks as WpHooks;
+use WPML\TranslationRoles\Service\TranslatorCapability;
 use function WPML\Container\make;
 use function WPML\FP\invoke;
 use function WPML\FP\spreadArgs;
@@ -66,16 +67,16 @@ class Hooks implements \IWPML_Backend_Action {
 			! $user->has_cap( self::TRANSLATE_CAPABILITY )
 			|| $user->get( $languagePairsKey ) !== self::getAllLanguagePairsInDefault()
 		) {
-			$user->add_cap( self::TRANSLATE_CAPABILITY );
-			$user->update_meta( $languagePairsKey, self::getAllLanguagePairsInDefault() );
-
-			do_action( 'wpml_tm_ate_synchronize_translators' );
-			do_action( 'wpml_tm_add_translation_role', $user, self::TRANSLATE_CAPABILITY );
+			make( TranslatorCapability::class )->grant(
+				$user->ID,
+				[ Languages::getDefaultCode() => Languages::getSecondaryCodes() ],
+				TranslatorCapability::PAIRS_SET
+			);
 		}
 	}
 
 	private static function getAllLanguagePairsInDefault() {
-		return [ Languages::getDefaultCode() => array_fill_keys( Languages::getSecondaryCodes(), 1 ) ];
+		return array_filter( [ Languages::getDefaultCode() => array_fill_keys( Languages::getSecondaryCodes(), 1 ) ] );
 	}
 
 	public static function forceLanguagesColumnInProductsList( callable $isVendor ) {

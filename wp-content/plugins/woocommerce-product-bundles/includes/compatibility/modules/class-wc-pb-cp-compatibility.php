@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Composite Products Compatibility.
  *
- * @version 8.5.16
+ * @version 8.7.1
  */
 class WC_PB_CP_Compatibility {
 
@@ -1031,12 +1031,18 @@ class WC_PB_CP_Compatibility {
 
 			$bundled_weight = 0.0;
 			$bundled_value  = 0.0;
-			$bundle_totals  = array(
-				'line_subtotal'     => $cart_item['line_subtotal'],
-				'line_total'        => $cart_item['line_total'],
-				'line_subtotal_tax' => $cart_item['line_subtotal_tax'],
-				'line_tax'          => $cart_item['line_tax'],
-				'line_tax_data'     => $cart_item['line_tax_data'],
+
+			$container_has_totals = isset( $cart_item['line_total'], $cart_item['line_subtotal'] );
+
+			$bundle_totals = array(
+				'line_subtotal'     => $cart_item['line_subtotal'] ?? null,
+				'line_total'        => $cart_item['line_total'] ?? null,
+				'line_subtotal_tax' => $cart_item['line_subtotal_tax'] ?? null,
+				'line_tax'          => $cart_item['line_tax'] ?? null,
+				'line_tax_data'     => $cart_item['line_tax_data'] ?? array(
+					'subtotal' => array(),
+					'total'    => array(),
+				),
 			);
 
 			foreach ( wc_pb_get_bundled_cart_items( $cart_item, WC()->cart->cart_contents, true ) as $child_item_key ) {
@@ -1058,7 +1064,8 @@ class WC_PB_CP_Compatibility {
 				 * 3. When a different instance of WC_Cart is used (e.g., Cloning the instance like PayPal Payments does when simulating the cart on Product pages + one of the above conditions is met).
 				 */
 				if ( ! isset( $child_cart_item_data['data'] ) || ! isset( $child_cart_item_data['line_total'] ) || ! isset( $child_cart_item_data['line_subtotal'] ) ) {
-					if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+					// Early package lookups can see both lines before totals exist.
+					if ( defined( 'WP_DEBUG' ) && WP_DEBUG && ( $container_has_totals || ! isset( $child_cart_item_data['data'] ) ) ) {
 						_doing_it_wrong( __FUNCTION__, 'Skipping child. Bundled products must have calculated totals and an instantiated Product.', '8.5.5' );
 					}
 
@@ -1131,7 +1138,7 @@ class WC_PB_CP_Compatibility {
 
 		if ( false !== self::$current_component ) {
 			/* translators: %s: Component title */
-			$message = sprintf( __( 'Please check your &quot;%1$s&quot; configuration: %2$s', 'woocommerce-composite-products' ), self::$current_component->get_title( true ), $message ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch
+			$message = sprintf( __( 'Please check your &quot;%1$s&quot; configuration: %2$s', 'woocommerce-composite-products' ), self::$current_component->get_title(), $message ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch
 		}
 
 		return $message;
@@ -1398,7 +1405,7 @@ class WC_PB_CP_Compatibility {
 
 		$component_configuration = $args['configuration'][ $component->get_id() ];
 		$component_option_id     = $component_configuration['product_id'];
-		$component_quantity      = isset( $component_configuration['quantity'] ) ? absint( $component_configuration['quantity'] ) : $component->get_quantity();
+		$component_quantity      = isset( $component_configuration['quantity'] ) ? absint( $component_configuration['quantity'] ) : $component->get_quantity( 'min' );
 		$component_option        = $component->get_option( $component_option_id );
 
 		$bundle_args = array(
@@ -1407,7 +1414,8 @@ class WC_PB_CP_Compatibility {
 
 		WC_PB_Compatibility::$bundle_prefix = $component->get_id();
 
-		$add_to_order = WC_PB()->order->add_bundle_to_order( $component_option->get_product(), $order, $quantity = 1, $bundle_args );
+		// Add the component quantity for each composite, as Composite Products adds every other component.
+		$add_to_order = WC_PB()->order->add_bundle_to_order( $component_option->get_product(), $order, $component_quantity * $quantity, $bundle_args );
 
 		WC_PB_Compatibility::$bundle_prefix = '';
 

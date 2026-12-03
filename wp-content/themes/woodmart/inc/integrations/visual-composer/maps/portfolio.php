@@ -76,7 +76,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_portfolio' ) ) {
 						esc_html__( 'p', 'woodmart' )    => 'p',
 						esc_html__( 'span', 'woodmart' ) => 'span',
 					),
-					'std'              => 'h4',
+					'settings'         => array( 'default' => 'h4' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -148,7 +148,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_portfolio' ) ) {
 						'5' => '5',
 						'6' => '6',
 					),
-					'std'              => '3',
+					'settings'         => array( 'default' => '3' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => 'grid',
@@ -171,7 +171,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_portfolio' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => 'grid',
@@ -194,7 +194,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_portfolio' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => 'grid',
@@ -230,7 +230,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_portfolio' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_tabs',
 						'value'   => array( 'desktop' ),
@@ -249,7 +249,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_portfolio' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_tabs',
 						'value'   => array( 'tablet' ),
@@ -268,7 +268,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_portfolio' ) ) {
 						20 => 20,
 						30 => 30,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_tabs',
 						'value'   => array( 'mobile' ),

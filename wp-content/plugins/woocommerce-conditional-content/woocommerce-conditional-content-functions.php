@@ -113,3 +113,44 @@ function wc_conditional_content_get_product_types() {
 		)
 	);
 }
+
+/**
+ * Does the current request - or the given subject - satisfy a saved condition set?
+ *
+ * The public face of the rules engine (spec §4.2): resolve the set, collect
+ * the facts its rules declare, decide. A set that does not exist, is not
+ * published, or is some other post type never matches. A published set with no
+ * stored rules never matches: an empty gate is closed. The editor never stores
+ * an empty set (removing every rule saves an Always rule), so this only applies
+ * to sets created in code.
+ *
+ * Outside a front-end request pass a `WCCC_Subject`; without one, product and
+ * cart rules see nothing and fail closed, and user rules see a logged-out visitor.
+ *
+ * After `switch_to_blog()` the set is read from the switched blog while the
+ * default subject still reflects the current request's user, cart and product.
+ *
+ * Line-item rules (`cart_line_item_*`) describe a cart line passed by a hook;
+ * through this function with no such argument they behave as they always have
+ * on a non-line-item hook (quantity reads as 0).
+ *
+ * @param int|float|string|WP_Post $set     Condition set ID, slug, or post.
+ * @param WCCC_Subject|null        $subject What is being evaluated; null means the current request.
+ * @return bool
+ * @since 3.0.0
+ */
+function wccc_matches( $set, ?WCCC_Subject $subject = null ): bool {
+	$post = WCCC_Condition_Sets::resolve( $set );
+
+	if ( null === $post ) {
+		return false;
+	}
+
+	$rules = WCCC_Condition_Sets::rules( $post );
+
+	if ( empty( $rules ) ) {
+		return false;
+	}
+
+	return WCCC_Evaluator::evaluate( $rules, $subject ?? WCCC_Subject::from_globals() );
+}

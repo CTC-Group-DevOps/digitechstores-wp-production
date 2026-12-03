@@ -9,7 +9,7 @@
 @vc-welcome-header-font-size: 26px;
 @vc-welcome-header-line-height: 36px;
 @vc-welcome-header-font-color: #34444B;
-
+@vc-welcome-add-element-control-size: 32px;
 
 .vc_welcome {
   margin: @vc-welcome-margin;
@@ -100,21 +100,19 @@
 .vc_add-element-not-empty-button {
   display: inline-block;
   position: relative;
-  font-size: 18px;
-  color: #FFFFFF !important; // override theme color
-  width: 39px;
-  height: 38px;
-  -webkit-box-shadow: none !important;
-  -moz-box-shadow: none !important;
+  font-size: 14px;
+  color: @white !important; // override theme color
+  width: @vc-welcome-add-element-control-size;
+  height: @vc-welcome-add-element-control-size;
   box-shadow: none !important;
-  background-color: #C9C9C9;
+  background-color: @vc-welcome-border;
   cursor: pointer;
   border: none !important;
-  .border-radius(5px);
+  .border-radius(@vc_border_radius);
   .transition(background-color 0.5s);
   &:hover {
     background-color: #E4E4E4;
-    color: #FFFFFF;
+    color: @white;
   }
 
   .vc-composer-icon {
@@ -132,10 +130,6 @@
     display: none;
   }
   .compose-mode & {
-    font-size: 14px;
-    width: 32px;
-    height: 32px;
-    .border-radius(3px);
     .vc_welcome-icon-be {
       display: none;
     }

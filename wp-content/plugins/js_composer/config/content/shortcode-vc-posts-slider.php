@@ -89,7 +89,9 @@ $params = [
 		'param_name' => 'slides_title',
 		'description' => esc_html__( 'If selected, title will be printed before the teaser text.', 'js_composer' ),
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => true ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'dependency' => [
 			'element' => 'slides_content',
 			'value' => [ 'teaser' ],
@@ -174,6 +176,7 @@ $params = [
 		'description' => esc_html__( 'Enter text used as widget title (Note: located above content element).', 'js_composer' ),
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Posts slider', 'js_composer' ),
@@ -182,6 +185,13 @@ return [
 	'element_default_class' => 'wpb_content_element',
 	'category' => esc_html__( 'Content', 'js_composer' ),
 	'description' => esc_html__( 'Slider with WP Posts', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_flexslider.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+	],
 	'params' => array_merge( $params, vc_config()->get_general_advanced_settings(), vc_config()->get_design_options_tab( [ 'margin-bottom' => '35px' ] ), vc_config()->get_css_animation_config() ),
 	'sections' => array_merge( [ 'general', 'types', 'description', 'categories' ], vc_config()->get_advanced_sections() ),
 ];

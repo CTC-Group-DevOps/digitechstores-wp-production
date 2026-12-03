@@ -129,7 +129,24 @@ class Hooks implements \IWPML_Action, IStandAloneAction {
 			];
 		};
 
-		return wpml_collect( get_woocommerce_currencies() )->map( $buildCurrency )->values()->toArray();
+		$currencies = wpml_collect( get_woocommerce_currencies() )->map( $buildCurrency )->values()->toArray();
+
+		return self::sortByLabel( $currencies );
+	}
+
+	private static function sortByLabel( array $currencies ) {
+		$collator = class_exists( '\Collator' ) ? collator_create( get_user_locale() ) : null;
+
+		usort(
+			$currencies,
+			function ( $a, $b ) use ( $collator ) {
+				return $collator
+					? (int) collator_compare( $collator, $a->label, $b->label )
+					: strcasecmp( $a->label, $b->label );
+			}
+		);
+
+		return $currencies;
 	}
 
 	private function getLanguages() {
@@ -261,7 +278,7 @@ class Hooks implements \IWPML_Action, IStandAloneAction {
 			'labelPaymentGateways'           => __( 'Payment Gateways', 'woocommerce-multilingual' ),
 			/* translators: %s is a currency code */
 			'placeholderCustomSettings'      => __( 'Custom settings for %s', 'woocommerce-multilingual' ),
-			'linkUrlLearn'                   => $trackingLink->getWcmlMultiCurrencyDoc( '#payment-gateways-settings' ),
+			'linkUrlLearn'                   => $trackingLink->getWcmlMultiCurrencyDoc( '#payment-gateways-per-country-and-currency' ),
 			/* translators: Link text that opens the WPML documentation. Verb phrase, imperative. */
 			'linkLabelLearn'                 => __( 'Learn more', 'woocommerce-multilingual' ),
 			/* translators: Error shown under a field of the currency settings when what was typed is not a number. */
@@ -286,6 +303,8 @@ class Hooks implements \IWPML_Action, IStandAloneAction {
 			'labelSpecificCountries'         => __( 'Specific countries', 'woocommerce-multilingual' ),
 			/* translators: Label above the dropdown that decides what picks the shopper's currency; the sentence continues with the choice made in the dropdown. */
 			'labelModeSelect'                => __( 'Show currencies based on', 'woocommerce-multilingual' ),
+			/* translators: Hint under the "Show currencies based on" options while none is chosen yet. Two short sentences; the first one is an imperative. */
+			'labelModeSelectHint'            => __( 'Choose one option to start. Then you can add a secondary currency.', 'woocommerce-multilingual' ),
 			/* translators: Tooltip on the disabled "Site Language" option, shown when WPML is not installed. A link with the buy text follows it. */
 			'labelSiteLanguageTooltip'       => esc_html__( "You need the WPML plugin to make your store multilingual and display currencies based on site language. Don't have it yet?", 'woocommerce-multilingual' ) . '<br />' .
 												/* translators: Link text at the end of the tooltip about the missing WPML plugin; it opens the WPML shop. Verb phrase, imperative. */

@@ -1,19 +1,29 @@
 <?php
 
-use function WCML\functions\isStandAlone;
+use WCML\Utilities\Resources;
+use WCML\PaymentGateways\BacsAccountCurrencies;
+use WCML\PaymentGateways\BacsChosenAccount;
 use WCML\PaymentGateways\Strings;
+use WCML\Orders\Helper as OrdersHelper;
 use WCML\StandAlone\NullSitePress;
+use WCML\Utilities\RequestValue;
 use WCML\Utilities\WcAdminPages;
-use WPML\API\Sanitize;
 use WPML\Collect\Support\Collection;
 use WPML\Core\ISitePress;
 use WPML\FP\Fns;
+use function WCML\functions\isStandAlone;
 
 class WCML_WC_Gateways {
 
 	const WCML_BACS_ACCOUNTS_CURRENCIES_OPTION = 'wcml_bacs_accounts_currencies';
 
 	private $current_language;
+
+	private $email_instructions;
+
+	private $switched_for_order_details = false;
+
+	private $gateway_ids_by_option_key = [];
 
 	private $woocommerce_wpml;
 	private $sitepress;
@@ -39,12 +49,17 @@ class WCML_WC_Gateways {
 		}
 
 		add_action( 'woocommerce_update_options_payment_gateways_bacs', [ $this, 'save_bacs_gateway_currency' ] );
+
+		add_filter( 'pre_update_option_woocommerce_bacs_accounts', [ BacsAccountCurrencies::class, 'rekeyBeforeAccountsUpdate' ], 10, 2 );
+		add_filter( 'pre_update_option_woocommerce_bacs_accounts', [ BacsChosenAccount::class, 'rekeyBeforeAccountsUpdate' ], 10, 2 );
 	}
 
 	public function on_init_hooks() {
-		add_filter( 'woocommerce_gateway_title', [ $this, 'translate_gateway_title' ], 10, 2 );
-		add_filter( 'woocommerce_gateway_description', [ $this, 'translate_gateway_description' ], 10, 2 );
+		add_filter( 'woocommerce_gateway_title', [ $this, 'filter_gateway_title' ], 10, 2 );
+		add_filter( 'woocommerce_gateway_description', [ $this, 'filter_gateway_description' ], 10, 2 );
 		add_filter( 'woocommerce_paypal_payments_gateway_description', [ $this, 'translate_paypal_payments_gateway_description' ], 10, 2 );
+		add_action( 'woocommerce_email_before_order_table', [ $this, 'set_email_instructions_in_current_language' ], 9, 2 );
+		add_action( 'woocommerce_email_before_order_table', [ $this, 'restore_email_instructions' ], 11, 0 );
 
 		if ( WcAdminPages::isPaymentSettings() ) {
 			$this->load_bacs_gateway_currency_selector_hooks();
@@ -73,6 +88,7 @@ class WCML_WC_Gateways {
 
 			if ( is_admin() ) {
 				$this->register_gateway_settings_strings( $load_gateway->id, $load_gateway->settings );
+				$this->add_gateway_settings_save_hooks( $load_gateway );
 			}
 			$this->payment_gateways_filters( $load_gateway );
 			$load_gateways[ $key ] = $load_gateway;
@@ -95,6 +111,29 @@ class WCML_WC_Gateways {
 				}
 			}
 		}
+	}
+
+	private function add_gateway_settings_save_hooks( $gateway ) {
+		if ( ! method_exists( $gateway, 'get_option_key' ) ) {
+			return;
+		}
+
+		$option_key = $gateway->get_option_key();
+
+		$this->gateway_ids_by_option_key[ $option_key ] = $gateway->id;
+
+		add_action( 'add_option_' . $option_key, [ $this, 'register_gateway_settings_strings_on_add' ], 10, 2 );
+		add_action( 'update_option_' . $option_key, [ $this, 'register_gateway_settings_strings_on_update' ], 10, 3 );
+	}
+
+	public function register_gateway_settings_strings_on_add( $option, $value ) {
+		if ( isset( $this->gateway_ids_by_option_key[ $option ] ) && is_array( $value ) ) {
+			$this->register_gateway_settings_strings( $this->gateway_ids_by_option_key[ $option ], $value );
+		}
+	}
+
+	public function register_gateway_settings_strings_on_update( $old_value, $value, $option ) {
+		$this->register_gateway_settings_strings_on_add( $option, $value );
 	}
 
 	public function payment_gateways_filters( $gateway ) {
@@ -123,6 +162,65 @@ class WCML_WC_Gateways {
 		return $this->get_translated_gateway_string( $title, $gateway_id, 'title' );
 	}
 
+	public function filter_gateway_title( $title, $gateway_id ) {
+		return $this->get_gateway_text_in_current_language( $title, $gateway_id, 'title' );
+	}
+
+	public function filter_gateway_description( $description, $gateway_id ) {
+		return $this->get_gateway_text_in_current_language( $description, $gateway_id, 'description' );
+	}
+
+	public function set_email_instructions_in_current_language( $order, $sent_to_admin = false ) {
+		$this->restore_email_instructions();
+
+		if ( $sent_to_admin || ! $order instanceof WC_Order ) {
+			return;
+		}
+
+		$gateway = wc_get_payment_gateway_by_order( $order );
+
+		if ( ! $gateway instanceof WC_Payment_Gateway || ! isset( $gateway->instructions ) || ! is_string( $gateway->instructions ) ) {
+			return;
+		}
+
+		$this->email_instructions = [ $gateway, $gateway->instructions ];
+		$gateway->instructions    = $this->get_gateway_text_in_current_language( $gateway->instructions, $gateway->id, 'instructions' );
+	}
+
+	public function restore_email_instructions() {
+		if ( $this->email_instructions ) {
+			list( $gateway, $instructions ) = $this->email_instructions;
+			$gateway->instructions          = $instructions;
+			$this->email_instructions       = null;
+		}
+	}
+
+	private function get_gateway_text_in_current_language( $incoming, $gateway_id, $key ) {
+		$settings = get_option( 'woocommerce_' . $gateway_id . '_settings', [] );
+		$original = is_array( $settings ) ? ( $settings[ $key ] ?? null ) : null;
+
+		if ( ! is_string( $original ) || '' === $original ) {
+			return $incoming;
+		}
+
+		$language         = $this->sitepress->get_current_language();
+		$default_language = $this->sitepress->get_default_language();
+
+		if ( 'all' === $language || $default_language === $language ) {
+			return $original;
+		}
+
+		$translated = apply_filters(
+			'wpml_translate_single_string',
+			$original,
+			Strings::TRANSLATION_DOMAIN,
+			Strings::getStringName( $gateway_id, $key ),
+			$language
+		);
+
+		return is_string( $translated ) && $translated !== $original ? $translated : $incoming;
+	}
+
 	public function translate_paypal_payments_gateway_description( $description, $gateway ) {
 		$id = \WPML\FP\Obj::prop( 'id', $gateway );
 		if ( is_null( $id ) ) {
@@ -140,32 +238,41 @@ class WCML_WC_Gateways {
 		return $this->get_translated_gateway_string( $instructions, $gateway_id, 'instructions' );
 	}
 
-	public function get_translated_gateway_string( $string, $gateway_id, $name ) {
-		if ( ! is_string( $string ) ) {  
-			return $string;
+	public function get_translated_gateway_string_in_current_language( $text, $gateway_id, $name ) {
+		$language = $this->sitepress->get_current_language();
+		if ( 'all' === $language ) {
+			$language = $this->sitepress->get_default_language();
 		}
 
-		$gatewayLanguage  = $this->get_current_gateway_language();
+		return $this->get_translated_gateway_string( $text, $gateway_id, $name, $language );
+	}
+
+	public function get_translated_gateway_string( $text, $gateway_id, $name, $language = null ) {
+		if ( ! is_string( $text ) ) {  
+			return $text;
+		}
+
+		$gatewayLanguage  = null !== $language ? $language : $this->get_current_gateway_language();
 		$translatedString = apply_filters(
 			'wpml_translate_single_string',
-			$string,
+			$text,
 			Strings::TRANSLATION_DOMAIN,
 			Strings::getStringName( $gateway_id, $name ),
 			$gatewayLanguage
 		);
 
-		if ( $translatedString !== $string ) {
+		if ( $translatedString !== $text ) {
 			return $translatedString;
 		}
 
 		if ( $this->isSendingOrderDetails() ) {
-			$this->sitepress->switch_lang( $gatewayLanguage );
+			$this->switch_to_order_language_until_details_are_sent( $gatewayLanguage );
 		}
 
 		if ( 'cheque' === $gateway_id && 'title' === $name ) {
-			$translatedString = _x( $string, 'Check payment method', 'woocommerce' );
+			$translatedString = _x( $text, 'Check payment method', 'woocommerce' );
 		} else {
-			$translatedString = __( $string, 'woocommerce' );
+			$translatedString = __( $text, 'woocommerce' );
 		}
 
 		return $translatedString;
@@ -196,11 +303,25 @@ class WCML_WC_Gateways {
 		return 'woocommerce_refund_line_items' === $postData->get( 'action' );
 	}
 
+	private function switch_to_order_language_until_details_are_sent( $language ) {
+		if ( $this->switched_for_order_details || ! $language ) {
+			return;
+		}
+
+		$this->sitepress->switch_lang( $language );
+		$this->switched_for_order_details = true;
+		add_action( 'woocommerce_after_resend_order_email', [ $this, 'restore_language_after_order_details' ], PHP_INT_MAX, 0 );
+	}
+
+	public function restore_language_after_order_details() {
+		if ( $this->switched_for_order_details ) {
+			$this->sitepress->switch_lang();
+			$this->switched_for_order_details = false;
+		}
+	}
+
 	private function isSendingOrderDetails() {
-		$postData = wpml_collect( $_POST );
-		return $postData->get( 'post_ID' )
-			&& 'shop_order' === $postData->get( 'post_type' )
-			&& 'send_order_details' === $postData->get( 'wc_order_action' );
+		return OrdersHelper::isSendingOrderDetails( wpml_collect( $_POST ) );
 	}
 
 
@@ -208,23 +329,17 @@ class WCML_WC_Gateways {
 
 		if ( $postData->get( 'post_ID' ) ) {
 
-			$is_saving_new_order = wpml_collect( [
-				'auto-draft',
-				'draft'
-			] )->contains( $postData->get( 'post_status' ) )
-				&& 'editpost' === $postData->get( 'action' )
+			$is_saving_new_order = RequestValue::isOneOf( $postData->get( 'post_status' ), [ 'auto-draft', 'draft' ] )
+				&& in_array( $postData->get( 'action' ), [ 'editpost', 'edit_order' ], true )
 				&& $postData->get( 'save' );
 			if ( $is_saving_new_order && isset( $_COOKIE[ WCML_Orders::DASHBOARD_COOKIE_NAME ] ) ) {
-				return $_COOKIE[ WCML_Orders::DASHBOARD_COOKIE_NAME ];
+				return sanitize_key( wp_unslash( $_COOKIE[ WCML_Orders::DASHBOARD_COOKIE_NAME ] ) );
 			}
 
-			$is_order_emails_status = wpml_collect( [
-				'wc-completed',
-				'wc-processing',
-				'wc-refunded',
-				'wc-on-hold',
-				'wc-cancelled',
-			] )->contains( $postData->get( 'order_status' ) );
+			$is_order_emails_status = RequestValue::isOneOf(
+				$postData->get( 'order_status' ),
+				[ 'wc-completed', 'wc-processing', 'wc-refunded', 'wc-on-hold', 'wc-cancelled' ]
+			);
 
 			$is_send_order_details_action = $this->isSendingOrderDetails();
 			if ( $is_order_emails_status || $is_send_order_details_action ) {
@@ -239,11 +354,8 @@ class WCML_WC_Gateways {
 
 		$getData = wpml_collect( $_GET );
 		if ( $getData->isNotEmpty() ) {
-			$is_order_ajax_action = 'woocommerce_mark_order_status' === $getData->get( 'action' ) && wpml_collect( [
-				'completed',
-				'processing',
-				'cancelled',
-			] )->contains( $getData->get( 'status' ) );
+			$is_order_ajax_action = 'woocommerce_mark_order_status' === $getData->get( 'action' )
+				&& RequestValue::isOneOf( $getData->get( 'status' ), [ 'completed', 'processing', 'cancelled' ] );
 			if ( $is_order_ajax_action && $getData->get( 'order_id' ) ) {
 				return WCML_Orders::getLanguage( (int) $getData->get( 'order_id' ) );
 			}
@@ -264,7 +376,30 @@ class WCML_WC_Gateways {
 			return;
 		}
 
-		update_option( self::WCML_BACS_ACCOUNTS_CURRENCIES_OPTION, array_map( [ Sanitize::class, 'string' ], wp_unslash( $_POST['bacs-currency'] ) ) );
+		$posted = function ( $field ) {
+			return isset( $_POST[ $field ] ) && is_array( $_POST[ $field ] ) ? wp_unslash( $_POST[ $field ] ) : [];
+		};
+
+		$names    = $posted( 'bacs_account_name' );
+		$numbers  = $posted( 'bacs_account_number' );
+		$sorts    = $posted( 'bacs_sort_code' );
+		$ibans    = $posted( 'bacs_iban' );
+		$accounts = [];
+		$changes  = [];
+
+		foreach ( $posted( 'bacs-currency' ) as $row => $currency ) {
+			$account    = [
+				'account_name'   => $names[ $row ] ?? '',
+				'account_number' => $numbers[ $row ] ?? '',
+				'sort_code'      => $sorts[ $row ] ?? '',
+				'iban'           => $ibans[ $row ] ?? '',
+			];
+			$accounts[] = $account;
+
+			$changes[ BacsAccountCurrencies::getKey( $account ) ] = is_string( $currency ) ? $currency : '';
+		}
+
+		BacsAccountCurrencies::save( $accounts, $changes );
 	}
 
 	public function get_gateway_text_keys_to_translate() {
@@ -273,12 +408,11 @@ class WCML_WC_Gateways {
 
 	public function append_currency_selector_to_bacs_account_settings() {
 
-		$template_loader        = new WPML_Twig_Template_Loader( [ $this->sitepress->get_wp_api()->constant( 'WCML_PLUGIN_PATH' ) . '/templates/multi-currency/' ] );
-		$currencies_dropdown_ui = new WCML_Currencies_Dropdown_UI( $template_loader );
+		$currencies_dropdown_ui = new WCML_Currencies_Dropdown_UI( [ WCML_PLUGIN_PATH . '/templates/multi-currency/' ] );
 
 		list( $default_dropdown, $currencies_output ) = $this->get_dropdown( $currencies_dropdown_ui );
 
-		wp_enqueue_script( 'wcml-bacs-accounts-currencies', WCML_PLUGIN_URL . '/res/js/bacs-accounts-currencies' . WCML_JS_MIN . '.js', [ 'jquery' ], WCML_VERSION, true );
+		wp_enqueue_script( 'wcml-bacs-accounts-currencies', WCML_PLUGIN_URL . '/res/js/bacs-accounts-currencies' . WCML_JS_MIN . '.js', [ 'jquery' ], Resources::getAssetVersion( '/res/js/bacs-accounts-currencies' . WCML_JS_MIN . '.js' ), true );
 		wp_localize_script(
 			'wcml-bacs-accounts-currencies',
 			'wcml_data',
@@ -296,14 +430,15 @@ class WCML_WC_Gateways {
 		$bacs_settings            = get_option( 'woocommerce_bacs_accounts', [] );
 		$active_currencies        = $this->woocommerce_wpml->multi_currency->get_currency_codes();
 		$default_currency         = wcml_get_woocommerce_currency_option();
-		$bacs_accounts_currencies = get_option( self::WCML_BACS_ACCOUNTS_CURRENCIES_OPTION, [] );
+		$bacs_accounts_currencies = BacsAccountCurrencies::get( is_array( $bacs_settings ) ? $bacs_settings : [] );
 		$currencies_output        = [];
 
 		$default_dropdown = $currencies_dropdown_ui->get( $active_currencies, $default_currency );
 
 		if ( $bacs_settings ) {
 			foreach ( $bacs_settings as $id => $account_settings ) {
-				$currencies_output[ $id ] = isset( $bacs_accounts_currencies[ $id ] ) ? $currencies_dropdown_ui->get( $active_currencies, $bacs_accounts_currencies[ $id ] ) : $default_dropdown;
+				$currency                 = BacsAccountCurrencies::getCurrency( $account_settings, $bacs_accounts_currencies );
+				$currencies_output[ $id ] = '' !== $currency ? $currencies_dropdown_ui->get( $active_currencies, $currency ) : $default_dropdown;
 			}
 		} else {
 			$currencies_output[] = $default_dropdown;

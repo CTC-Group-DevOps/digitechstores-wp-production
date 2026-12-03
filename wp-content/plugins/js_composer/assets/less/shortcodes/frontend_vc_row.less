@@ -21,6 +21,7 @@
   > .vc_vc_column,
   > .vc_vc_column_inner {
     > .vc_column_container {
+      box-sizing: border-box;
       padding-left: ~"calc(var(--wpb-column-gap) / 2)";
       padding-right: ~"calc(var(--wpb-column-gap) / 2)";
     }
@@ -39,6 +40,7 @@
     > .vc_vc_column,
     > .vc_vc_column_inner {
       > .vc_column_container {
+        box-sizing: border-box;
         padding-left: unit((@spacing/2), px);
         padding-right: unit((@spacing/2), px);
       }
@@ -171,6 +173,11 @@
 // fix for empty col
 .vc_empty-element > .vc_column-inner {
   min-height: 100px;
+}
+
+// empty col has no content to offset, fill padding only inflates the placeholder (#4572)
+.compose-mode .vc_element.vc_empty > .vc_col-has-fill > .vc_column-inner {
+  padding-top: 0;
 }
 
 // row fills

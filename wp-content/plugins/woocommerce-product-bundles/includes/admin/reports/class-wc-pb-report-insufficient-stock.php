@@ -20,7 +20,7 @@ if ( ! class_exists( 'WC_Report_Stock' ) ) {
  *
  * Handles reporting of bundles with an "Insufficient stock" status.
  *
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_Report_Insufficient_Stock extends WC_Report_Stock {
 
@@ -50,6 +50,11 @@ class WC_PB_Report_Insufficient_Stock extends WC_Report_Stock {
 	public function get_items( $current_page, $per_page ) {
 
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$this->max_items = 0;
 		$this->items     = array();

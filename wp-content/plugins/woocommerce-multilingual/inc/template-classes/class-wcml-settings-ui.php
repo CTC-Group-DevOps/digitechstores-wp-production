@@ -2,7 +2,6 @@
 
 use WCML\Reviews\AllLanguagesSetting;
 use WCML\Reviews\Translations\AutomaticTranslation;
-use WPML\Core\Twig_SimpleFunction;
 
 class WCML_Settings_UI extends WCML_Templates_Factory {
 
@@ -10,19 +9,10 @@ class WCML_Settings_UI extends WCML_Templates_Factory {
 	private $sitepress;
 
 	public function __construct( woocommerce_wpml $woocommerce_wpml, \WPML\Core\ISitePress $sitepress ) {
-
-		$functions = [
-			new Twig_SimpleFunction( 'wp_do_action', [ $this, 'wp_do_action' ] ),
-		];
-
-		parent::__construct( $functions );
+		parent::__construct();
 
 		$this->woocommerce_wpml = $woocommerce_wpml;
 		$this->sitepress        = $sitepress;
-	}
-
-	public function wp_do_action( $hook ) {
-		do_action( $hook );
 	}
 
 	public function get_model() {
@@ -32,6 +22,7 @@ class WCML_Settings_UI extends WCML_Templates_Factory {
 				'action'                => admin_url( 'admin-post.php' ),
 				'command_action'        => WCML_Requests::SAVE_ACTION,
 				'redirect_to'           => isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '',
+				'translation_interface' => false,
 
 				'synchronization'       => [
 					/* translators: Heading of the section of the plugin's settings that copies product properties to the translations. */
@@ -138,7 +129,6 @@ class WCML_Settings_UI extends WCML_Templates_Factory {
 					),
 				],
 
-				'nonce'                 => wp_nonce_field( 'wcml_save_settings_nonce', 'wcml_nonce', true, false ),
 				/* translators: Button label that stores the settings of the screen. Verb phrase, imperative. */
 				'save_label'            => __( 'Save changes', 'woocommerce-multilingual' ),
 
@@ -197,7 +187,7 @@ class WCML_Settings_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'settings-ui.twig';
+		return 'settings-ui.php';
 	}
 
 

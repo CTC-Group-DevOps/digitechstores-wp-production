@@ -60,7 +60,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_gallery' ) ) {
 						esc_html__( 'Aspect ratio', 'woodmart' ) => 'aspect_ratio',
 						esc_html__( 'Custom', 'woodmart' ) => 'custom',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -325,7 +325,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_gallery' ) ) {
 						'20' => '20',
 						'30' => '30',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element'            => 'view',
 						'value_not_equal_to' => array( 'justified' ),
@@ -348,7 +348,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_gallery' ) ) {
 						'20' => '20',
 						'30' => '30',
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element'            => 'view',
 						'value_not_equal_to' => array( 'justified' ),
@@ -388,7 +388,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_gallery' ) ) {
 						'5' => '5',
 						'6' => '6',
 					),
-					'std'              => '3',
+					'settings'         => array( 'default' => '3' ),
 					'dependency'       => array(
 						'element' => 'view',
 						'value'   => array( 'grid', 'masonry' ),
@@ -411,7 +411,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_gallery' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'view',
 						'value'   => array( 'grid', 'masonry' ),
@@ -434,7 +434,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_gallery' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'view',
 						'value'   => array( 'grid', 'masonry' ),
@@ -463,7 +463,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_gallery' ) ) {
 						'center' => WOODMART_ASSETS_IMAGES . '/settings/content-align/horizontal/center.png',
 						'right'  => WOODMART_ASSETS_IMAGES . '/settings/content-align/horizontal/right.png',
 					),
-					'std'              => 'center',
+					'settings'         => array( 'default' => 'center' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column content-position',
 					'dependency'       => array(
@@ -485,7 +485,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_gallery' ) ) {
 						'middle' => WOODMART_ASSETS_IMAGES . '/settings/content-align/vertical/middle.png',
 						'bottom' => WOODMART_ASSETS_IMAGES . '/settings/content-align/vertical/bottom.png',
 					),
-					'std'              => 'middle',
+					'settings'         => array( 'default' => 'middle' ),
 					'wood_tooltip'     => true,
 					'edit_field_class' => 'vc_col-sm-6 vc_column content-position',
 					'dependency'       => array(
@@ -629,3 +629,130 @@ if ( ! function_exists( 'woodmart_get_vc_map_gallery' ) ) {
 		);
 	}
 }
+
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound, PEAR.NamingConventions.ValidClassName.Invalid, Universal.Files.SeparateFunctionsFromOO.Mixed, Generic.Files.OneObjectStructurePerFile.MultipleFound, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
+
+if ( class_exists( 'WPBakeryShortCode' ) ) {
+	/**
+	 * Shortcode name must be in format: WPBakeryShortCode_[your_base_name_from_mapping]
+	 *
+	 * Shows the images preview in the backend editor, like the default WPBakery "Image Gallery" element.
+	 */
+	class WPBakeryShortCode_woodmart_gallery extends WPBakeryShortCode {
+		/**
+		 * Images preview HTML.
+		 *
+		 * @var string
+		 */
+		protected $images_preview = '';
+
+		/**
+		 * Whether gallery has images.
+		 *
+		 * @var bool
+		 */
+		protected $has_images = false;
+
+		/**
+		 * Whether the WPBakery backend editor supports the new element view (WPBakery 9.1+).
+		 *
+		 * @return bool
+		 */
+		protected function is_preview_supported() {
+			return method_exists( $this, 'output_compact_view_icon' ) && function_exists( 'wpb_getImageBySize' );
+		}
+
+		/**
+		 * Get element holder. Adds default "Image Gallery" class to reuse WPBakery backend styles and scripts.
+		 *
+		 * @param string $width Element width.
+		 * @return string
+		 */
+		public function getElementHolder( $width ) {
+			$output = parent::getElementHolder( $width );
+
+			if ( ! $this->is_preview_supported() ) {
+				return $output;
+			}
+
+			return str_replace( 'class="wpb_woodmart_gallery ', 'class="wpb_woodmart_gallery wpb_vc_gallery ', $output );
+		}
+
+		/**
+		 * Render params holders.
+		 *
+		 * @param array $atts Shortcode attributes.
+		 * @return string
+		 */
+		protected function paramsHtmlHolders( $atts ) {
+			$this->images_preview = '';
+			$this->has_images     = false;
+
+			return parent::paramsHtmlHolders( $atts );
+		}
+
+		/**
+		 * Render single param holder. Collects images preview for the "images" param.
+		 *
+		 * @param array  $param Param settings.
+		 * @param string $value Param value.
+		 * @return string
+		 */
+		public function singleParamHtmlHolder( $param, $value ) {
+			if ( ! $this->is_preview_supported() || 'attach_images' !== ( $param['type'] ?? '' ) || 'images' !== ( $param['param_name'] ?? '' ) ) {
+				return parent::singleParamHtmlHolder( $param, $value );
+			}
+
+			$decoded   = json_decode( stripslashes( (string) $value ), true );
+			$image_ids = is_array( $decoded ) ? array_keys( $decoded ) : explode( ',', (string) $value );
+			$image_ids = array_filter( array_map( 'intval', $image_ids ) );
+
+			$this->has_images = ! empty( $image_ids );
+
+			$items = '';
+
+			foreach ( $image_ids as $image_id ) {
+				$image = wpb_getImageBySize(
+					array(
+						'attach_id'  => $image_id,
+						'thumb_size' => 'thumbnail',
+					)
+				);
+
+				$items .= '<li>' . ( $image ? $image['thumbnail'] : '<img width="150" height="150" src="' . esc_url( vc_asset_url( 'vc/blank.gif' ) ) . '" class="attachment-thumbnail" alt="" title="" />' ) . '</li>';
+			}
+
+			$this->images_preview = sprintf(
+				'<div class="wpb_element_image_container"><ul class="attachment-thumbnails%1$s" data-name="%2$s">%3$s</ul><a href="#" class="column_edit_trigger%4$s"><span class="no_image_image vc-composer-icon vc-c-images"></span></a></div>',
+				$this->has_images ? '' : ' image-exists',
+				esc_attr( $param['param_name'] ),
+				$items,
+				$this->has_images ? ' image-exists' : ''
+			);
+
+			return '';
+		}
+
+		/**
+		 * Get element image container with title.
+		 *
+		 * @param string $title Element title.
+		 * @return string
+		 */
+		protected function add_element_image_container( $title ) {
+			if ( ! $this->is_preview_supported() ) {
+				return parent::add_element_image_container( $title );
+			}
+
+			$title_html = parent::outputTitle( $title );
+
+			if ( $this->has_images ) {
+				$title_html = str_replace( 'class="wpb_element_title"', 'class="wpb_element_title image-exists"', $title_html );
+			}
+
+			return $this->images_preview . $title_html;
+		}
+	}
+}
+
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound, PEAR.NamingConventions.ValidClassName.Invalid, Universal.Files.SeparateFunctionsFromOO.Mixed, Generic.Files.OneObjectStructurePerFile.MultipleFound, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid

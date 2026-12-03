@@ -123,11 +123,12 @@ class Wpb_Config_Lib {
 	 * @param array $extra_settings Optional per-element settings merged into the css param (e.g. background_style_default).
 	 * @return array
 	 */
-	public function get_design_options_tab( $value = [], $extra_settings = [] ) {
+	public function get_design_options_tab( array $value = [], array $extra_settings = [] ) {
 		$return = [
 			'type' => 'css_editor',
 			'param_name' => 'css',
 			'group' => esc_html__( 'Design options', 'js_composer' ),
+			'copy-paste-value' => true,
 			'section' => $this->get_design_options_css_box_section_slug(),
 		];
 
@@ -135,9 +136,7 @@ class Wpb_Config_Lib {
 			$return['value'] = $value;
 		}
 
-		if ( ! empty( $extra_settings ) && is_array( $extra_settings ) ) {
-			$return = array_merge( $return, $extra_settings );
-		}
+		$return = array_merge( $return, $extra_settings );
 
 		return [ $return ];
 	}
@@ -149,11 +148,13 @@ class Wpb_Config_Lib {
 	 * @return array
 	 */
 	public function get_responsive_tab() {
-		return [
+		$element = [
 			[
 				'type' => 'hidden',
 				'param_name' => 'width',
-				'std' => '1/1',
+				'settings' => [
+					'default' => '1/1',
+				],
 			],
 			[
 				'type' => 'column_offset',
@@ -161,6 +162,33 @@ class Wpb_Config_Lib {
 				'group' => esc_html__( 'Responsiveness', 'js_composer' ),
 			],
 		];
+		return $this->attach_deprecated_default( $element );
+	}
+
+	/**
+	 * Copy settings['default'] to deprecated 'std' for b.c., including param_group params.
+	 * We keep it for third-party compatibility with elements that used 'std'
+	 * before it was replaced by settings['default'].
+	 * Elements that never used 'std' should not use this method.
+	 *
+	 * @since 9.1
+	 * @param array $params Element params.
+	 * @return array
+	 */
+	public function attach_deprecated_default( array $params ) {
+		foreach ( $params as $index => $param ) {
+			if ( ! is_array( $param ) ) {
+				continue;
+			}
+			if ( isset( $param['settings']['default'] ) ) {
+				$params[ $index ]['std'] = $param['settings']['default'];
+			}
+			if ( isset( $param['params'] ) && is_array( $param['params'] ) ) {
+				$params[ $index ]['params'] = $this->attach_deprecated_default( $param['params'] );
+			}
+		}
+
+		return $params;
 	}
 
 	/**
@@ -213,6 +241,7 @@ class Wpb_Config_Lib {
 			'heading' => esc_html__( 'CSS animation', 'js_composer' ),
 			'param_name' => 'css_animation',
 			'admin_label' => $is_admin_label,
+			'copy-paste-value' => true,
 			'value' => '',
 			'settings' => [
 				'type' => 'in',

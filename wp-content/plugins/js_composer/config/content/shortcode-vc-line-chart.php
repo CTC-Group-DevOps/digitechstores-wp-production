@@ -68,7 +68,9 @@ $params = [
 			esc_html__( 'Line', 'js_composer' ) => 'line',
 			esc_html__( 'Bar', 'js_composer' ) => 'bar',
 		],
-		'std' => 'bar',
+		'settings' => [
+			'default' => 'bar',
+		],
 		'description' => esc_html__( 'Select type of chart.', 'js_composer' ),
 		'admin_label' => true,
 		'section' => 'general',
@@ -92,7 +94,9 @@ $params = [
 		'description' => esc_html__( 'Select animation style.', 'js_composer' ),
 		'param_name' => 'animation',
 		'value' => vc_get_shared( 'animation styles' ),
-		'std' => 'easeInOutCubic',
+		'settings' => [
+			'default' => 'easeInOutCubic',
+		],
 		'section' => 'general',
 		'edit_field_class' => 'vc_col-xs-6 vc_col-xs-6-expand',
 	],
@@ -102,7 +106,9 @@ $params = [
 		'param_name' => 'legend',
 		'description' => esc_html__( 'If on, chart will have legend.', 'js_composer' ),
 		'value' => 'yes',
-		'std' => 'yes',
+		'settings' => [
+			'default' => 'yes',
+		],
 		'section' => 'general',
 		'edit_field_class' => 'vc_col-xs-6',
 	],
@@ -112,7 +118,9 @@ $params = [
 		'param_name' => 'tooltips',
 		'description' => esc_html__( 'If on, chart will show values on hover.', 'js_composer' ),
 		'value' => 'yes',
-		'std' => 'yes',
+		'settings' => [
+			'default' => 'yes',
+		],
 		'section' => 'general',
 		'edit_field_class' => 'vc_col-xs-6',
 	],
@@ -125,6 +133,7 @@ $params = [
 		'section' => 'title',
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Line chart', 'js_composer' ),

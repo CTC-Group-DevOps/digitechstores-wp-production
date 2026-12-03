@@ -1,15 +1,20 @@
 @vc_gitem_min_height: 50px;
 @vc_gitem_element_margin_bottom: 5px;
-@vc_gitem_round_radius: 3px;
+@vc_gitem_round_radius: @vc_border_radius;
+
 // Base
 .vc_gitem-shortcode {
   margin: 10px auto 0;
   width: 96%;
   .vc_control {
     font-size: 13px;
+    border: none;
   }
   .column_edit {
+    display: inline-flex;
+    align-items: center;
     font-size: 14px;
+    padding: 6px;
   }
   > .vc-controls {
     .vc-icon {
@@ -19,11 +24,36 @@
   }
   .vc_shortcodes_container {
     background: transparent;
+    padding: 0;
     > .wpb_element_wrapper > .vc_container_for_children {
       outline: 0;
     }
     .controls_column {
       overflow: hidden;
+      border-radius: @vc_gitem_round_radius;
+
+      &.bottom-controls {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        justify-content: center;
+        margin-top: -20px;
+        padding: 0;
+        background-color: @vc_backend_controls_inactive_color;
+        border-bottom-left-radius: @vc_border_radius;
+        border-bottom-right-radius: @vc_border_radius;
+
+        .vc_control.column_add {
+          width: @vc_backend_control_size;
+        }
+      }
+    }
+
+    > .wpb_element_wrapper {
+      > .wpb_element_image_container,
+      > .wpb_element_title_container {
+        display: none;
+      }
     }
   }
 }
@@ -32,7 +62,7 @@
   vertical-align: top;
   margin-top: 10px;
   margin-bottom: 10px;
-  outline: 1px dotted #e6e6e6;
+  outline: 1px dashed rgba(44, 51, 57, 0.2);
   min-height: @vc_gitem_min_height;
   cursor: pointer;
   box-sizing: border-box;
@@ -58,7 +88,11 @@
   &.vc_zone-added {
     outline: 0;
     background: none;
-    .vc_gitem-add-c-bottom & {
+
+    &::before {
+      display: none;
+    }
+    .vc_gitem-add-c-bottom {
       margin-top: 30px;
     }
     &:hover {

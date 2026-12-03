@@ -34,7 +34,7 @@ $icons_params = array_map( function ( $icon_param ) {
 	return $icon_param;
 }, $icons_params );
 
-if ( is_array( $icons_params ) && ! empty( $icons_params ) ) {
+if ( $icons_params ) {
 	foreach ( $icons_params as $key => $param ) {
 		if ( ! is_array( $param ) || empty( $param ) ) {
 			continue;
@@ -81,7 +81,9 @@ $params = array_merge(
 					'title' => esc_html__( 'Right', 'js_composer' ),
 				],
 			],
-			'std' => 'separator_align_center',
+			'settings' => [
+				'default' => 'separator_align_center',
+			],
 			'edit_field_class' => 'vc_col-xs-6',
 		],
 		[
@@ -102,7 +104,9 @@ $params = array_merge(
 					'title' => esc_html__( 'Right', 'js_composer' ),
 				],
 			],
-			'std' => 'align_center',
+			'settings' => [
+				'default' => 'align_center',
+			],
 			'edit_field_class' => 'vc_col-xs-6',
 		],
 		[
@@ -160,6 +164,7 @@ $params = array_merge(
 	],
 	$icons_params,
 );
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Separator with text', 'js_composer' ),

@@ -92,7 +92,7 @@ if ( 'yes' !== $hide_pagination_control ) {
 	$output .= '<ol class="vc_carousel-indicators">';
 	$count = count( $images );
 	for ( $z = 0; $z < $count; $z++ ) {
-		$output .= '<li data-target="#' . esc_attr( $carousel_id ) . '" data-slide-to="' . esc_attr( $z ) . '"></li>';
+		$output .= '<li data-target="#' . esc_attr( $carousel_id ) . '" data-slide-to="' . esc_attr( (string) $z ) . '"></li>';
 	}
 	$output .= '</ol>';
 }

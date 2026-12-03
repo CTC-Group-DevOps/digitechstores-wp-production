@@ -5,16 +5,26 @@
  * This template can be overridden by copying it to yourtheme/vc_templates/vc_row.php.
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
+ *
+ * @version 9.1
+ *
+ * @var WPBakeryShortCode_Vc_Row $this
+ * @var array $atts
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
+$el_class = $full_height = $min_height = $parallax_speed_bg = $parallax_speed_video = $full_width = $equal_height = $flex_row = $columns_placement = $content_placement = $parallax = $parallax_image = $css = $el_id = $video_bg = $video_bg_url = $video_bg_parallax = $css_animation = '';
+$disable_element = '';
+$output = $after_output = '';
+$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
+extract( $atts );
 /**
- * Shortcode attributes
+ * Shortcode attributes.
  *
- * @var array $atts
+ * @var string $disable_element
  * @var string $el_class
  * @var string $full_width
  * @var string $min_height
@@ -33,14 +43,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $parallax_speed_video
  * @var string $content - shortcode content
  * @var string $css_animation
- * Shortcode class
- * @var WPBakeryShortCode_Vc_Row $this
  */
-$el_class = $full_height = $min_height = $parallax_speed_bg = $parallax_speed_video = $full_width = $equal_height = $flex_row = $columns_placement = $content_placement = $parallax = $parallax_image = $css = $el_id = $video_bg = $video_bg_url = $video_bg_parallax = $css_animation = '';
-$disable_element = '';
-$output = $after_output = '';
-$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
-extract( $atts );
 
 wp_enqueue_script( 'wpb_composer_front_js' );
 
@@ -72,10 +75,7 @@ if ( vc_shortcode_custom_css_has_property( $css, [
 }
 
 $gap = ! empty( $atts['gap'] ) ? (float) $atts['gap'] : 0;
-if ( $gap > 0 ) {
-	$css_classes[] = 'vc_column-gap-' . $gap; // BC: legacy class.
-	$css_classes[] = 'wpb_column-gap';
-}
+$css_classes = $this->get_column_gap_css_classes( $gap, $css_classes );
 
 if ( ! empty( $atts['rtl_reverse'] ) ) {
 	$css_classes[] = 'vc_rtl-columns-reverse';
@@ -97,6 +97,9 @@ if ( $min_height ) {
 }
 
 if ( ! empty( $full_width ) ) {
+	if ( Wpb_Assets_Optimization_Manager::should_load_optimized( 'js' ) ) {
+		wp_enqueue_script( 'wpb_full_width_container' );
+	}
 	$wrapper_attributes[] = 'data-vc-full-width="true"';
 	$wrapper_attributes[] = 'data-vc-full-width-temp="true"';
 	$wrapper_attributes[] = 'data-vc-full-width-init="false"';
@@ -110,6 +113,9 @@ if ( ! empty( $full_width ) ) {
 }
 
 if ( ! empty( $full_height ) ) {
+	if ( Wpb_Assets_Optimization_Manager::should_load_optimized( 'js' ) ) {
+		wp_enqueue_script( 'wpb_full_height_container' );
+	}
 	$css_classes[] = 'vc_row-o-full-height';
 	if ( ! empty( $columns_placement ) ) {
 		$flex_row = true;
@@ -147,6 +153,9 @@ if ( $has_video_bg ) {
 
 if ( ! empty( $parallax ) ) {
 	wp_enqueue_script( 'vc_jquery_skrollr_js' );
+	if ( Wpb_Assets_Optimization_Manager::should_load_optimized( 'js' ) ) {
+		wp_enqueue_script( 'wpb_parallax_container' );
+	}
 	$wrapper_attributes[] = 'data-vc-parallax="' . esc_attr( $parallax_speed ) . '"'; // parallax speed.
 	$css_classes[] = 'vc_general vc_parallax vc_parallax-' . $parallax;
 	if ( false !== strpos( $parallax, 'fade' ) ) {
@@ -161,7 +170,7 @@ if ( ! empty( $parallax_image ) ) {
 	if ( $has_video_bg ) {
 		$parallax_image_src = $parallax_image;
 	} else {
-		$parallax_image_id = preg_replace( '/[^\d]/', '', $parallax_image );
+		$parallax_image_id = (int) preg_replace( '/[^\d]/', '', $parallax_image );
 		$parallax_image_src = wp_get_attachment_image_src( $parallax_image_id, 'full' );
 		if ( ! empty( $parallax_image_src[0] ) ) {
 			$parallax_image_src = $parallax_image_src[0];
@@ -170,13 +179,15 @@ if ( ! empty( $parallax_image ) ) {
 	$wrapper_attributes[] = 'data-vc-parallax-image="' . esc_attr( $parallax_image_src ) . '"';
 }
 if ( ! $parallax && $has_video_bg ) {
+	if ( Wpb_Assets_Optimization_Manager::should_load_optimized( 'js' ) ) {
+		wp_enqueue_script( 'wpb_video_bg_container' );
+	}
 	$wrapper_attributes[] = 'data-vc-video-bg="' . esc_attr( $video_bg_url ) . '"';
 }
-if ( $gap > 0 ) {
-	$inline_styles[] = '--wpb-column-gap: ' . wpb_format_with_css_unit( $atts['gap'] );
-}
-if ( ! empty( $inline_styles ) ) {
-	$wrapper_attributes[] = 'style="' . esc_attr( implode( '; ', $inline_styles ) ) . '"';
+$inline_styles = $this->get_column_gap_inline_styles( $gap, $atts['gap'] ?? '', $inline_styles );
+$style_wrapper_attribute = $this->get_inline_style_wrapper_attributes( $inline_styles );
+if ( '' !== $style_wrapper_attribute ) {
+	$wrapper_attributes[] = $style_wrapper_attribute;
 }
 $css_class = preg_replace( '/\s+/', ' ', apply_filters( VC_SHORTCODE_CUSTOM_CSS_FILTER_TAG, implode( ' ', array_filter( array_unique( $css_classes ) ) ), $this->getSettings()['base'], $atts ) );
 $wrapper_attributes[] = 'class="' . esc_attr( trim( $css_class ) ) . '"';

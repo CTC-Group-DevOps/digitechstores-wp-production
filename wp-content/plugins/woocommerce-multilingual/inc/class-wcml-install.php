@@ -8,6 +8,11 @@ class WCML_Install {
 
 	const CHUNK_SIZE = 1000;
 
+	const PENDING_STEPS = 'install_pending_steps';
+
+	const STEP_TERM_ORDER         = 'sync_term_order_globally';
+	const STEP_DEFAULT_CATEGORIES = 'insert_default_categories';
+
 	public static function initialize( $woocommerce_wpml, $sitepress ) {
 		if ( is_admin() ) {
 
@@ -22,8 +27,10 @@ class WCML_Install {
 	private static function initialize_full( $woocommerce_wpml, SitePress $sitepress ) {
 		if ( empty( $woocommerce_wpml->settings['set_up'] ) ) {
 
+			$pending_steps = [];
+
 			if ( $woocommerce_wpml->settings['is_term_order_synced'] !== 'yes' ) {
-				add_action( 'init', [ $woocommerce_wpml->terms, 'sync_term_order_globally' ], 20 );
+				$pending_steps[] = self::STEP_TERM_ORDER;
 			}
 
 			if ( ! isset( $woocommerce_wpml->settings['wc_admin_options_saved'] ) ) {
@@ -36,9 +43,7 @@ class WCML_Install {
 					$woocommerce_wpml->settings['trnsl_interface'] = 1;
 				}
 			} else {
-				global $iclTranslationManagement;
-				$iclTranslationManagement->settings[ WPML_TM_Post_Edit_TM_Editor_Mode::TM_KEY_FOR_POST_TYPE_USE_NATIVE ]['product'] = false;
-				$iclTranslationManagement->save_settings();
+				\WCML\TranslationPolicy\Loader::productEditor()->setWpmlEditorAsDefault();
 			}
 
 			if ( ! isset( $woocommerce_wpml->settings['products_sync_date'] ) ) {
@@ -71,15 +76,18 @@ class WCML_Install {
 
 			WPML_Config::load_config_run();
 
-			add_action( 'init', [ __CLASS__, 'insert_default_categories' ] );
+			$pending_steps[] = self::STEP_DEFAULT_CATEGORIES;
 
 			self::set_language_to_existing_orders( $sitepress->get_default_language() );
 
 			wp_schedule_single_event( time() + 10, 'generate_category_lookup_table' );
 
-			$woocommerce_wpml->settings['set_up'] = 1;
+			$woocommerce_wpml->settings[ self::PENDING_STEPS ] = $pending_steps;
+			$woocommerce_wpml->settings['set_up']              = 1;
 			$woocommerce_wpml->update_settings();
 		}
+
+		self::add_pending_steps_hooks( $woocommerce_wpml );
 
 		if ( empty( $woocommerce_wpml->settings['downloaded_translations_for_wc'] ) ) {
 			$woocommerce_wpml->languages_upgrader->update_woocommerce_localization();
@@ -89,7 +97,7 @@ class WCML_Install {
 
 		if ( empty( $woocommerce_wpml->settings['rewrite_rules_flashed'] ) ) {
 			flush_rewrite_rules();
-			$woocommerce_wpml->settings['rewrite_rules_flashed'] = 1;
+			add_action( 'wp_loaded', [ __CLASS__, 'store_rewrite_rules_flushed' ], PHP_INT_MAX );
 		}
 
 		add_filter(
@@ -112,6 +120,54 @@ class WCML_Install {
 		} elseif ( $sitepress->is_translated_taxonomy( 'product_type' ) ) {
 			add_action( 'admin_notices', [ __CLASS__, 'admin_translated_product_type_notice' ] );
 		}
+	}
+
+	public static function add_pending_steps_hooks( $woocommerce_wpml ) {
+		$pending = (array) ( $woocommerce_wpml->settings[ self::PENDING_STEPS ] ?? [] );
+
+		if ( in_array( self::STEP_DEFAULT_CATEGORIES, $pending, true ) ) {
+			add_action( 'init', [ __CLASS__, 'run_pending_default_categories' ], 10 );
+		}
+
+		if ( in_array( self::STEP_TERM_ORDER, $pending, true ) ) {
+			add_action( 'init', [ __CLASS__, 'run_pending_term_order_sync' ], 20 );
+		}
+	}
+
+	public static function run_pending_default_categories() {
+		if ( self::insert_default_categories() ) {
+			self::complete_pending_step( self::STEP_DEFAULT_CATEGORIES );
+		}
+	}
+
+	public static function run_pending_term_order_sync() {
+		global $woocommerce_wpml;
+
+		$woocommerce_wpml->terms->sync_term_order_globally();
+		self::complete_pending_step( self::STEP_TERM_ORDER );
+	}
+
+	private static function complete_pending_step( $step ) {
+		global $woocommerce_wpml;
+
+		$settings = self::reload_settings();
+		$pending  = array_values( array_diff( (array) ( $settings[ self::PENDING_STEPS ] ?? [] ), [ $step ] ) );
+
+		if ( $pending ) {
+			$settings[ self::PENDING_STEPS ] = $pending;
+		} else {
+			unset( $settings[ self::PENDING_STEPS ] );
+		}
+
+		$woocommerce_wpml->update_settings( $settings );
+	}
+
+	public static function store_rewrite_rules_flushed() {
+		global $woocommerce_wpml;
+
+		self::reload_settings();
+		$woocommerce_wpml->settings['rewrite_rules_flashed'] = 1;
+		$woocommerce_wpml->update_settings();
 	}
 
 	private static function initialize_standalone( $woocommerce_wpml ) {
@@ -210,6 +266,7 @@ class WCML_Install {
 				}
 			}
 
+			$trids = [];
 			foreach ( $translations as $translation ) {
 				$wpdb->delete(
 					$wpdb->prefix . 'icl_translations',
@@ -217,6 +274,11 @@ class WCML_Install {
 						'translation_id' => $translation->translation_id,
 					]
 				);
+				$trids[] = (int) $translation->trid;
+			}
+
+			foreach ( array_unique( array_filter( $trids ) ) as $trid ) {
+				do_action( 'wpml_translation_update', [ 'trid' => $trid ] );
 			}
 		}
 	}
@@ -281,10 +343,15 @@ class WCML_Install {
 		return $types;
 	}
 
-	public static function insert_default_categories() {
+	public static function insert_default_categories( $language_codes = null ) {
 		global $sitepress, $woocommerce_wpml;
 
-		$settings = $woocommerce_wpml->get_settings();
+		$lock = self::default_categories_lock();
+		if ( $lock && ! $lock->create( MINUTE_IN_SECONDS ) ) {
+			return false;
+		}
+
+		$settings = self::reload_settings();
 
 		$default_language   = $sitepress->get_default_language();
 		$default_categories = $settings['default_categories'] ?? [];
@@ -294,7 +361,16 @@ class WCML_Install {
 			'tax_product_cat'
 		);
 
-		foreach ( $sitepress->get_active_languages() as $language ) {
+		$languages = null === $language_codes
+			? $sitepress->get_active_languages()
+			: array_map(
+				function ( $code ) {
+					return [ 'code' => $code ];
+				},
+				$language_codes
+			);
+
+		foreach ( $languages as $language ) {
 			if ( isset( $default_categories[ $language['code'] ] ) ) {
 				continue;
 			}
@@ -311,14 +387,18 @@ class WCML_Install {
 			}
 
 			if ( ! $translated_term ) {
-				$translated_term = wp_insert_term( $translated_cat_name, 'product_cat' );
+				$insert = class_exists( '\WPML\TaxonomyTermTranslation\TermTranslationInsert' )
+					? function ( $args ) use ( $translated_cat_name, $default_category_trid, $language, $default_language ) {
+						return \WPML\TaxonomyTermTranslation\TermTranslationInsert::insert( $translated_cat_name, 'product_cat', $args, $default_category_trid, $language['code'], $default_language );
+					}
+					: function ( $args ) use ( $translated_cat_name ) {
+						return $args ? wp_insert_term( $translated_cat_name, 'product_cat', $args ) : wp_insert_term( $translated_cat_name, 'product_cat' );
+					};
+
+				$translated_term = $insert( [] );
 
 				if ( is_wp_error( $translated_term ) && 'term_exists' === $translated_term->get_error_code() ) {
-					$translated_term = wp_insert_term(
-						$translated_cat_name,
-						'product_cat',
-						[ 'slug' => sanitize_title( $translated_cat_name . '-' . $language['code'] ) ]
-					);
+					$translated_term = $insert( [ 'slug' => sanitize_title( $translated_cat_name . '-' . $language['code'] ) ] );
 				}
 			}
 
@@ -336,6 +416,28 @@ class WCML_Install {
 		}
 
 		$woocommerce_wpml->update_settings( $settings );
+
+		if ( $lock ) {
+			$lock->release();
+		}
+
+		return true;
+	}
+
+	private static function default_categories_lock() {
+		global $wpdb;
+
+		return class_exists( '\WPML\Utilities\Lock' ) ? new \WPML\Utilities\Lock( $wpdb, 'wcml-default-categories' ) : null;
+	}
+
+	private static function reload_settings() {
+		global $woocommerce_wpml;
+
+		wp_cache_delete( 'alloptions', 'options' );
+		wp_cache_delete( '_wcml_settings', 'options' );
+		$woocommerce_wpml->settings = [];
+
+		return $woocommerce_wpml->get_settings();
 	}
 
 	private static function default_category_linked_to_language( $default_category_trid, $language_code ) {

@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Product Bundle Helper Functions.
  *
  * @class    WC_PB_Helpers
- * @version  8.5.16
+ * @version 8.6.0
  */
 class WC_PB_Helpers {
 
@@ -27,10 +27,21 @@ class WC_PB_Helpers {
 	public static $cache = array();
 
 	/**
+	 * Check a percentage discount, including legacy empty values that clear it.
+	 *
+	 * @since 8.6.0
+	 * @param mixed $discount Discount value.
+	 * @return bool
+	 */
+	public static function is_valid_discount( $discount ) {
+		return '' === $discount || null === $discount || false === $discount || ( is_numeric( $discount ) && $discount >= 0 && $discount <= 100 );
+	}
+
+	/**
 	 * Whether a product may be included in a public response.
 	 *
 	 * @since 8.5.13
-	 * @param int $product_id Product ID.
+	 * @param int|null $product_id Product ID.
 	 * @return bool
 	 */
 	public static function can_read_product( $product_id ) {
@@ -188,6 +199,20 @@ class WC_PB_Helpers {
 	public static function is_front_end() {
 		$is_fe = ( ! is_admin() ) || ( defined( 'DOING_AJAX' ) && DOING_AJAX );
 		return $is_fe;
+	}
+
+	/**
+	 * Whether the current admin screen edits a product bundle, after WordPress sets the global product ID.
+	 *
+	 * @since 8.6.0
+	 * @return bool
+	 */
+	public static function is_product_bundle_edit_page() {
+		global $post;
+
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+		return $screen && 'product' === $screen->id && $post instanceof WP_Post && 'product' === $post->post_type && 'bundle' === WC_Product_Factory::get_product_type( $post->ID );
 	}
 
 	/**

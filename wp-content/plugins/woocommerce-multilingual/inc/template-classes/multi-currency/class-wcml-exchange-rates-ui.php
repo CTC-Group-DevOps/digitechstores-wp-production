@@ -1,5 +1,7 @@
 <?php
 
+use WCML\MultiCurrency\Settings;
+
 class WCML_Exchange_Rates_UI extends WCML_Templates_Factory {
 
 	private $woocommerce_wpml;
@@ -25,8 +27,7 @@ class WCML_Exchange_Rates_UI extends WCML_Templates_Factory {
 
 				/* translators: Heading of the section that fetches exchange rates from an online service. */
 				'header'           => __( 'Automatic Exchange Rates', 'woocommerce-multilingual' ),
-				/* translators: Message shown in place of the currency switcher preview, the exchange-rates table and the status list while the shop has only one currency. */
-				'no_currencies'    => __( "You haven't added any secondary currencies.", 'woocommerce-multilingual' ),
+				'no_currencies'    => $this->get_no_currencies_message(),
 				/* translators: Label of the checkbox that turns on fetching exchange rates from an online service. */
 				'enable_automatic' => __( 'Enable automatic exchange rates', 'woocommerce-multilingual' ),
 				/* translators: Label of the dropdown that picks which online service the exchange rates come from. */
@@ -77,27 +78,42 @@ class WCML_Exchange_Rates_UI extends WCML_Templates_Factory {
 			],
 
 			'services'             => $this->get_services_model(),
-			'settings'             => $settings,
+			'settings'             => $settings + [ 'automatic' => null, 'service' => null, 'schedule' => null, 'week_day' => null, 'month_day' => null ],
 
 			'secondary_currencies' => $this->woocommerce_wpml->multi_currency->get_currencies(),
 
 			'exchange_rates_manually_updated' => (bool) wp_cache_get( WCML_Exchange_Rates::KEY_RATES_UPDATED_FLAG ),
 			'has_actionable_service'          => $this->exchange_rates_services->is_current_service_actionable(),
+
+			'multi_currency_on'    => WCML_MULTI_CURRENCIES_INDEPENDENT === (int) $this->woocommerce_wpml->settings['enable_multi_currency'],
+			'get_weekday'          => [ $this, 'get_weekday' ],
 		];
 
 		return $model;
+	}
+
+	private function get_no_currencies_message() {
+		if ( ! Settings::getMode() ) {
+			/* translators: Message shown in place of the currency switcher preview and the exchange-rates settings while no option is chosen under "Show currencies based on". Two short sentences. */
+			return __( 'Choose an option under "Show currencies based on" first. Then you can use this section.', 'woocommerce-multilingual' );
+		}
+
+		/* translators: Message shown in place of the currency switcher preview, the exchange-rates table and the status list while the shop has only one currency. */
+		return __( "You haven't added any secondary currencies.", 'woocommerce-multilingual' );
 	}
 
 	private function get_services_model() {
 		$services = [];
 
 		foreach ( $this->exchange_rates_services->get_services() as $id => $service ) {
+			$last_error = $service->getLastError();
+
 			$services[ $id ] = [
 				'name'         => $service->getName(),
 				'url'          => $service->getUrl(),
 				'requires_key' => $service->isKeyRequired(),
 				'api_key'      => $service->getSetting( 'api-key' ),
-				'last_error'   => $service->getLastError(),
+				'last_error'   => is_array( $last_error ) && isset( $last_error['text'], $last_error['time'] ) ? $last_error : false,
 			];
 		}
 
@@ -111,7 +127,12 @@ class WCML_Exchange_Rates_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'exchange-rates.twig';
+		return 'exchange-rates.php';
+	}
+
+	public function get_weekday( $day_index ) {
+		global $wp_locale;
+		return $wp_locale->get_weekday( $day_index );
 	}
 
 }

@@ -12,9 +12,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<div class="vc_ui-prompt-title">
 		<label for="prompt_templates_title" class="wpb_element_label"><?php esc_html_e( 'Save template', 'js_composer' ); ?></label>
 		<?php
-			$template_title_info = vc_get_template( 'editors/partials/param-info.tpl.php', [ 'description' => esc_html__( 'Enter element template title.', 'js_composer' ) ] );
-			// phpcs:ignore
-			if ( is_string( $template_title_info ) ) { echo $template_title_info; }
+		vc_include_template(
+				'editors/partials/param-info.tpl.php',
+				[ 'description' => esc_html__( 'Enter element template title.', 'js_composer' ) ]
+		);
 		?>
 	</div>
 	<div class="vc_ui-prompt-content">

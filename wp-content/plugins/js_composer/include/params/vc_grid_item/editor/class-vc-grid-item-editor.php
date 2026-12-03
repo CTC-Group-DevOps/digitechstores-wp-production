@@ -118,7 +118,6 @@ class Vc_Grid_Item_Editor extends Vc_Backend_Editor {
 			'query_var' => true,
 			'capability_type' => 'post',
 			'hierarchical' => false,
-			'menu_position' => null,
 			'supports' => [
 				'title',
 				'editor',
@@ -324,10 +323,9 @@ class Vc_Grid_Item_Editor extends Vc_Backend_Editor {
 	 * Load predefined template.
 	 *
 	 * @param int $template_id
-	 * @param string $template_type
 	 * @return false|string
 	 */
-	public function loadPredefinedTemplate( $template_id, $template_type ) {
+	public function loadPredefinedTemplate( $template_id ) {
 		ob_start();
 		$this->templatesEditor()->load( $template_id );
 
@@ -337,13 +335,13 @@ class Vc_Grid_Item_Editor extends Vc_Backend_Editor {
 	/**
 	 * Load template.
 	 *
-	 * @param int $template_id
+	 * @param int|string $template_id
 	 * @param string $template_type
-	 * @return false|string
+	 * @return false|int|string
 	 */
 	public function loadTemplate( $template_id, $template_type ) {
 		if ( 'grid_templates' === $template_type ) {
-			return $this->loadPredefinedTemplate( $template_id, $template_type );
+			return $this->loadPredefinedTemplate( $template_id );
 		} elseif ( 'grid_templates_custom' === $template_type ) {
 			return $this->templatesEditor()->loadCustomTemplate( $template_id );
 		}

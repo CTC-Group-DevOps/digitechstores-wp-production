@@ -5,6 +5,8 @@ use WPML\FP\Fns;
 use WPML\FP\Lst;
 use WPML\FP\Str;
 
+use function WCML\functions\mayShowTranslationToShopper;
+
 class WCML_WC_Strings {
 
 	const DOMAIN_WORDPRESS              = 'WordPress';
@@ -92,6 +94,7 @@ class WCML_WC_Strings {
 					]
 				);
 			}
+			add_filter( 'woocommerce_json_search_found_product_categories', [ $this, 'translate_found_product_attributes' ], 10, 2 );
 			if ( 'options-permalink.php' === $pagenow ) {
 				add_filter( 'gettext_with_context', [ $this, 'category_base_in_strings_language' ], 99, 3 );
 				add_action( 'admin_footer', [ $this, 'show_custom_url_base_language_requirement' ] );
@@ -185,13 +188,16 @@ class WCML_WC_Strings {
 			$product_id = $values['variation_id'] ?: $values['product_id'];
 
 			$translated_product_id = apply_filters( 'wpml_object_id', $product_id, 'product', true );
+			if ( ! mayShowTranslationToShopper( $product_id, $translated_product_id ) ) {
+				$translated_product_id = $product_id;
+			}
 			$translated_product = wc_get_product( $translated_product_id );
 			$translated_title   = $translated_product
 				? $translated_product->get_name() . $this->selectedAttributesSuffix( $title, $values )
 				: '';
 
 			if ( strstr( $title, '</a>' ) ) {
-				$title = sprintf( '<a href="%s">%s</a>', $values['data']->get_permalink(), $translated_title );
+				$title = sprintf( '<a href="%s">%s</a>', $values['data']->get_permalink( $values ), $translated_title );
 			} else {
 				$title = $translated_title . '&nbsp;';
 			}
@@ -296,7 +302,7 @@ class WCML_WC_Strings {
 		if ( $domain_lang ) {
 			$source_lang = $domain_lang;
 		} else {
-			$source_lang = 'en';
+			$source_lang = \WCML\Utilities\LanguageCode::englishSource( $this->sitepress );
 		}
 
 		return $source_lang;
@@ -313,7 +319,7 @@ class WCML_WC_Strings {
 			$string_id = icl_get_string_id( $value, $context );
 
 			if ( ! $string_id ) {
-				return 'en';
+				return $this->get_domain_language( $context );
 			}
 
 			$string_language = $this->getStringFactory()->find_by_id( $string_id )->get_language();
@@ -321,7 +327,7 @@ class WCML_WC_Strings {
 		}
 
 		if ( ! $string_language ) {
-			return 'en';
+			return $this->get_domain_language( $context );
 		}
 
 		return $string_language;
@@ -440,6 +446,48 @@ class WCML_WC_Strings {
 		return $attribute_taxonomies;
 	}
 
+	public function translate_found_product_attributes( $found_attributes, $search_text ) {
+		$attributes = $this->translate_attribute_taxonomies_labels(
+			array_map(
+				function( $attribute ) {
+					return clone $attribute;
+				},
+				wc_get_attribute_taxonomies()
+			)
+		);
+		$labels     = array_column( $attributes, 'attribute_label', 'attribute_id' );
+
+		foreach ( $found_attributes as $key => $found_attribute ) {
+			if ( isset( $found_attribute['id'], $labels[ $found_attribute['id'] ] ) ) {
+				$found_attributes[ $key ]['name'] = $labels[ $found_attribute['id'] ];
+			}
+		}
+
+		if ( ! $search_text ) {
+			return $found_attributes;
+		}
+
+		$found_ids = array_column( $found_attributes, 'id' );
+		$limit     = filter_input( INPUT_GET, 'limit', FILTER_VALIDATE_INT ) ?: 100;
+		foreach ( $attributes as $attribute ) {
+			if ( count( $found_attributes ) >= $limit ) {
+				break;
+			}
+			if ( ! in_array( absint( $attribute->attribute_id ), $found_ids, true ) && false !== mb_stripos( $attribute->attribute_label, $search_text ) ) {
+				$found_attributes[] = [
+					'id'           => absint( $attribute->attribute_id ),
+					'name'         => $attribute->attribute_label,
+					'slug'         => wc_attribute_taxonomy_name( $attribute->attribute_name ),
+					'type'         => $attribute->attribute_type,
+					'order_by'     => $attribute->attribute_orderby,
+					'has_archives' => ! empty( $attribute->attribute_public ),
+				];
+			}
+		}
+
+		return $found_attributes;
+	}
+
 	public function get_translation_from_woocommerce_mo_file( $string, $language, $return_original = true ) {
 
 		$language = $language ?? '';
@@ -453,14 +501,12 @@ class WCML_WC_Strings {
 			}
 
 			if ( ! isset( $this->mo_files[ $language ] ) ) {
-				$mo      = new MO();
-				$mo_file = WP_LANG_DIR . '/plugins/woocommerce-' . $this->sitepress->get_locale( $language ) . '.mo';
-				if ( ! file_exists( $mo_file ) ) {
+				$translations = $this->read_woocommerce_translations( $language );
+				if ( null === $translations ) {
 					return $return_original ? $this->get_original_string( $original_string ) : null;
 				}
 
-				$mo->import_from_file( $mo_file );
-				$this->mo_files[ $language ] = $mo->entries;
+				$this->mo_files[ $language ] = $translations;
 			}
 
 			if ( in_array( $string, [ 'product', 'product-category', 'product-tag' ] ) ) {
@@ -468,7 +514,7 @@ class WCML_WC_Strings {
 			}
 
 			if ( isset( $this->mo_files[ $language ][ $string ] ) ) {
-				$this->translations_from_mo_file[ $original_string ][ $language ] = $this->mo_files[ $language ][ $string ]->translations[0];
+				$this->translations_from_mo_file[ $original_string ][ $language ] = explode( "\0", (string) $this->mo_files[ $language ][ $string ] )[0];
 			} else {
 				$this->translations_from_mo_file[ $original_string ][ $language ] = $return_original ? $this->get_original_string( $original_string ) : null;
 			}
@@ -476,6 +522,33 @@ class WCML_WC_Strings {
 
 		return $this->translations_from_mo_file[ $original_string ][ $language ];
 
+	}
+
+	private function read_woocommerce_translations( $language ) {
+		$base = WP_LANG_DIR . '/plugins/woocommerce-' . $this->sitepress->get_locale( $language );
+
+		$php_file = $base . '.l10n.php';
+		if ( file_exists( $php_file ) ) {
+			$data = include $php_file;
+			if ( is_array( $data ) && isset( $data['messages'] ) && is_array( $data['messages'] ) ) {
+				return $data['messages'];
+			}
+		}
+
+		$mo_file = $base . '.mo';
+		if ( ! file_exists( $mo_file ) ) {
+			return null;
+		}
+
+		$mo = new MO();
+		$mo->import_from_file( $mo_file );
+
+		$translations = [];
+		foreach ( $mo->entries as $msgid => $entry ) {
+			$translations[ (string) $msgid ] = $entry->translations[0];
+		}
+
+		return $translations;
 	}
 
 	public function translate_attribute_labels( $args, $attribute_label ) {
@@ -546,10 +619,18 @@ class WCML_WC_Strings {
 	}
 
 	public function get_general_name_pattern( $language ) {
+		if ( $this->is_woocommerce_loaded_in( $language ) ) {
+			return get_translations_for_domain( 'woocommerce' )->translate( self::TAXONOMY_GENERAL_NAME_MSGID, self::TAXONOMY_GENERAL_NAME_CONTEXT );
+		}
+
 		return $this->get_translation_from_woocommerce_mo_file(
 			$this->get_msgid_for_mo( self::TAXONOMY_GENERAL_NAME_MSGID, self::TAXONOMY_GENERAL_NAME_CONTEXT ),
 			$language
 		);
+	}
+
+	private function is_woocommerce_loaded_in( $language ) {
+		return is_textdomain_loaded( 'woocommerce' ) && determine_locale() === $this->sitepress->get_locale( $language );
 	}
 
 	public static function build_taxonomy_general_name( $attribute_label ): string {

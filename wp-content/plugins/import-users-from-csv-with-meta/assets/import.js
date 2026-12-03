@@ -150,6 +150,18 @@
                             '</div>';
                         $('#acui_import_log').before(doneNotice);
 
+                        if (response.data.addon_notice) {
+                            $('#acui_import_log').before(response.data.addon_notice);
+                        }
+
+                        if (response.data.recurring_notice) {
+                            $('#acui_import_log').before(response.data.recurring_notice);
+                        }
+
+                        if (response.data.review_notice) {
+                            $('#acui_import_log').before(response.data.review_notice);
+                        }
+
                         // Scroll down to show results below datatable
                         $("html, body").animate({ scrollTop: $('#acui_import_results').offset().top - 40 }, "slow");
                     } else {
@@ -169,7 +181,6 @@
                             nextFormData.append('action', 'acui_import_users_batch');
                             nextFormData.append('step', response.data.step);
                             nextFormData.append('row', response.data.row);
-                            nextFormData.append('file_path', response.data.file_path);
                             nextFormData.append('security', $this.$form.find('#security').val());
                             nextFormData.append('form', $this.$form.serialize());
                             $this.nextFormData = nextFormData;
@@ -181,12 +192,17 @@
                         nextFormData.append('action', 'acui_import_users_batch');
                         nextFormData.append('step', response.data.step);
                         nextFormData.append('row', response.data.row);
-                        nextFormData.append('file_path', response.data.file_path);
                         nextFormData.append('security', $this.$form.find('#security').val());
                         nextFormData.append('form', $this.$form.serialize());
 
                         $this.processStep(nextFormData);
                     }
+                } else if (response.data.addon_url) {
+                    if (confirm(response.data.message)) {
+                        window.open(response.data.addon_url, '_blank');
+                    }
+                    $('.wrap.acui').removeClass('acui-importing');
+                    $('#uploadfile_btn').prop('disabled', false);
                 } else {
                     alert(response.data.message);
                     $('.wrap.acui').removeClass('acui-importing');
@@ -200,6 +216,20 @@
             $('.wrap.acui').removeClass('acui-importing');
         });
     };
+
+    $(document).on('click', '.acui-review-notice [data-acui-review]', function () {
+        var $notice = $(this).closest('.acui-review-notice');
+
+        $.post(acui_import_js_object.ajaxurl, {
+            action: 'acui_review_notice',
+            security: acui_import_js_object.review_nonce,
+            answer: $(this).data('acui-review')
+        });
+
+        $notice.slideUp('fast', function () {
+            $notice.remove();
+        });
+    });
 
     $.fn.user_import_form = function () {
         new userImportForm(this);

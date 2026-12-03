@@ -22,10 +22,13 @@ class WPBakeryShortCode_Vc_Gitem_Row extends WPBakeryShortCode_Vc_Row {
 	 */
 	public function getLayoutsControl() {
 		global $vc_row_layouts;
-		$controls_layout = '<span class="vc_row_layouts vc_control">';
+		$controls_layout = '<span class="vc_row_layouts vc_control" title="' . esc_attr__( 'Select row layout', 'js_composer' ) . '">';
+		$controls_layout .= '<i class="vc-composer-icon vc-c-layout"></i>';
+		$controls_layout .= '<span class="vc_row_layouts-dropdown" role="menu">';
 		foreach ( array_slice( $vc_row_layouts, 0, 4 ) as $layout ) {
-			$controls_layout .= '<a class="vc_control-set-column set_columns" data-cells="' . $layout['cells'] . '" data-cells-mask="' . $layout['mask'] . '" title="' . $layout['title'] . '"><i class="vc-composer-icon vc-c-icon-' . $layout['icon_class'] . '"></i></a> ';
+			$controls_layout .= '<a href="#" class="vc_control-set-column set_columns" data-cells="' . esc_attr( $layout['cells'] ) . '" data-cells-mask="' . esc_attr( $layout['mask'] ) . '" title="' . esc_attr( $layout['title'] ) . '" role="menuitem"><i class="vc-composer-icon vc-c-icon-' . esc_attr( $layout['icon_class'] ) . '"></i></a>';
 		}
+		$controls_layout .= '</span>';
 		$controls_layout .= '</span>';
 
 		return $controls_layout;

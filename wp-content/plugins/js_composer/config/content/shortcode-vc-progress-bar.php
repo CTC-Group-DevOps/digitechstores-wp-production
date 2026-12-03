@@ -69,7 +69,9 @@ $params = [
 				'heading' => esc_html__( 'Add shadow', 'js_composer' ),
 				'description' => esc_html__( 'Enable text shadow', 'js_composer' ),
 				'param_name' => 'add_text_shadow',
-				'std' => '',
+				'settings' => [
+					'default' => '',
+				],
 				'edit_field_class' => 'vc_col-xs-6',
 			],
 			[
@@ -120,7 +122,9 @@ $params = [
 		'heading' => esc_html__( 'Add shadow', 'js_composer' ),
 		'description' => esc_html__( 'Enable text shadow', 'js_composer' ),
 		'param_name' => 'add_text_shadow',
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6 vc_col-expand-next-hidden',
 		'section' => 'general',
 	],
@@ -141,7 +145,9 @@ $params = [
 		'heading' => esc_html__( 'Add stripes', 'js_composer' ),
 		'param_name' => 'striped',
 		'value' => 'true',
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'general',
 	],
@@ -151,7 +157,9 @@ $params = [
 		'description' => esc_html__( 'Animate striped bar.', 'js_composer' ),
 		'param_name' => 'animated',
 		'value' => 'true',
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'dependency' => [
 			'element' => 'striped',
 			'value' => [ 'true' ],
@@ -167,6 +175,7 @@ $params = [
 		'section' => 'title',
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Progress bar', 'js_composer' ),
@@ -175,6 +184,13 @@ return [
 	'element_default_class' => 'wpb_content_element',
 	'category' => esc_html__( 'Content', 'js_composer' ),
 	'description' => esc_html__( 'Animated progress bar', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_progress_bar.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+	],
 	'params' => vc_config()->merge_default_params( $params, [ 'margin-bottom' => '35px' ] ),
 	'sections' => array_merge( [ 'general', 'title' ], vc_config()->get_advanced_sections() ),
 ];

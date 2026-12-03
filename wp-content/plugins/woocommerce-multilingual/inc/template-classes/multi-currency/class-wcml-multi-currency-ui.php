@@ -1,7 +1,5 @@
 <?php
 
-use WPML\Core\Twig_SimpleFunction;
-
 class WCML_Multi_Currency_UI extends WCML_Templates_Factory {
 
 	private $woocommerce_wpml;
@@ -13,14 +11,7 @@ class WCML_Multi_Currency_UI extends WCML_Templates_Factory {
 	private $tracking_link;
 
 	public function __construct( $woocommerce_wpml, $sitepress ) {
-		$functions = [
-			new Twig_SimpleFunction( 'get_flag_url', [ $this, 'get_flag_url' ] ),
-			new Twig_SimpleFunction( 'get_currency_symbol', [ $this, 'get_currency_symbol' ] ),
-			new Twig_SimpleFunction( 'wp_do_action', [ $this, 'wp_do_action' ] ),
-			new Twig_SimpleFunction( 'get_weekday', [ $this, 'get_weekday' ] ),
-		];
-
-		parent::__construct( $functions );
+		parent::__construct();
 		$this->woocommerce_wpml = $woocommerce_wpml;
 		$this->sitepress        = $sitepress;
 
@@ -34,8 +25,6 @@ class WCML_Multi_Currency_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_model() {
-		$exchange_rates_ui = new WCML_Exchange_Rates_UI( $this->woocommerce_wpml );
-
 		$model = [
 			'strings'                => [
 				'headers'  => [
@@ -67,7 +56,6 @@ class WCML_Multi_Currency_UI extends WCML_Templates_Factory {
 			'wcml_settings'          => $this->woocommerce_wpml->settings,
 			'form'                   => [
 				'action'                => $_SERVER['REQUEST_URI'],
-				'nonce'                 => wp_nonce_field( 'wcml_mc_options', 'wcml_nonce', true, false ),
 				'multi_currency_option' => WCML_MULTI_CURRENCIES_INDEPENDENT,
 				'mco_disabled'          => empty( $this->wc_currency ),
 				/* translators: Label of the checkbox that lets the shop sell in more than one currency. */
@@ -82,7 +70,7 @@ class WCML_Multi_Currency_UI extends WCML_Templates_Factory {
 					'label'   => sprintf(
 						/* translators: %1$s and %2$s are opening and closing HTML link tags */
 						__( 'Show only products with %1$scustom prices%2$s in secondary currencies', 'woocommerce-multilingual' ),
-						'<a href="' . WCML_Tracking_Link::getWcmlMultiCurrencyDoc( '#configure-distinct-prices-for-different-currencies' ) . '" target="_blank" class="wpml-external-link">',
+						'<a href="' . WCML_Tracking_Link::getWcmlMultiCurrencyDoc( '#manual-prices-per-currency' ) . '" target="_blank" class="wpml-external-link">',
 						'</a>'
 					),
 					/* translators: Tooltip of the custom-prices setting. */
@@ -128,13 +116,14 @@ class WCML_Multi_Currency_UI extends WCML_Templates_Factory {
 					'no_sidebar'     => sprintf(
 						/* translators: %1$s and %2$s are opening and closing HTML link tags */
 						esc_html__( 'Your theme does not support a currency switcher widget. Please %1$sadd your currency switcher%2$s using a shortcode or PHP.', 'woocommerce-multilingual' ),
-						'<a href="' . WCML_Tracking_Link::getWcmlMultiCurrencyDoc( '#adding-a-currency-switcher-to-the-front-end' ) . '" class="wpml-external-link" target="_blank">',
+						'<a href="' . WCML_Tracking_Link::getWcmlMultiCurrencyDoc( '#display-a-currency-switcher' ) . '" class="wpml-external-link" target="_blank">',
 						'</a>'
 					),
+					'sidebars_full'  => $this->get_sidebars_full_notice(),
 				],
-				'preview'                   => $this->get_currency_switchers_preview(),
 				'widget_currency_switchers' => $this->widget_currency_switchers(),
 				'available_sidebars'        => $this->woocommerce_wpml->multi_currency->currency_switcher->get_available_sidebars(),
+				'widget_areas_status'       => $this->woocommerce_wpml->multi_currency->currency_switcher->get_widget_areas_status(),
 				/* translators: Label above the sample currency switcher, showing how it will look on the site. */
 				'preview_text'              => __( 'Currency switcher preview', 'woocommerce-multilingual' ),
 				'order'                     => ! isset( $this->woocommerce_wpml->settings['currencies_order'] ) ?
@@ -149,11 +138,22 @@ class WCML_Multi_Currency_UI extends WCML_Templates_Factory {
 				'visibility_on'             => $this->woocommerce_wpml->settings['currency_switcher_product_visibility'] ?? 1,
 				'additional_css'            => $this->woocommerce_wpml->settings['currency_switcher_additional_css'] ?? '',
 			],
-			'exchange_rates'         => $exchange_rates_ui->get_model(),
+			'exchange_rates'         => new WCML_Exchange_Rates_UI( $this->woocommerce_wpml ),
+			'get_currency_symbol'    => [ $this, 'get_currency_symbol' ],
+			'show_currency_switcher' => [ $this, 'show_currency_switcher' ],
 		];
 
 		return $model;
 
+	}
+
+	public function get_sidebars_full_notice() {
+		return sprintf(
+			/* translators: Shown under the list of widget-area currency switchers when each widget area of the theme already has one. %1$s and %2$s are opening and closing HTML link tags. */
+			esc_html__( 'Each widget area in your theme already has a currency switcher, listed above. To show another currency switcher, %1$sadd it using a shortcode or PHP%2$s.', 'woocommerce-multilingual' ),
+			'<a href="' . WCML_Tracking_Link::getWcmlMultiCurrencyDoc( '#display-a-currency-switcher' ) . '" class="wpml-external-link" target="_blank">',
+			'</a>'
+		);
 	}
 
 	protected function init_template_base_dir() {
@@ -163,11 +163,7 @@ class WCML_Multi_Currency_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'multi-currency.twig';
-	}
-
-	public function get_flag_url( $code ) {
-		return $this->sitepress->get_flag_url( $code );
+		return 'multi-currency.php';
 	}
 
 	public function get_currency_symbol( $code ) {
@@ -235,35 +231,13 @@ class WCML_Multi_Currency_UI extends WCML_Templates_Factory {
 		}
 	}
 
-	public function get_currency_switchers_preview() {
-		$preview = [
-			'product' => $this->woocommerce_wpml->multi_currency->currency_switcher->do_currency_switcher(
-				[
-					'switcher_id' => 'product',
-					'echo'        => false,
-				]
-			),
-		];
-
-		foreach ( $this->widget_currency_switchers() as $switcher ) {
-			$preview[ $switcher['id'] ] = $this->woocommerce_wpml->multi_currency->currency_switcher->do_currency_switcher(
-				[
-					'switcher_id' => $switcher['id'],
-					'echo'        => false,
-				]
-			);
-		}
-
-		return $preview;
-	}
-
-	public function wp_do_action( $hook ) {
-		do_action( $hook );
-	}
-
-	public function get_weekday( $day_index ) {
-		global $wp_locale;
-		return $wp_locale->get_weekday( $day_index );
+	public function show_currency_switcher( $switcher_id ) {
+		$this->woocommerce_wpml->multi_currency->currency_switcher->do_currency_switcher(
+			[
+				'switcher_id' => $switcher_id,
+				'echo'        => true,
+			]
+		);
 	}
 
 	public function widget_currency_switchers() {

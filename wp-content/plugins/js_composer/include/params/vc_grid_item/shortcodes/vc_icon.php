@@ -21,7 +21,7 @@ if ( is_array( $shortcode_vc_icon ) && isset( $shortcode_vc_icon['base'] ) ) {
 			'link',
 			'el_id',
 		],
-	], false, true );
+	], null, true );
 	array_unshift( $list['vc_icon']['params'], [
 		'type' => 'vc_link',
 		'heading' => esc_html__( 'URL (Link)', 'js_composer' ),

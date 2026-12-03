@@ -6,7 +6,7 @@
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
  *
- * @deprecated
+ * @deprecated 4.6
  *
  * @var array $atts
  * @var string $content - shortcode content

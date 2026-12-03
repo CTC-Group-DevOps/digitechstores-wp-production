@@ -60,8 +60,8 @@ class WpbakeryShortcodeParams {
 	 *
 	 * @static
 	 * @param string $name - attribute name.
-	 * @param callable $form_field_callback - hook, will be called when settings form is shown and attribute added to shortcode
-	 *     param list.
+	 * @param mixed $form_field_callback - hook, expected to be callable, will be called when settings form is shown and
+	 *     attribute added to shortcode param list.
 	 * @param string $script_url - javascript file url which will be attached at the end of settings form.
 	 *
 	 * @return bool - return true if attribute type created
@@ -99,11 +99,48 @@ class WpbakeryShortcodeParams {
 	 * @static
 	 */
 	public static function renderSettingsField( $type, $param_settings, $param_value, $tag, $param_id = '' ) {
+		$return = '';
+
 		if ( isset( self::$params[ $type ]['callbacks']['form'] ) ) {
-			return call_user_func( self::$params[ $type ]['callbacks']['form'], $param_settings, $param_value, $tag, $param_id );
+			$deprecation = self::getDeprecationNotice( $type );
+			$callback_return = call_user_func( self::$params[ $type ]['callbacks']['form'], $param_settings, $param_value, $tag, $param_id );
+			$return = is_string( $callback_return ) ? $deprecation . $callback_return : $callback_return;
 		}
 
-		return '';
+		return $return;
+	}
+
+	/**
+	 * Get deprecation notice html for a param type.
+	 *
+	 * Rendered above the attribute field in the edit form when the param type
+	 * is listed in WPBMap::get_deprecated_param_types().
+	 *
+	 * @param string $type - attribute type.
+	 *
+	 * @return string - notice html or empty string when the type is not deprecated
+	 * @since 9.1
+	 * @static
+	 */
+	protected static function getDeprecationNotice( $type ) {
+		static $deprecated_param_types = null;
+
+		if ( null === $deprecated_param_types ) {
+			$deprecated_param_types = WPBMap::get_deprecated_param_types();
+		}
+
+		if ( ! isset( $deprecated_param_types[ $type ] ) ) {
+			return '';
+		}
+
+		$message = sprintf(
+			/* translators: 1: attribute type, 2: plugin version number */
+			esc_html__( 'Attribute type \'%1$s\' will not be available starting from the version %2$s', 'js_composer' ),
+			esc_html( $type ),
+			esc_html( $deprecated_param_types[ $type ] )
+		);
+
+		return '<div class="wpb-param-deprecation-notice">' . $message . '</div>';
 	}
 
 	/**

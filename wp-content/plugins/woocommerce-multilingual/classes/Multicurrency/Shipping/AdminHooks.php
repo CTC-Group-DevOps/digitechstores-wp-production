@@ -4,10 +4,12 @@ namespace WCML\Multicurrency\Shipping;
 
 use IWPML_Action;
 use WCML\StandAlone\IStandAloneAction;
+use WCML\Utilities\Resources;
 use WCML_Multi_Currency;
 
 class AdminHooks implements IWPML_Action, IStandAloneAction {
 	const WCML_SHIPPING_COSTS = 'wcml_shipping_costs';
+	const APP                 = 'multicurrencyShippingAdmin';
 
 	private $wcmlMultiCurrency;
 
@@ -105,9 +107,9 @@ class AdminHooks implements IWPML_Action, IStandAloneAction {
 	public function loadJs() {
 		wp_enqueue_script(
 			'wcml-admin-shipping-currency-selector',
-			constant( 'WCML_PLUGIN_URL' ) . '/dist/js/multicurrencyShippingAdmin/app.js',
+			Resources::getAppSrc( self::APP ),
 			[],
-			constant( 'WCML_VERSION' ),
+			Resources::getAppVersion( self::APP ),
 			true
 		);
 	}

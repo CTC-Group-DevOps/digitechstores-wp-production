@@ -1,6 +1,6 @@
 <?php
 
-class WC_Conditional_Content_Rule_Cart_Total extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Cart_Total extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'cart_total' );
@@ -23,55 +23,34 @@ class WC_Conditional_Content_Rule_Cart_Total extends WC_Conditional_Content_Rule
 		return 'Text';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
+	/**
+	 * The cart total, with the store's tax setting already applied: the
+	 * collector decides whether tax is included, because decide() cannot ask.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'cart.total' => array() );
+	}
 
-		$result = false;
-		if ( !wc_prices_include_tax() ) {
-			$price = WC()->cart->get_cart_contents_total();
-		} else {
-			$price = WC()->cart->get_cart_contents_total() + WC()->cart->get_cart_contents_tax();
-		}
-
+	/**
+	 * Compares the cart total against the configured amount.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries cart.total, a float.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		$price = $facts['cart.total'] ?? 0.0;
 		$value = (float) ( $rule_data['condition'] ?? 0 );
-		switch ( $rule_data['operator'] ?? '' ) {
-			case '==' :
-				$result = $price == $value;
-				break;
-			case '!=' :
-				$result = $price != $value;
-				break;
-			case '>' :
-				$result = $price > $value;
-				break;
-			case '<' :
-				$result = $price < $value;
-				break;
-			case '>=' :
-				$result = $price >= $value;
-				break;
-			// The admin UI has offered '=<' for "is less or equal to" since the
-			// plugin's first commit, while this switch only ever handled '<='.
-			// Selecting it therefore fell through to default and never matched.
-			// Both spellings are accepted rather than renaming the key: an
-			// existing rule stored as '=<' would render a <select> with no
-			// matching option, the browser would select the first one ('=='),
-			// and the merchant's rule would silently change meaning on their
-			// next save.
-			case '=<' :
-			case '<=' :
-				$result = $price <= $value;
-				break;
-			default:
-				$result = false;
-				break;
-		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		return WCCC_Compare::numeric( $price, $rule_data['operator'] ?? '', $value );
 	}
 
 }
 
-class WC_Conditional_Content_Rule_Cart_Quantity extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Cart_Quantity extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'cart_quantity' );
@@ -94,48 +73,33 @@ class WC_Conditional_Content_Rule_Cart_Quantity extends WC_Conditional_Content_R
 		return 'Text';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
+	/**
+	 * The summed quantity of every cart line.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'cart.quantity' => array() );
+	}
 
-		$cart_contents = WC()->cart->get_cart();
-		$found_quantity = 0;
-		if ( $cart_contents && count( $cart_contents ) ) {
-			foreach ( $cart_contents as $cart_item_key => $cart_item ) {
-				$found_quantity += $cart_item['quantity'];
-			}
-		}
+	/**
+	 * Compares the number of items in the cart against the configured quantity.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries cart.quantity, the summed line quantities.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		$found_quantity = $facts['cart.quantity'] ?? 0;
+		$value          = (float) ( $rule_data['condition'] ?? 0 );
 
-		$value = (float) ( $rule_data['condition'] ?? 0 );
-		switch ( $rule_data['operator'] ?? '' ) {
-			case '==' :
-				$result = $found_quantity == $value;
-				break;
-			case '!=' :
-				$result = $found_quantity != $value;
-				break;
-			case '>' :
-				$result = $found_quantity > $value;
-				break;
-			case '<' :
-				$result = $found_quantity < $value;
-				break;
-			case '>=' :
-				$result = $found_quantity >= $value;
-				break;
-			case '=<' :
-			case '<=' :
-				$result = $found_quantity <= $value;
-				break;
-			default:
-				$result = false;
-				break;
-		}
-
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		return WCCC_Compare::numeric( $found_quantity, $rule_data['operator'] ?? '', $value );
 	}
 
 }
 
-class WC_Conditional_Content_Rule_Cart_Product extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Cart_Product extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'cart_product' );
@@ -156,57 +120,62 @@ class WC_Conditional_Content_Rule_Cart_Product extends WC_Conditional_Content_Ru
 		return 'Cart_Product_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result        = false;
-		$cart_contents = WC()->cart->get_cart();
+	/**
+	 * One plain row per cart line. The rows carry both ids, so the '0'
+	 * sentinel and a selected variation are both answered from the same fact.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'cart.lines' => array() );
+	}
 
+	/**
+	 * How many of the selected products the cart holds, compared against the
+	 * configured quantity. '0' among the products means "any product".
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries cart.lines, a list of plain line rows.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
 		if ( ! isset( $rule_data['condition'] ) || ! is_array( $rule_data['condition'] ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+			return false;
 		}
 
 		$products = $rule_data['condition']['products'] ?? array();
 		$quantity = $rule_data['condition']['qty'] ?? 0;
-		$type     = $rule_data['operator'] ?? '';
-
 		if ( ! is_array( $products ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+			return false;
 		}
 
 		$found_quantity = 0;
-
-		if ( $cart_contents && count( $cart_contents ) ) {
-			foreach ( $cart_contents as $cart_item_key => $cart_item ) {
-				if ( in_array( '0', $products ) ) {
-					$found_quantity += $cart_item['quantity'];
-				} elseif ( in_array( $cart_item['product_id'], $products ) || ( isset( $cart_item['variation_id'] ) && in_array( $cart_item['variation_id'], $products ) ) ) {
-					$found_quantity += $cart_item['quantity'];
-				}
+		foreach ( ( $facts['cart.lines'] ?? array() ) as $line ) {
+			if ( in_array( '0', $products ) ) {
+				$found_quantity += $line['quantity'];
+			} elseif ( in_array( $line['product_id'], $products ) || ( ! empty( $line['variation_id'] ) && in_array( $line['variation_id'], $products ) ) ) {
+				$found_quantity += $line['quantity'];
 			}
 		}
 
-		switch ( $type ) {
-			case '<' :
+		switch ( $rule_data['operator'] ?? '' ) {
+			case '<':
 				// Was >=, so a cart holding exactly 3 satisfied "contains less
 				// than 3". cart_category has always used > for the same label.
-				$result = $quantity > $found_quantity;
-				break;
-			case '>' :
-				$result = $quantity <= $found_quantity;
-				break;
-			case '==' :
-				$result = $quantity == $found_quantity;
-				break;
-			default :
-				$result = false;
-				break;
+				return $quantity > $found_quantity;
+			case '>':
+				return $quantity <= $found_quantity;
+			case '==':
+				return $quantity == $found_quantity;
+			default:
+				return false;
 		}
-
-		return $this->return_is_match( $result, $rule_data, $arguments );
 	}
 
 }
 
-class WC_Conditional_Content_Rule_Cart_Category extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Cart_Category extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'cart_category' );
@@ -240,60 +209,58 @@ class WC_Conditional_Content_Rule_Cart_Category extends WC_Conditional_Content_R
 		return 'Cart_Category_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result        = false;
-		$cart_contents = WC()->cart->get_cart();
+	/**
+	 * One plain row per cart line. Each row's category ids are already
+	 * resolved through the parent for a variation.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'cart.lines' => array() );
+	}
 
+	/**
+	 * How many items from the selected categories the cart holds, compared
+	 * against the configured quantity.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries cart.lines, a list of plain line rows.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
 		if ( ! isset( $rule_data['condition'] ) || ! is_array( $rule_data['condition'] ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+			return false;
 		}
 
 		$categories = $rule_data['condition']['categories'] ?? array();
 		$quantity   = $rule_data['condition']['qty'] ?? 0;
-		$type       = $rule_data['operator'] ?? '';
-
 		if ( ! is_array( $categories ) ) {
-			return $this->return_is_match( false, $rule_data, $arguments );
+			return false;
 		}
 
 		$found_quantity = 0;
-
-		if ( $cart_contents && count( $cart_contents ) ) {
-			foreach ( $cart_contents as $cart_item_key => $cart_item ) {
-				$product = $cart_item['data'];
-
-				if ( $product->is_type( 'variation' ) ) {
-					$product = wc_get_product( $product->get_parent_id() );
-				}
-
-				$terms = $product->get_category_ids();
-				if ( $terms && !is_wp_error( $terms ) && count( array_intersect( $terms, $categories ) ) > 0 ) {
-					$found_quantity += $cart_item['quantity'];
-				}
+		foreach ( ( $facts['cart.lines'] ?? array() ) as $line ) {
+			if ( ! empty( $line['category_ids'] ) && count( array_intersect( $line['category_ids'], $categories ) ) > 0 ) {
+				$found_quantity += $line['quantity'];
 			}
 		}
 
-		switch ( $type ) {
-			case '<' :
-				$result = $quantity > $found_quantity;
-				break;
-			case '>' :
-				$result = $quantity <= $found_quantity;
-				break;
-			case '==' :
-				$result = $quantity == $found_quantity;
-				break;
-			default :
-				$result = false;
-				break;
+		switch ( $rule_data['operator'] ?? '' ) {
+			case '<':
+				return $quantity > $found_quantity;
+			case '>':
+				return $quantity <= $found_quantity;
+			case '==':
+				return $quantity == $found_quantity;
+			default:
+				return false;
 		}
-
-		return $this->return_is_match( $result, $rule_data, $arguments );
 	}
 
 }
 
-class WC_Conditional_Content_Rule_Cart_Line_Item_Product extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Cart_Line_Item_Product extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'cart_line_item_product' );
@@ -312,20 +279,38 @@ class WC_Conditional_Content_Rule_Cart_Line_Item_Product extends WC_Conditional_
 		return 'Product_Select';
 	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result  = false;
-		$product = !empty( $arguments ) && isset( $arguments[0] ) && isset( $arguments[0]['data'] ) ? $arguments[0]['data'] : false;
-		if ( $product && isset( $rule_data['condition'] ) && isset( $rule_data['operator'] ) ) {
-			$in     = in_array( $product->get_id(), $rule_data['condition'] );
-			$result = $rule_data['operator'] == 'in' ? $in : !$in;
+	/**
+	 * The product id of the line item the triggering hook passed, and nothing
+	 * else: a hook that passes no line item leaves this rule with nothing to
+	 * decide from, exactly as it always has.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'line_item.product_id' => array() );
+	}
+
+	/**
+	 * Whether the line item's product is one of the selected products.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries line_item.product_id, an int or null.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
+		if ( empty( $facts['line_item.product_id'] ) || ! isset( $rule_data['condition'], $rule_data['operator'] ) || ! is_array( $rule_data['condition'] ) ) {
+			return false;
 		}
 
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		$in = in_array( $facts['line_item.product_id'], $rule_data['condition'] );
+
+		return WCCC_Compare::membership( (bool) $in, $rule_data['operator'] ?? '' );
 	}
 
 }
 
-class WC_Conditional_Content_Rule_Cart_Line_Item_Quantity extends WC_Conditional_Content_Rule_Base {
+class WC_Conditional_Content_Rule_Cart_Line_Item_Quantity extends WC_Conditional_Content_Rule_Pure {
 
 	public function __construct() {
 		parent::__construct( 'cart_line_item_quantity' );
@@ -348,42 +333,30 @@ class WC_Conditional_Content_Rule_Cart_Line_Item_Quantity extends WC_Conditional
 		return 'Text';
 	}
 
+	/**
+	 * The quantity of the line item the triggering hook passed. A hook that
+	 * passes no line item leaves the fact null, which counts as zero below -
+	 * as it did before.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @return array<string, array>
+	 */
+	public function get_required_facts( array $rule_data ): array {
+		return array( 'line_item.quantity' => array() );
+	}
 
-	public function is_match( $rule_data, $arguments = null ): bool {
-		$result         = false;
+	/**
+	 * Compares the line item's quantity against the configured quantity.
+	 *
+	 * @param array $rule_data The stored rule.
+	 * @param array $facts     Carries line_item.quantity, a number or null.
+	 * @return bool
+	 */
+	public function decide( array $rule_data, array $facts ): bool {
 		$quantity       = $rule_data['condition'] ?? 0; //The quantity input.
-		$type           = $rule_data['operator'] ?? '';
-		$found_quantity = 0;
-		if ( !empty( $arguments ) && isset( $arguments[0] ) && isset( $arguments[0]['quantity'] ) ) {
-			$found_quantity = $arguments[0]['quantity'];
-		}
+		$found_quantity = $facts['line_item.quantity'] ?? 0;
 
-		switch ( $type ) {
-			case '==' :
-				$result = $found_quantity == $quantity;
-				break;
-			case '!=' :
-				$result = $found_quantity != $quantity;
-				break;
-			case '>' :
-				$result = $found_quantity > $quantity;
-				break;
-			case '<' :
-				$result = $found_quantity < $quantity;
-				break;
-			case '>=' :
-				$result = $found_quantity >= $quantity;
-				break;
-			case '=<' :
-			case '<=' :
-				$result = $found_quantity <= $quantity;
-				break;
-			default:
-				$result = false;
-				break;
-		}
-
-		return $this->return_is_match( $result, $rule_data, $arguments );
+		return WCCC_Compare::numeric( $found_quantity, $rule_data['operator'] ?? '', $quantity );
 	}
 
 }

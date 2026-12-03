@@ -125,7 +125,7 @@ class Vc_Templates_Editor_Grid_Item extends Vc_Templates_Panel_Editor {
 	/**
 	 * Load output for predefined template.
 	 *
-	 * @param bool $template_id
+	 * @param bool|int|string $template_id
 	 */
 	public function load( $template_id = false ) {
 		if ( ! $template_id ) {
@@ -144,7 +144,7 @@ class Vc_Templates_Editor_Grid_Item extends Vc_Templates_Panel_Editor {
 	/**
 	 * Load custom template content.
 	 *
-	 * @param bool $template_id
+	 * @param bool|int|string $template_id
 	 * @return string
 	 */
 	public function loadCustomTemplate( $template_id = false ) {

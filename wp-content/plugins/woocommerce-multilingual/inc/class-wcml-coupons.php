@@ -1,60 +1,24 @@
 <?php
 
+use WCML\TranslationGroup\Equivalence;
+
 class WCML_Coupons {
 
-	private $sitepress;
-
-	public function __construct( SitePress $sitepress ) {
-		$this->sitepress = $sitepress;
-	}
-
 	public function add_hooks() {
-
-		add_action( 'woocommerce_coupon_loaded', [ $this, 'wcml_coupon_loaded' ] );
 		add_action( 'admin_init', [ $this, 'icl_adjust_terms_filtering' ] );
 
-		add_filter( 'woocommerce_coupon_is_valid_for_product', [ $this, 'is_valid_for_product' ], 10, 4 );
+		add_filter( 'woocommerce_coupon_get_product_ids', [ $this, 'expand_product_ids' ] );
+		add_filter( 'woocommerce_coupon_get_excluded_product_ids', [ $this, 'expand_product_ids' ] );
+		add_filter( 'woocommerce_coupon_get_product_categories', [ $this, 'expand_category_ids' ] );
+		add_filter( 'woocommerce_coupon_get_excluded_product_categories', [ $this, 'expand_category_ids' ] );
 	}
 
-	private function apply_translated_product_ids( array $product_ids, WC_Coupon $coupon, $coupon_setter_method ) {
-		if ( ! method_exists( $coupon, $coupon_setter_method ) ) {
-			return;
-		}
-
-		$translated_product_ids = wpml_collect( $product_ids )
-			->map( function ( $product_id ) {
-				return $this->sitepress->get_object_id( $product_id, get_post_type( $product_id ) );
-			} )
-			->filter();
-
-		if ( $translated_product_ids->count() ) {
-			$coupon->$coupon_setter_method( $translated_product_ids->toArray() );
-		}
+	public function expand_product_ids( $product_ids ) {
+		return is_array( $product_ids ) ? Equivalence::expandPosts( $product_ids ) : $product_ids;
 	}
 
-	private function apply_translated_product_category_ids( array $category_ids, WC_Coupon $coupon, $coupon_setter_method ) {
-		if ( ! method_exists( $coupon, $coupon_setter_method ) ) {
-			return;
-		}
-
-		$translated_category_ids = wpml_collect( $category_ids )
-			->map( function ( $category_id ) {
-				return $this->sitepress->get_object_id( $category_id, 'product_cat' );
-			} )
-			->filter();
-
-		if ( $translated_category_ids->count() ) {
-			$coupon->$coupon_setter_method( $translated_category_ids->toArray() );
-		}
-	}
-
-	public function wcml_coupon_loaded( WC_Coupon $coupon ) {
-
-		$this->apply_translated_product_ids( $coupon->get_product_ids(), $coupon, 'set_product_ids' );
-		$this->apply_translated_product_ids( $coupon->get_excluded_product_ids(), $coupon, 'set_excluded_product_ids' );
-
-		$this->apply_translated_product_category_ids( $coupon->get_product_categories(), $coupon, 'set_product_categories' );
-		$this->apply_translated_product_category_ids( $coupon->get_excluded_product_categories(), $coupon, 'set_excluded_product_categories' );
+	public function expand_category_ids( $category_ids ) {
+		return is_array( $category_ids ) ? Equivalence::expandTerms( $category_ids, 'product_cat' ) : $category_ids;
 	}
 
 	public function icl_adjust_terms_filtering() {
@@ -62,25 +26,6 @@ class WCML_Coupons {
 			global $icl_adjust_id_url_filter_off;
 			$icl_adjust_id_url_filter_off = true;
 		}
-	}
-
-	public function is_valid_for_product( $valid, $product, $object, $values ) {
-
-		$product_id = $product->is_type( 'variation' ) ? $product->get_parent_id() : $product->get_id();
-		$translated_product_id = apply_filters( 'wpml_object_id', $product_id, 'product', false, $this->sitepress->get_current_language() );
-
-		if ( $translated_product_id && $product_id !== $translated_product_id ) {
-
-			remove_filter( 'woocommerce_coupon_is_valid_for_product', [ $this, 'is_valid_for_product' ], 10 );
-
-			$valid = $object->is_valid_for_product( wc_get_product( $translated_product_id ), $values );
-
-			add_filter( 'woocommerce_coupon_is_valid_for_product', [ $this, 'is_valid_for_product' ], 10, 4 );
-
-		}
-
-		return $valid;
-
 	}
 
 }

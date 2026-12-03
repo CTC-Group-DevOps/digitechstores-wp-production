@@ -1,5 +1,6 @@
 <?php
 
+use WCML\Utilities\Resources;
 use function WCML\functions\isStandAlone;
 
 class WCML_Pointers{
@@ -22,7 +23,7 @@ class WCML_Pointers{
 		$tab        = $_GET['tab'] ?? '';
 		$section    = $_GET['section'] ?? '';
 		$isFullMode = ! isStandAlone();
-		wp_register_style( 'wcml-pointers', WCML_PLUGIN_URL . '/res/css/wcml-pointers.css' );
+		wp_register_style( 'wcml-pointers', WCML_PLUGIN_URL . '/res/css/wcml-pointers.css', [], Resources::getAssetVersion( '/res/css/wcml-pointers.css' ) );
 
 		if ( $isFullMode && 'edit-product' === $current_screen->id ) {
 			add_action( 'admin_footer', [ $this, 'add_products_translation_link' ], 100 );

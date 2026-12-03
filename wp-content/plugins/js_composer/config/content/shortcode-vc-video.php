@@ -54,7 +54,9 @@ $params = [
 		'heading' => esc_html__( 'Alignment', 'js_composer' ),
 		'param_name' => 'align',
 		'value'       => vc_config()->get_text_align_param_value( [ 'justify' ] ),
-		'std' => 'left',
+		'settings' => [
+			'default' => 'left',
+		],
 		'description' => esc_html__( 'Select video alignment.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'video',
@@ -66,6 +68,7 @@ $params = [
 		'description' => esc_html__( 'Enter text used as widget title (Note: located above content element).', 'js_composer' ),
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Video player', 'js_composer' ),

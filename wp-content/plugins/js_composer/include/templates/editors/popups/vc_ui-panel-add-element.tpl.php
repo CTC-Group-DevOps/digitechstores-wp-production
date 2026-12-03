@@ -42,23 +42,20 @@ vc_include_template( 'editors/popups/vc_ui-header.tpl.php', [
 				<li class="vc_add-element-deprecated-warning">
 					<div class="wpb_element_wrapper">
 						<?php
-                        // @codingStandardsIgnoreLine
-                        print vc_message_warning( esc_html__( 'Elements within this list are deprecated and are no longer supported in newer versions of WPBakery Page Builder.', 'js_composer' ) );
+						print vc_message_warning( esc_html__( 'Elements within this list are deprecated and are no longer supported in newer versions of WPBakery Page Builder.', 'js_composer' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 						?>
 					</div>
 				</li>
 				<li>
 					<?php
-                    // @codingStandardsIgnoreLine
-                    print $box->getControls();
+					print $box->getControls(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					?>
 				</li>
 				<?php if ( $box->isShowEmptyMessage() && true !== $box->getPartState() ) : ?>
 					<li class="vc_add-element-access-warning">
 						<div class="wpb_element_wrapper">
 							<?php
-                            // @codingStandardsIgnoreLine
-                            print vc_message_warning( esc_html__( 'Your user role have restricted access to content elements. If required, contact your site administrator to change WPBakery Page Builder Role Manager settings for your user role.', 'js_composer' ) );
+							print vc_message_warning( esc_html__( 'Your user role have restricted access to content elements. If required, contact your site administrator to change WPBakery Page Builder Role Manager settings for your user role.', 'js_composer' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 							?>
 						</div>
 					</li>

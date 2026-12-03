@@ -2,9 +2,13 @@
 
 use WCML\MultiCurrency\Resolver\Factory as ResolverFactory;
 use WCML\MultiCurrency\Resolver\HelperByLanguage as ResolverHelperByLang;
+use WCML\MultiCurrency\ClientCurrencyStore;
+use WCML\MultiCurrency\SessionChoiceGuard;
+use WCML\Request\MainQuery;
 use WCML\Rest\Functions;
 use WPML\FP\Obj;
 use function WCML\functions\getSitePress;
+use function WCML\functions\isStandAlone;
 use function WPML\Container\make;
 use WCML\MultiCurrency\ExchangeRateServices\Service;
 use WCML\MultiCurrency\ExchangeRateServices\Fixerio;
@@ -17,12 +21,16 @@ class WCML_Multi_Currency {
 
 	const CURRENCY_STORAGE_KEY          = 'client_currency';
 	const CURRENCY_LANGUAGE_STORAGE_KEY = 'client_currency_language';
+	const CURRENCY_SWITCHED_STORAGE_KEY = 'client_currency_switched';
+
+	const SWITCH_CURRENCY_ACTION = 'wcml_switch_currency';
 
 	public $currencies = [];
 	public $currency_codes = [];
 
 	private $default_currency;
 	private $client_currency;
+	private $clientCurrencyStore;
 	private $exchange_rates = [];
 	public $currencies_without_cents = [ 'JPY', 'TWD', 'KRW', 'BIF', 'BYR', 'CLP', 'GNF', 'ISK', 'KMF', 'PYG', 'RWF', 'VUV', 'XAF', 'XOF', 'XPF' ];
 
@@ -53,6 +61,8 @@ class WCML_Multi_Currency {
 
 	private $rest_currency;
 
+	private $cli_request_currencies = [];
+
 	public function __construct() {
 		global $woocommerce_wpml, $woocommerce, $wpdb, $wp;
 
@@ -69,9 +79,6 @@ class WCML_Multi_Currency {
 		$this->prices       = new WCML_Multi_Currency_Prices( $this, $woocommerce_wpml->get_setting( 'currency_options' ) );
 		$this->prices->add_hooks();
 		if ( $this->load_filters ) {
-			$table_rate_shipping_multi_currency = new WCML_Multi_Currency_Table_Rate_Shipping();
-			$table_rate_shipping_multi_currency->add_hooks();
-
 			$this->coupons  = new WCML_Multi_Currency_Coupons();
 			$this->shipping = new WCML_Multi_Currency_Shipping( $this, $wpdb );
 			$this->shipping->add_hooks();
@@ -119,6 +126,8 @@ class WCML_Multi_Currency {
 
 		add_filter( 'init', [ $this, 'init' ], 5 );
 
+		( new SessionChoiceGuard() )->add_hooks();
+
 		if ( wp_doing_ajax() ) {
 			\WCML\Request\Ajax::register( 'wcml_switch_currency', [ 'public' => 'switches the requester\'s own client currency (WooCommerce session/cookie) and language; session-scoped, no site state', 'no_nonce' => 'front-end currency switcher: the effect is confined to the requesting session' ], [ $this, 'switch_currency' ] );
 		}
@@ -129,6 +138,8 @@ class WCML_Multi_Currency {
 		$load = false;
 
 		if ( ! is_admin() && $this->get_client_currency() !== wcml_get_woocommerce_currency_option() ) {
+			$load = true;
+		} elseif ( MainQuery::isCurrencySwitchRequest() ) {
 			$load = true;
 		} else {
 			if ( wp_doing_ajax() && $this->get_client_currency() !== wcml_get_woocommerce_currency_option() ) {
@@ -172,6 +183,9 @@ class WCML_Multi_Currency {
 
 		if ( WCML\Rest\Functions::isRestApiRequest() ) {
 			add_filter( 'rest_request_before_callbacks', [ $this, 'set_request_currency' ], 10, 3 );
+		} elseif ( defined( 'WP_CLI' ) && WP_CLI ) {
+			add_filter( 'rest_request_before_callbacks', [ $this, 'set_cli_request_currency' ], 10, 3 );
+			add_filter( 'rest_request_after_callbacks', [ $this, 'restore_cli_request_currency' ], 10, 3 );
 		}
 	}
 
@@ -239,7 +253,7 @@ class WCML_Multi_Currency {
 
 		if ( isset( $this->woocommerce_wpml->settings['default_currencies'] ) ) {
 			foreach ( $this->woocommerce_wpml->settings['default_currencies'] as $language => $value ) {
-				if ( ! isset( $active_languages[ $language ] ) ) {
+				if ( ! isStandAlone() && ! isset( $active_languages[ $language ] ) ) {
 					unset( $this->woocommerce_wpml->settings['default_currencies'][ $language ] );
 					$save_to_db = true;
 				}
@@ -373,6 +387,10 @@ class WCML_Multi_Currency {
 	}
 
 	public function get_client_currency() {
+		return apply_filters( 'wcml_scoped_client_currency', $this->resolve_client_currency() );
+	}
+
+	private function resolve_client_currency() {
 		if ( Functions::isRestApiRequest() ) {
 			return $this->get_rest_currency();
 		} elseif ( ! wcml_is_multi_currency_on() ) {
@@ -387,8 +405,12 @@ class WCML_Multi_Currency {
 			$this->client_currency = $resolvedCurrency;
 
 			if ( $this->client_currency ) {
-				wcml_user_store_set( self::CURRENCY_STORAGE_KEY, $this->client_currency );
-				wcml_user_store_set( self::CURRENCY_LANGUAGE_STORAGE_KEY, ResolverHelperByLang::getCurrentLanguage() );
+				$this->getClientCurrencyStore()->store(
+					[
+						self::CURRENCY_STORAGE_KEY          => $this->client_currency,
+						self::CURRENCY_LANGUAGE_STORAGE_KEY => ResolverHelperByLang::getCurrentLanguage(),
+					]
+				);
 			}
 		}
 
@@ -396,10 +418,18 @@ class WCML_Multi_Currency {
 
 		if ( $filteredCurrency !== $this->client_currency ) {
 			$this->client_currency = $filteredCurrency;
-			wcml_user_store_set( self::CURRENCY_STORAGE_KEY, $this->client_currency );
+			$this->getClientCurrencyStore()->store( [ self::CURRENCY_STORAGE_KEY => $this->client_currency ] );
 		}
 
 		return $this->client_currency;
+	}
+
+	private function getClientCurrencyStore(): ClientCurrencyStore {
+		if ( null === $this->clientCurrencyStore ) {
+			$this->clientCurrencyStore = new ClientCurrencyStore();
+		}
+
+		return $this->clientCurrencyStore;
 	}
 
 	public function maybe_show_switching_currency_prompt_dialog() {
@@ -409,7 +439,11 @@ class WCML_Multi_Currency {
 	}
 
 	public function maybe_reset_cart_fragments() {
-		if ( wcml_user_store_get( 'client_currency_switched' ) ) {
+		if ( MainQuery::isNotFound() ) {
+			return;
+		}
+
+		if ( wcml_user_store_get( self::CURRENCY_SWITCHED_STORAGE_KEY ) ) {
 			?>
 			<script type="text/javascript">
 				jQuery(function () {
@@ -417,16 +451,18 @@ class WCML_Multi_Currency {
 				});
 			</script>
 			<?php
-			wcml_user_store_set( 'client_currency_switched', false );
+			wcml_user_store_set( self::CURRENCY_SWITCHED_STORAGE_KEY, false );
 		}
 
 	}
 
 	public function set_client_currency( $currency ) {
 		$this->client_currency = $currency;
+		$this->getClientCurrencyStore()->discardPending();
 
 		wcml_user_store_set( self::CURRENCY_STORAGE_KEY, $currency );
 		wcml_user_store_set( self::CURRENCY_LANGUAGE_STORAGE_KEY, getSitePress()->get_current_language() );
+		SessionChoiceGuard::markChanged();
 
 		do_action( 'wcml_set_client_currency', $currency );
 
@@ -459,7 +495,7 @@ class WCML_Multi_Currency {
 			$woocommerce->session->set_customer_session_cookie( true );
 		}
 
-		wcml_user_store_set( 'client_currency_switched', true );
+		wcml_user_store_set( self::CURRENCY_SWITCHED_STORAGE_KEY, true );
 
 		do_action( 'wcml_switch_currency', $currency, $from_currency );
 
@@ -476,6 +512,24 @@ class WCML_Multi_Currency {
 	public function set_request_currency( $response, $handler, $request ) {
 		$this->rest_currency   = Obj::prop( 'currency', $request->get_params() ) ?: wcml_get_woocommerce_currency_option();
 		$this->client_currency = $this->rest_currency;
+
+		return $response;
+	}
+
+	public function set_cli_request_currency( $response, $handler, $request ) {
+		if ( 0 === strpos( $request->get_route(), '/wc/' ) ) {
+			$this->cli_request_currencies[] = [ $this->client_currency, $this->rest_currency ];
+
+			return $this->set_request_currency( $response, $handler, $request );
+		}
+
+		return $response;
+	}
+
+	public function restore_cli_request_currency( $response, $handler, $request ) {
+		if ( 0 === strpos( $request->get_route(), '/wc/' ) && $this->cli_request_currencies ) {
+			list( $this->client_currency, $this->rest_currency ) = array_pop( $this->cli_request_currencies );
+		}
 
 		return $response;
 	}

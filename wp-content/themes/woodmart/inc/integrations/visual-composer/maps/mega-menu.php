@@ -121,7 +121,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_mega_menu' ) ) {
 						esc_html__( 'Vertical', 'woodmart' )   => 'vertical',
 						esc_html__( 'Horizontal', 'woodmart' ) => 'horizontal',
 					),
-					'std'        => 'vertical',
+					'settings'   => array( 'default' => 'vertical' ),
 				),
 				array(
 					'type'             => 'woodmart_image_select',
@@ -200,7 +200,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_mega_menu' ) ) {
 						'element' => 'design',
 						'value'   => array( 'vertical' ),
 					),
-					'std'           => 'default',
+					'settings'      => array( 'default' => 'default' ),
 				),
 				array(
 					'type'          => 'dropdown',
@@ -218,7 +218,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_mega_menu' ) ) {
 						'element' => 'design',
 						'value'   => array( 'horizontal' ),
 					),
-					'std'           => 'default',
+					'settings'      => array( 'default' => 'default' ),
 				),
 				array(
 					'type'          => 'dropdown',

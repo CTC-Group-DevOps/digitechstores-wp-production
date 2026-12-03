@@ -57,7 +57,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_extra_menu' ) ) {
 				),
 				array(
 					'type'             => 'textfield',
-					'holder'           => 'div',
+					'admin_label'      => true,
 					'heading'          => esc_html__( 'Title', 'woodmart' ),
 					'param_name'       => 'title',
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
@@ -305,7 +305,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_extra_menu_list' ) ) {
 				),
 				array(
 					'type'             => 'textfield',
-					'holder'           => 'div',
+					'admin_label'      => true,
 					'heading'          => esc_html__( 'Title', 'woodmart' ),
 					'param_name'       => 'title',
 					'edit_field_class' => 'vc_col-sm-6 vc_column',

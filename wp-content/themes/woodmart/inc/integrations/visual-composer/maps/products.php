@@ -102,7 +102,7 @@ if ( ! function_exists( 'woodmart_get_products_shortcode_params' ) ) {
 						esc_html__( 'p', 'woodmart' )    => 'p',
 						esc_html__( 'span', 'woodmart' ) => 'span',
 					),
-					'std'              => 'h4',
+					'settings'         => array( 'default' => 'h4' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				array(
@@ -274,7 +274,7 @@ if ( ! function_exists( 'woodmart_get_products_shortcode_params' ) ) {
 						'5' => '5',
 						'6' => '6',
 					),
-					'std'              => '4',
+					'settings'         => array( 'default' => '4' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'grid' ),
@@ -297,7 +297,7 @@ if ( ! function_exists( 'woodmart_get_products_shortcode_params' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'grid' ),
@@ -320,7 +320,7 @@ if ( ! function_exists( 'woodmart_get_products_shortcode_params' ) ) {
 						'5'                              => '5',
 						'6'                              => '6',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'grid' ),
@@ -392,7 +392,7 @@ if ( ! function_exists( 'woodmart_get_products_shortcode_params' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'grid', 'carousel' ),
@@ -415,7 +415,7 @@ if ( ! function_exists( 'woodmart_get_products_shortcode_params' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'grid', 'carousel' ),
@@ -438,7 +438,7 @@ if ( ! function_exists( 'woodmart_get_products_shortcode_params' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'grid', 'carousel' ),
@@ -478,7 +478,7 @@ if ( ! function_exists( 'woodmart_get_products_shortcode_params' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'list' ),
@@ -501,7 +501,7 @@ if ( ! function_exists( 'woodmart_get_products_shortcode_params' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'list' ),
@@ -524,7 +524,7 @@ if ( ! function_exists( 'woodmart_get_products_shortcode_params' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'dependency'       => array(
 						'element' => 'layout',
 						'value'   => array( 'list' ),
@@ -892,7 +892,7 @@ if ( ! function_exists( 'woodmart_get_products_shortcode_params' ) ) {
 					'group'      => esc_html__( 'Design', 'woodmart' ),
 					'type'       => 'dropdown',
 					'param_name' => 'products_color_scheme',
-					'std'        => 'default',
+					'settings'   => array( 'default' => 'default' ),
 					'value'      => array(
 						esc_html__( 'Default', 'woodmart' ) => 'default',
 						esc_html__( 'Dark', 'woodmart' )  => 'dark',

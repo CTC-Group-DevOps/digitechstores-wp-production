@@ -80,7 +80,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						esc_html__( 'Vertical', 'woodmart' )   => 'vertical',
 						esc_html__( 'Horizontal', 'woodmart' ) => 'horizontal',
 					),
-					'std'              => 'vertical',
+					'settings'         => array( 'default' => 'vertical' ),
 					'edit_field_class' => 'vc_col-sm-12 vc_column',
 				),
 				array(
@@ -96,7 +96,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						'element' => 'orientation',
 						'value'   => array( 'horizontal' ),
 					),
-					'std'        => 'inline',
+					'settings'   => array( 'default' => 'inline' ),
 				),
 				array(
 					'type'             => 'woodmart_button_set',
@@ -133,7 +133,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						'11' => '11',
 						'12' => '12',
 					),
-					'std'              => '3',
+					'settings'         => array( 'default' => '3' ),
 					'group'            => esc_html__( 'Style', 'woodmart' ),
 					'dependency'       => array(
 						'element' => 'layout_type',
@@ -163,7 +163,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						'11'                             => '11',
 						'12'                             => '12',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'group'            => esc_html__( 'Style', 'woodmart' ),
 					'dependency'       => array(
 						'element' => 'layout_type',
@@ -193,7 +193,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						'11'                             => '11',
 						'12'                             => '12',
 					),
-					'std'              => 'auto',
+					'settings'         => array( 'default' => 'auto' ),
 					'group'            => esc_html__( 'Style', 'woodmart' ),
 					'dependency'       => array(
 						'element' => 'layout_type',
@@ -236,7 +236,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_tabs',
 						'value'   => array( 'desktop' ),
@@ -260,7 +260,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_tabs',
 						'value'   => array( 'tablet' ),
@@ -284,7 +284,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						2  => 2,
 						0  => 0,
 					),
-					'std'              => '',
+					'settings'         => array( 'default' => '' ),
 					'wd_dependency'    => array(
 						'element' => 'spacing_tabs',
 						'value'   => array( 'mobile' ),
@@ -346,7 +346,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						esc_html__( 'Bordered', 'woodmart' ) => 'default',
 						esc_html__( 'Background', 'woodmart' ) => 'with-bg',
 					),
-					'std'              => 'simple',
+					'settings'         => array( 'default' => 'simple' ),
 					'dependency'       => array(
 						'element' => 'orientation',
 						'value'   => array( 'vertical' ),
@@ -362,7 +362,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						esc_html__( 'Default', 'woodmart' )    => 'default',
 						esc_html__( 'Underline', 'woodmart' )  => 'underline',
 					),
-					'std'              => 'default',
+					'settings'         => array( 'default' => 'default' ),
 					'dependency'       => array(
 						'element' => 'orientation',
 						'value'   => array( 'horizontal' ),
@@ -374,7 +374,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 					'heading'          => esc_html__( 'Gap', 'woodmart' ),
 					'group'            => esc_html__( 'Style', 'woodmart' ),
 					'param_name'       => 'vertical_items_gap',
-					'std'              => 'm',
+					'settings'         => array( 'default' => 'm' ),
 					'value'            => array(
 						esc_html__( 'Small', 'woodmart' )  => 's',
 						esc_html__( 'Medium', 'woodmart' ) => 'm',
@@ -398,7 +398,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						esc_html__( 'Large', 'woodmart' )  => 'l',
 						esc_html__( 'Custom', 'woodmart' ) => 'custom',
 					),
-					'std'              => 'm',
+					'settings'         => array( 'default' => 'm' ),
 					'dependency'       => array(
 						'element' => 'orientation',
 						'value'   => array( 'horizontal' ),
@@ -1233,7 +1233,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_my_account_nav' ) ) {
 						'element' => 'show_icons',
 						'value'   => array( 'yes' ),
 					),
-					'std'              => 'left',
+					'settings'         => array( 'default' => 'left' ),
 					'group'            => esc_html__( 'Style', 'woodmart' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),

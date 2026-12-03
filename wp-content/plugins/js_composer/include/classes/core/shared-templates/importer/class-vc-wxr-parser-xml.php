@@ -188,10 +188,9 @@ class Vc_WXR_Parser_XML {
 		$xml = xml_parser_create( 'UTF-8' );
 		xml_parser_set_option( $xml, XML_OPTION_SKIP_WHITE, 1 );
 		xml_parser_set_option( $xml, XML_OPTION_CASE_FOLDING, 0 );
-        // phpcs:ignore Generic.PHP.DeprecatedFunctions.Deprecated
-		xml_set_object( $xml, $this );
-		xml_set_character_data_handler( $xml, 'cdata' );
-		xml_set_element_handler( $xml, 'tag_open', 'tag_close' );
+		// Pass bound callbacks instead of xml_set_object(), which is deprecated since PHP 8.4.
+		xml_set_character_data_handler( $xml, [ $this, 'cdata' ] );
+		xml_set_element_handler( $xml, [ $this, 'tag_open' ], [ $this, 'tag_close' ] );
 
 		// WP_Filesystem_Direct $wp_filesystem - global variable.
 		global $wp_filesystem;
@@ -211,9 +210,14 @@ class Vc_WXR_Parser_XML {
 				$error_string,
 			] );
 		}
-		xml_parser_free( $xml );
+		// On PHP >= 8.0 the parser is an XMLParser object freed automatically by GC;
+		// xml_parser_free() is only needed (and non-deprecated) for the PHP < 8.0 resource.
+		if ( PHP_VERSION_ID < 80000 ) {
+			// phpcs:ignore Generic.PHP.DeprecatedFunctions.Deprecated, PHPCompatibility.FunctionUse.RemovedFunctions.xml_parser_freeDeprecated
+			xml_parser_free( $xml );
+		}
 
-		if ( ! preg_match( '/^\d+\.\d+$/', $this->wxr_version ) ) {
+		if ( ! preg_match( '/^\d+\.\d+$/', (string) $this->wxr_version ) ) {
 			return new WP_Error( 'WXR_parse_error', esc_html__( 'This does not appear to be a WXR file, missing/invalid WXR version number', 'js_composer' ) );
 		}
 
@@ -257,9 +261,7 @@ class Vc_WXR_Parser_XML {
 				break;
 			case 'item':
 				$this->in_post = true;
-				if ( $this->in_post ) {
-					$this->in_tag = 'post_title';
-				}
+				$this->in_tag = 'post_title';
 				break;
 			case 'title':
 				if ( $this->in_post ) {

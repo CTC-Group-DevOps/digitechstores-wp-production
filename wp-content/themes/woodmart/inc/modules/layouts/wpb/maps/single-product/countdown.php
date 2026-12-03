@@ -112,7 +112,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_countdown' ) ) {
 					'type'             => 'textfield',
 					'heading'          => esc_html__( 'Text', 'woodmart' ),
 					'param_name'       => 'separator_text',
-					'std'              => ':',
+					'settings'         => array( 'default' => ':' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 					'dependency'       => array(
 						'element' => 'separator',
@@ -135,7 +135,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_countdown' ) ) {
 						esc_html__( 'Block', 'woodmart' )  => 'block',
 						esc_html__( 'Inline', 'woodmart' ) => 'inline',
 					),
-					'std'              => 'block',
+					'settings'         => array( 'default' => 'block' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 
@@ -195,7 +195,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_countdown' ) ) {
 						esc_html__( 'Primary color', 'woodmart' ) => 'active',
 						esc_html__( 'Custom', 'woodmart' ) => 'custom',
 					),
-					'std'              => 'simple',
+					'settings'         => array( 'default' => 'simple' ),
 					'style'            => array(
 						'active' => woodmart_get_color_value( 'primary-color', '#7eb934' ),
 					),

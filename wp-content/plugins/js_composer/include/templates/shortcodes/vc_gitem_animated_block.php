@@ -29,7 +29,6 @@ extract( shortcode_atts( [
  * @var string $animation
  */
 
-$css_style = '';
 $css_class = 'vc_gitem-animated-block ' . vc_shortcode_custom_css_class( $css, ' ' );
 if ( ! empty( $animation ) ) {
 	$css_class .= ' vc_gitem-animate vc_gitem-animate-' . $animation;
@@ -39,7 +38,7 @@ if ( ! empty( $animation ) ) {
 }
 
 $output = '';
-$output .= '<div class="' . trim( esc_attr( $css_class ) ) . '" ' . $animation_attr . ( ! $css_style ? '' : ' style="' . esc_attr( $css_style ) . '"' ) . '>';
+$output .= '<div class="' . trim( esc_attr( $css_class ) ) . '" ' . $animation_attr . '>';
 $output .= do_shortcode( $content );
 $output .= '</div>';
 

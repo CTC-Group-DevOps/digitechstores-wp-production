@@ -24,7 +24,7 @@ class Vc_Templates_Panel_Editor {
 	 * Default state of templates. Indicates whether default templates are set.
 	 *
 	 * @since 4.4
-	 * @var bool
+	 * @var bool|array
 	 */
 	protected $default_templates = false;
 	/**
@@ -105,7 +105,7 @@ class Vc_Templates_Panel_Editor {
 	 * @return array
 	 */
 	public function renderTemplateBlock( $category ) {
-		$category_key = isset( $category['category'] ) ? $category['category'] : '';
+		$category_key = $category['category'] ?? '';
 
 		if ( 'my_templates' === $category_key ) {
 			$category['output'] = $this->renderMyTemplatesBlock( $category );
@@ -130,7 +130,7 @@ class Vc_Templates_Panel_Editor {
 		}
 
 		$grid_classes = 'vc_ui-template-card-grid vc_templates-list-my_templates';
-		$category_name = isset( $category['category_name'] ) ? $category['category_name'] : esc_html__( 'My templates', 'js_composer' );
+		$category_name = $category['category_name'] ?? esc_html__( 'My templates', 'js_composer' );
 
 		$output .= '<div class="vc_column vc_col-sm-12 vc_ui-templates-grid-column vc_ui-template-section" data-section="my_templates">';
 		$output .= '<h3 class="vc_ui-template-section-title">' . esc_html( $category_name ) . '</h3>';
@@ -183,10 +183,10 @@ class Vc_Templates_Panel_Editor {
 	 * @return string
 	 */
 	public function renderTemplateCard( $template ) {
-		$name = isset( $template['name'] ) ? $template['name'] : esc_html__( 'No title', 'js_composer' );
-		$template_id = isset( $template['unique_id'] ) ? $template['unique_id'] : '';
+		$name = $template['name'] ?? esc_html__( 'No title', 'js_composer' );
+		$template_id = $template['unique_id'] ?? '';
 		$template_id_hash = md5( $template_id );
-		$template_type = isset( $template['type'] ) ? $template['type'] : 'my_templates';
+		$template_type = $template['type'] ?? 'my_templates';
 		$template_name_slug = vc_slugify( $name );
 		$can_modify = vc_user_access()->part( 'templates' )->checkStateAny( true, null )->get();
 
@@ -365,8 +365,7 @@ class Vc_Templates_Panel_Editor {
 		} elseif ( 'default_templates' === $template_type ) {
 				$this->renderFrontendDefaultTemplate();
 		} else {
-			// @codingStandardsIgnoreLine
-			print apply_filters( 'vc_templates_render_frontend_template', $template_id, $template_type );
+			print apply_filters( 'vc_templates_render_frontend_template', $template_id, $template_type ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		die; // no needs to do anything more. optimization.
 	}
@@ -436,10 +435,9 @@ class Vc_Templates_Panel_Editor {
 
 		$template_id = sanitize_title( $template_name ) . '_' . wp_rand();
 		if ( false === $saved_templates ) {
-			$autoload = 'no';
 			$new_template = [];
 			$new_template[ $template_id ] = $template_arr;
-			add_option( $this->option_name, $new_template, '', $autoload );
+			add_option( $this->option_name, $new_template, '', false );
 		} else {
 			$saved_templates[ $template_id ] = $template_arr;
 			update_option( $this->option_name, $saved_templates );
@@ -449,8 +447,7 @@ class Vc_Templates_Panel_Editor {
 			'type' => 'my_templates',
 			'unique_id' => $template_id,
 		];
-		// @codingStandardsIgnoreLine
-		print $this->renderTemplateCard( $template );
+		print $this->renderTemplateCard( $template ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		die;
 	}
 
@@ -477,15 +474,13 @@ class Vc_Templates_Panel_Editor {
 			$content = str_replace( '\"', '"', $content );
 			$pattern = get_shortcode_regex();
 			$content = preg_replace_callback( "/{$pattern}/s", 'vc_convert_shortcode', $content );
-			// @codingStandardsIgnoreLine
-			print $content;
+			print $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			die();
 		} elseif ( 'default_templates' === $template_type ) {
 				$this->getBackendDefaultTemplate();
 				die();
 		} else {
-			// @codingStandardsIgnoreLine
-			print apply_filters( 'vc_templates_render_backend_template', $template_id, $template_type );
+			print apply_filters( 'vc_templates_render_backend_template', $template_id, $template_type ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			die();
 		}
 	}
@@ -676,9 +671,9 @@ class Vc_Templates_Panel_Editor {
 					'name' => $template_data['name'],
 					'type' => 'default_templates',
 					// for rendering in backend/frontend with ajax.
-					'image' => isset( $template_data['image_path'] ) ? $template_data['image_path'] : false,
+					'image' => $template_data['image_path'] ?? false,
 					// preview image.
-					'custom_class' => isset( $template_data['custom_class'] ) ? $template_data['custom_class'] : false,
+					'custom_class' => $template_data['custom_class'] ?? false,
 				];
 			}
 			if ( ! empty( $category_templates ) ) {
@@ -741,7 +736,7 @@ class Vc_Templates_Panel_Editor {
 	/**
 	 * Get default template data by template index in array.
 	 *
-	 * @param number $template_index
+	 * @param mixed $template_index
 	 *
 	 * @return array|bool
 	 * @since 4.4
@@ -765,7 +760,7 @@ class Vc_Templates_Panel_Editor {
 	 * @since 4.4
 	 */
 	public function addDefaultTemplates( $data ) {
-		if ( is_array( $data ) && ! empty( $data ) && isset( $data['name'], $data['content'] ) ) {
+		if ( isset( $data['name'], $data['content'] ) ) {
 			if ( ! is_array( $this->default_templates ) ) {
 				$this->default_templates = [];
 			}
@@ -849,7 +844,7 @@ class Vc_Templates_Panel_Editor {
 
 		foreach ( $categories as $category ) {
 			if ( isset( $category['category'] ) ) {
-				$categories_names[ $category['category'] ] = isset( $category['category_name'] ) ? $category['category_name'] : $category['category'];
+				$categories_names[ $category['category'] ] = $category['category_name'] ?? $category['category'];
 			}
 		}
 
@@ -885,10 +880,10 @@ class Vc_Templates_Panel_Editor {
 	 * @since 4.4
 	 */
 	protected function cmpCategory( $a, $b ) {
-		$a_k = isset( $a['category'] ) ? $a['category'] : '*';
-		$b_k = isset( $b['category'] ) ? $b['category'] : '*';
-		$a_category_weight = isset( $a['category_weight'] ) ? $a['category_weight'] : 0;
-		$b_category_weight = isset( $b['category_weight'] ) ? $b['category_weight'] : 0;
+		$a_k = $a['category'] ?? '*';
+		$b_k = $b['category'] ?? '*';
+		$a_category_weight = $a['category_weight'] ?? 0;
+		$b_category_weight = $b['category_weight'] ?? 0;
 
 		return $a_category_weight === $b_category_weight ? strcmp( $a_k, $b_k ) : $a_category_weight - $b_category_weight;
 	}
@@ -903,10 +898,10 @@ class Vc_Templates_Panel_Editor {
 	 * @since 4.4
 	 */
 	protected function cmpNameWeight( $a, $b ) {
-		$a_k = isset( $a['name'] ) ? $a['name'] : '*';
-		$b_k = isset( $b['name'] ) ? $b['name'] : '*';
-		$a_weight = isset( $a['weight'] ) ? $a['weight'] : 0;
-		$b_weight = isset( $b['weight'] ) ? $b['weight'] : 0;
+		$a_k = $a['name'] ?? '*';
+		$b_k = $b['name'] ?? '*';
+		$a_weight = $a['weight'] ?? 0;
+		$b_weight = $b['weight'] ?? 0;
 
 		return $a_weight === $b_weight ? strcmp( $a_k, $b_k ) : $a_weight - $b_weight;
 	}
@@ -941,8 +936,7 @@ class Vc_Templates_Panel_Editor {
 			$output .= '</' . $first_tag . '>';
 		}
 		// @todo Check for wp_add_inline_style posibility
-		// @codingStandardsIgnoreLine
-		print $output;
+		print $output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	/**
@@ -958,7 +952,7 @@ class Vc_Templates_Panel_Editor {
 	 * @return string
 	 */
 	public function renderTemplateListItem( $template ) {
-		$type = isset( $template['type'] ) ? $template['type'] : 'custom';
+		$type = $template['type'] ?? 'custom';
 		if ( 'my_templates' === $type || 'templatera_templates' === $type ) {
 			return $this->renderTemplateCard( $template );
 		}
@@ -969,7 +963,7 @@ class Vc_Templates_Panel_Editor {
 		$template_name = esc_html( $name );
 		$template_name_lower = esc_attr( vc_slugify( $template_name ) );
 		$template_type = esc_attr( $type );
-		$custom_class = esc_attr( isset( $template['custom_class'] ) ? $template['custom_class'] : '' );
+		$custom_class = esc_attr( $template['custom_class'] ?? '' );
 
 		$output = <<<HTML
 					<div class="vc_ui-template vc_templates-template-type-$template_type $custom_class"

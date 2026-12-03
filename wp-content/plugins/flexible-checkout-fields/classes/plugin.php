@@ -567,7 +567,7 @@ class Flexible_Checkout_Fields_Plugin extends \FcfVendor\WPDesk\PluginBuilder\Pl
 											unset( $new[ $key ][ $field['name'] ]['validate'] );
 										}
 									}
-								} elseif ( isset( $fields[ $key ][ $field['name'] ] ) ) {
+								} elseif ( isset( $fields[ $key ][ $field['name'] ]['required'] ) ) {
 										$new[ $key ][ $field['name'] ]['required'] = $fields[ $key ][ $field['name'] ]['required'];
 								}
 								if ( isset( $field['label'] ) ) {

@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Allows DB updates via WP-CLI.
  *
  * @class    WC_PB_CLI
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_CLI_Update {
 	/**
@@ -34,6 +34,11 @@ class WC_PB_CLI_Update {
 	public static function update() {
 
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$wpdb->hide_errors();
 

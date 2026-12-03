@@ -20,6 +20,9 @@ class VIFEWC_Compatible_Tmds {
 		if ( ! isset( $_GET["tmds_nonce"] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET["tmds_nonce"] ) ), "fewc-tmds-create-field" ) ) {
 			return;
 		}
+		if ( ! current_user_can( self::$settings->get_setting_capability() ) ) {
+			return;
+		}
 		$country = isset($_GET['country'])? sanitize_text_field(wp_unslash($_GET['country'])):'';
 		$field_key = isset($_GET['field_key'])? sanitize_text_field(wp_unslash($_GET['field_key'])):'';
 		if (!$country || !$field_key){
@@ -94,7 +97,9 @@ class VIFEWC_Compatible_Tmds {
 			$cache = new WpFastestCache();
 			$cache->deleteCache( true );
 		}
+		$section_param = apply_filters( 'vifewc_tmds_create_field_section_param', $section_param, $id, $country, $field_key );
 		update_option( 'vifewc_sections_params', $section_param, 'no' );
+		do_action( 'vifewc_tmds_create_field_created', $id, $country, $field_key, $section_param );
 		$redirect = remove_query_arg(['country','field_key','tmds_nonce']);
 		$redirect = add_query_arg(['field_edit'=> $id], $redirect);
 		$redirect .= '#billing';

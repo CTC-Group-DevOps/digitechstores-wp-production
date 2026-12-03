@@ -25,6 +25,8 @@ class Hooks {
 			add_action( "woocommerce_rest_insert_{$type}_object", [ $restObject, 'insert' ], 10, 3 );
 		}
 
+		add_filter( 'woocommerce_rest_pre_insert_product_object', [ Factory::create( 'product' ), 'validateBeforeInsert' ], 10, 3 );
+
 		$attributeTaxonomies = wc_get_attribute_taxonomy_names();
 
 		foreach ( array_merge( [ 'product_cat', 'product_tag', 'product_shipping_class' ], $attributeTaxonomies ) as $type ) {

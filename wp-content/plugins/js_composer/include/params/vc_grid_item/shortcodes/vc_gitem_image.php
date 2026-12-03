@@ -34,7 +34,9 @@ $params = [
 				'title' => esc_html__( 'Right', 'js_composer' ),
 			],
 		],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'description' => esc_html__( 'Select image alignment.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
 	],
@@ -101,6 +103,7 @@ $params = [
 		'group' => esc_html__( 'Design options', 'js_composer' ),
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 $list['vc_gitem_image'] = [
 	'name' => esc_html__( 'Post image', 'js_composer' ),

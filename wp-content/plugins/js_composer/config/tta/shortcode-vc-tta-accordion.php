@@ -40,8 +40,8 @@ $params = [
 	[
 		'type' => 'colorpicker',
 		'param_name' => 'active_color',
-		'std' => '',
 		'settings' => [
+			'default' => '',
 			'default_colorpicker_color' => '#F8F8F8',
 		],
 		'dependency' => [
@@ -56,8 +56,8 @@ $params = [
 	[
 		'type' => 'colorpicker',
 		'param_name' => 'color',
-		'std' => '#F8F8F8',
 		'settings' => [
+			'default' => '#F8F8F8',
 			'default_colorpicker_color' => '#F8F8F8',
 		],
 		'dependency' => [
@@ -72,8 +72,8 @@ $params = [
 	[
 		'type' => 'colorpicker',
 		'param_name' => 'outline_color',
-		'std' => '',
 		'settings' => [
+			'default' => '',
 			'default_colorpicker_color' => '#EBEBEB',
 		],
 		'dependency' => [
@@ -88,8 +88,8 @@ $params = [
 	[
 		'type' => 'colorpicker',
 		'param_name' => 'active_title_color',
-		'std' => '',
 		'settings' => [
+			'default' => '',
 			'default_colorpicker_color' => '#666',
 		],
 		'heading' => esc_html__( 'Active title color', 'js_composer' ),
@@ -100,8 +100,8 @@ $params = [
 	[
 		'type' => 'colorpicker',
 		'param_name' => 'inactive_title_color',
-		'std' => '',
 		'settings' => [
+			'default' => '',
 			'default_colorpicker_color' => '#666',
 		],
 		'heading' => esc_html__( 'Inactive title color', 'js_composer' ),
@@ -112,7 +112,9 @@ $params = [
 	[
 		'type' => 'toggle',
 		'param_name' => 'fill_content_area',
-		'std' => 'true',
+		'settings' => [
+			'default' => 'true',
+		],
 		'heading' => esc_html__( 'Fill content area', 'js_composer' ),
 		'description' => esc_html__( 'Enable to fill the content area with the active color.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
@@ -130,7 +132,9 @@ $params = [
 			'h6' => 'h6',
 			'p' => 'p',
 		],
-		'std' => 'h4',
+		'settings' => [
+			'default' => 'h4',
+		],
 		'heading' => esc_html__( 'Title tag', 'js_composer' ),
 		'description' => esc_html__( 'Select section title tag.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
@@ -140,7 +144,9 @@ $params = [
 		'type' => 'button_group',
 		'param_name' => 'c_align',
 		'value'       => vc_config()->get_text_align_param_value( [ 'justify' ] ),
-		'std' => 'left',
+		'settings' => [
+			'default' => 'left',
+		],
 		'heading' => esc_html__( 'Alignment', 'js_composer' ),
 		'description' => esc_html__( 'Select accordion section title alignment.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
@@ -149,8 +155,8 @@ $params = [
 	[
 		'type' => 'number',
 		'param_name' => 'spacing',
-		'std' => '',
 		'settings' => [
+			'default' => '',
 			'min' => 0,
 			'step' => 1,
 			'units' => true,
@@ -163,8 +169,8 @@ $params = [
 	[
 		'type' => 'number',
 		'param_name' => 'gap',
-		'std' => '',
 		'settings' => [
+			'default' => '',
 			'min' => 0,
 			'step' => 1,
 			'units' => true,
@@ -183,7 +189,9 @@ $params = [
 			esc_html__( 'Plus', 'js_composer' ) => 'plus',
 			esc_html__( 'Triangle', 'js_composer' ) => 'triangle',
 		],
-		'std' => 'plus',
+		'settings' => [
+			'default' => 'plus',
+		],
 		'heading' => esc_html__( 'Icon', 'js_composer' ),
 		'description' => esc_html__( 'Select accordion navigation icon.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
@@ -209,7 +217,9 @@ $params = [
 	[
 		'type' => 'toggle',
 		'param_name' => 'collapsible_all',
-		'std' => 'false',
+		'settings' => [
+			'default' => 'false',
+		],
 		'heading' => esc_html__( 'Allow to collapse all', 'js_composer' ),
 		'description' => esc_html__( 'Allow collapse all accordion sections.', 'js_composer' ),
 		'section' => 'structure',
@@ -217,8 +227,8 @@ $params = [
 	[
 		'type' => 'number',
 		'param_name' => 'autoplay',
-		'std' => '',
 		'settings' => [
+			'default' => '',
 			'min' => 0,
 			'step' => 1,
 		],
@@ -258,11 +268,14 @@ $params = [
 			'h6' => 'h6',
 			'p' => 'p',
 		],
-		'std' => 'h2',
+		'settings' => [
+			'default' => 'h2',
+		],
 		'heading' => esc_html__( 'Widget title tag', 'js_composer' ),
 		'description' => esc_html__( 'Select widget title tag.', 'js_composer' ),
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Accordion', 'js_composer' ),
@@ -283,14 +296,7 @@ return [
 	   <div class="vc_tta-panels vc_clearfix {{container-class}}">
 	      {{ content }}
 	      <div class="vc_tta-panel vc_tta-section-append">
-	         <div class="vc_tta-panel-heading">
-	            <h4 class="vc_tta-panel-title vc_tta-controls-icon-position-left">
-	               <a href="javascript:;" aria-expanded="false" class="vc_tta-backend-add-control">
-	                   <span class="vc_tta-title-text">' . esc_html__( 'Add Section', 'js_composer' ) . '</span>
-	                    <i class="vc_tta-controls-icon vc_tta-controls-icon-plus"></i>
-					</a>
-	            </h4>
-	         </div>
+	         <a href="javascript:;" aria-expanded="false" class="vc_tta-backend-add-control vc_empty-container" title="' . esc_attr__( 'Add Section', 'js_composer' ) . '" aria-label="' . esc_attr__( 'Add Section', 'js_composer' ) . '"></a>
 	      </div>
 	   </div>
 	</div>

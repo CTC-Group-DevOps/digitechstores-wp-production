@@ -319,7 +319,7 @@ class Vc_Ai_Api_Connector {
 	 * Get resolved endpoint optionality of endpoint lib.
 	 *
 	 * @since 7.2
-	 * @param string|array $optionality
+	 * @param mixed $optionality
 	 * @param array $data
 	 * @return string | WP_Error
 	 */
@@ -463,7 +463,7 @@ class Vc_Ai_Api_Connector {
 	 * Try to return message from data.
 	 *
 	 * @since 7.2
-	 * @return string|WP_Error
+	 * @return array|string|WP_Error
 	 */
 	public function get_message_from_data() {
 		if ( empty( $this->api_response_data['message'] ) ) {
@@ -480,7 +480,7 @@ class Vc_Ai_Api_Connector {
 	 * Get api response data from server cache.
 	 *
 	 * @param array $data
-	 * @return string | WP_Error
+	 * @return array|string|WP_Error
 	 * @since 7.2
 	 */
 	public function get_api_response_data_from_cache( $data ) {
@@ -497,8 +497,8 @@ class Vc_Ai_Api_Connector {
 			return $response;
 		}
 
-		if ( isset( $response['message'] ) ) {
-			return $this->get_message_from_data();
+		if ( is_array( $response ) && isset( $response['message'] ) ) {
+			return $response['message'];
 		}
 
 		return $response;
@@ -508,7 +508,7 @@ class Vc_Ai_Api_Connector {
 	 * Check if all required fields are provided to obtain cache server request.
 	 *
 	 * @since 7.2
-	 * @param array $data
+	 * @param mixed $data
 	 * @return bool
 	 */
 	public function check_cache_required_fields( $data ) {
@@ -573,7 +573,7 @@ class Vc_Ai_Api_Connector {
 				esc_html__( 'An error occurred when requesting a response from WPBakery AI (Code: 617): api response message missing', 'js_composer' )
 			);
 		} else {
-			$message = isset( $response['message'] ) ? $response['message'] : $response['data']['message'];
+			$message = $response['message'] ?? $response['data']['message'];
 		}
 
 		if ( ! $response['status'] ) {
@@ -594,7 +594,7 @@ class Vc_Ai_Api_Connector {
 	 *
 	 * @since 7.2
 	 * @param array $data
-	 * @param array $key
+	 * @param string|false $key
 	 * @return array
 	 */
 	public function add_license_key_to_request_data( $data, $key = false ) {

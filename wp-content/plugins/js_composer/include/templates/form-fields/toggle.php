@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			role="switch"
 			aria-checked="<?php echo $is_checked ? 'true' : 'false'; ?>" <?php checked( $is_checked ); ?>
 			<?php
-			if ( ! empty( $data_attributes ) && is_array( $data_attributes ) ) {
+			if ( ! empty( $data_attributes ) ) {
 				foreach ( $data_attributes as $key => $val ) {
 					echo ' data-' . esc_attr( $key ) . '="' . esc_attr( $val ) . '"';
 				}

@@ -37,9 +37,12 @@ $params = [
 		'heading' => esc_html__( 'Alignment', 'js_composer' ),
 		'param_name' => 'align',
 		'value'       => vc_config()->get_text_align_param_value( [ 'justify' ] ),
-		'std' => 'left',
+		'settings' => [
+			'default' => 'left',
+		],
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Copyright', 'js_composer' ),

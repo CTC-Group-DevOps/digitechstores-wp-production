@@ -2,15 +2,12 @@
 
 namespace WCML\Compatibility\TableRateShipping\OrderItems;
 
-use WCML\OrderItems\Shipping\StoreInDefaultLanguage;
 use WCML\OrderItems\Translator;
 use WCML\Utilities\DB;
 use woocommerce_wpml;
 use wpdb;
 
 class ShippingRate implements Translator {
-
-	use StoreInDefaultLanguage;
 
 	private $woocommerce_wpml;
 
@@ -89,8 +86,6 @@ class ShippingRate implements Translator {
 		if ( false === $foundRateIdPerValue ) {
 			return;
 		}
-
-		$this->maybeSaveItem( $item, $rateData->originalRateTitle, $targetLanguage );
 
 		if ( $targetLanguage === $rateData->rateTitleLanguage ) {
 			return;

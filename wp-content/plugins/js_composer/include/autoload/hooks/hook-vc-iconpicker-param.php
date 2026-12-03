@@ -48,15 +48,15 @@ function vc_iconpicker_base_register_css() {
 	// Vc Icon picker fonts.
 	wp_register_style( 'vc_font_awesome_5_shims', vc_asset_url( 'lib/vendor/dist/@fortawesome/fontawesome-free/css/v4-shims.min.css' ), [], WPB_VC_VERSION );
 	wp_register_style( 'vc_font_awesome_6', vc_asset_url( 'lib/vendor/dist/@fortawesome/fontawesome-free/css/all.min.css' ), [ 'vc_font_awesome_5_shims' ], WPB_VC_VERSION );
-	wp_register_style( 'vc_typicons', vc_asset_url( 'css/lib/typicons/typicons.min.css' ), false, WPB_VC_VERSION );
-	wp_register_style( 'vc_openiconic', vc_asset_url( 'css/lib/vc-open-iconic/vc_openiconic.min.css' ), false, WPB_VC_VERSION );
-	wp_register_style( 'vc_linecons', vc_asset_url( 'css/lib/vc-linecons/vc_linecons_icons.min.css' ), false, WPB_VC_VERSION );
-	wp_register_style( 'vc_entypo', vc_asset_url( 'css/lib/vc-entypo/vc_entypo.min.css' ), false, WPB_VC_VERSION );
-	wp_register_style( 'vc_monosocialiconsfont', vc_asset_url( 'css/lib/monosocialiconsfont/monosocialiconsfont.min.css' ), false, WPB_VC_VERSION );
-	wp_register_style( 'vc_material', vc_asset_url( 'css/lib/vc-material/vc_material.min.css' ), false, WPB_VC_VERSION );
+	wp_register_style( 'vc_typicons', vc_asset_url( 'css/lib/typicons/typicons.min.css' ), [], WPB_VC_VERSION );
+	wp_register_style( 'vc_openiconic', vc_asset_url( 'css/lib/vc-open-iconic/vc_openiconic.min.css' ), [], WPB_VC_VERSION );
+	wp_register_style( 'vc_linecons', vc_asset_url( 'css/lib/vc-linecons/vc_linecons_icons.min.css' ), [], WPB_VC_VERSION );
+	wp_register_style( 'vc_entypo', vc_asset_url( 'css/lib/vc-entypo/vc_entypo.min.css' ), [], WPB_VC_VERSION );
+	wp_register_style( 'vc_monosocialiconsfont', vc_asset_url( 'css/lib/monosocialiconsfont/monosocialiconsfont.min.css' ), [], WPB_VC_VERSION );
+	wp_register_style( 'vc_material', vc_asset_url( 'css/lib/vc-material/vc_material.min.css' ), [], WPB_VC_VERSION );
 	// Theme.
-	wp_register_style( 'vc-icon-picker-main-css', vc_asset_url( 'lib/vendor/vcIconPicker/css/jquery.fonticonpicker.min.css' ), false, WPB_VC_VERSION );
-	wp_register_style( 'vc-icon-picker-main-css-theme', vc_asset_url( 'lib/vendor/vcIconPicker/themes/grey-theme/jquery.fonticonpicker.vcgrey.min.css' ), false, WPB_VC_VERSION );
+	wp_register_style( 'vc-icon-picker-main-css', vc_asset_url( 'lib/vendor/vcIconPicker/css/jquery.fonticonpicker.min.css' ), [], WPB_VC_VERSION );
+	wp_register_style( 'vc-icon-picker-main-css-theme', vc_asset_url( 'lib/vendor/vcIconPicker/themes/grey-theme/jquery.fonticonpicker.vcgrey.min.css' ), [], WPB_VC_VERSION );
 }
 
 /**

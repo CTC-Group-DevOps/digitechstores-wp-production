@@ -507,15 +507,19 @@ class Image_Hotspot extends Widget_Base {
 	 */
 	protected function render() {
 		$default_settings = array(
-			'source_type'           => 'image',
-			'video'                 => array( 'id' => '' ),
-			'video_poster'          => array( 'id' => '' ),
-			'image'                 => '',
-			'action'                => 'hover',
-			'icon'                  => 'default',
-			'icon_position'         => 'static',
-			'woodmart_color_scheme' => 'dark',
-			'items'                 => array(),
+			'source_type'                   => 'image',
+			'video'                         => array( 'id' => '' ),
+			'video_poster'                  => array( 'id' => '' ),
+			'video_poster_size'             => 'full',
+			'video_poster_custom_dimension' => array(),
+			'image'                         => array( 'id' => '' ),
+			'image_size'                    => 'large',
+			'image_custom_dimension'        => array(),
+			'action'                        => 'hover',
+			'icon'                          => 'default',
+			'icon_position'                 => 'static',
+			'woodmart_color_scheme'         => 'dark',
+			'items'                         => array(),
 		);
 
 		$settings      = wp_parse_args( $this->get_settings_for_display(), $default_settings );
@@ -562,17 +566,21 @@ class Image_Hotspot extends Widget_Base {
 				<?php foreach ( $settings['items'] as $index => $item ) : ?>
 					<?php
 					$default_settings = array(
-						'hotspot'               => '',
-						'hotspot_type'          => 'product',
-						'hotspot_dropdown_side' => 'left',
-						'product_id'            => '',
-						'title'                 => '',
-						'link_text'             => '',
-						'link'                  => '',
-						'image'                 => '',
+						'hotspot'                => '',
+						'hotspot_type'           => 'product',
+						'hotspot_dropdown_side'  => 'left',
+						'product_id'             => '',
+						'title'                  => '',
+						'content'                => '',
+						'link_text'              => '',
+						'link'                   => '',
+						'image'                  => '',
+						'image_size'             => 'large',
+						'image_custom_dimension' => array(),
 					);
 
 					$settings     = wp_parse_args( $item, $default_settings );
+					$product      = null;
 					$attributes   = '';
 					$args         = array();
 					$image_output = '';

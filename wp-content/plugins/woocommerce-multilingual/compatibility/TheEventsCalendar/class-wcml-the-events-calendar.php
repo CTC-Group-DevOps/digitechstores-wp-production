@@ -2,13 +2,16 @@
 
 class WCML_The_Events_Calendar implements \IWPML_Action {
 
+	const LINKED_POST_TYPES = [
+		'_EventVenueID'     => 'tribe_venue',
+		'_EventOrganizerID' => 'tribe_organizer',
+	];
+
 	private $sitepress;
 
 	private $woocommerce_wpml;
 
 	private $job_helper;
-
-	private $ticket_post_id_backup;
 
 	public function __construct( $sitepress, $woocommerce_wpml, $job_helper ) {
 		$this->sitepress        = $sitepress;
@@ -17,10 +20,7 @@ class WCML_The_Events_Calendar implements \IWPML_Action {
 	}
 
 	public function add_hooks() {
-		if ( isset( $_POST['action'] ) && 0 === strpos( $_POST['action'], 'tribe-ticket-add-' ) ) {
-			add_action( 'tribe_tickets_ticket_add', [ $this, 'unset_post_post_id' ] );
-			add_action( 'event_tickets_after_save_ticket', [ $this, 'restore_post_post_id' ] );
-		}
+		add_action( 'tribe_tickets_ticket_add', [ $this, 'set_ticket_language_from_post' ], 10, 2 );
 
 		add_action( 'save_post', [ $this, 'synchronize_event_for_ticket' ], 20, 3 );
 
@@ -32,8 +32,9 @@ class WCML_The_Events_Calendar implements \IWPML_Action {
 		add_filter( 'wpml_tm_translation_job_data', [ $this, 'append_woo_tickets_to_translation_job' ], 10, 2 );
 		add_action( 'wpml_pro_translation_completed', [ $this, 'save_woo_tickets_translations' ], 10, 3 );
 
-		add_action( 'wpml_pro_translation_completed', [ $this, 'save_venue_for_translation' ], 10, 3 );
-		add_action( 'save_post', [ $this, 'synchronize_venue_for_event' ], 20, 3 );
+		add_filter( 'wpml_sync_custom_fields_batch_writer_enabled', [ $this, 'scope_linked_post_id_copy' ], 10, 3 );
+		add_action( 'wpml_after_copy_custom_field', [ $this, 'translate_linked_post_ids_after_copy' ], 10, 3 );
+		add_filter( 'wpml_sync_custom_fields_batch_writer_is_safe_callback', [ $this, 'is_batch_writer_callback_safe' ], 10, 3 );
 
 		if ( is_admin() ) {
 			add_action( 'admin_footer', [ $this, 'pre_select_translated_venue' ], 1000 );
@@ -43,17 +44,31 @@ class WCML_The_Events_Calendar implements \IWPML_Action {
 		}
 	}
 
-	public function unset_post_post_id() {
-		if ( isset( $_POST['post_ID'] ) ) {
-			$this->ticket_post_id_backup = $_POST['post_ID'];
-			unset( $_POST['post_ID'] );
+	public function set_ticket_language_from_post( $postId, $ticket ) {
+		if ( empty( $ticket->ID ) ) {
+			return;
 		}
-	}
 
-	public function restore_post_post_id() {
-		if ( isset( $this->ticket_post_id_backup ) ) {
-			$_POST['post_ID'] = $this->ticket_post_id_backup;
+		$ticketPostType = get_post_type( $ticket->ID );
+
+		if ( ! $ticketPostType || ! $this->sitepress->is_translated_post_type( $ticketPostType ) ) {
+			return;
 		}
+
+		$postLanguage = $this->sitepress->get_language_for_element( $postId, 'post_' . get_post_type( $postId ) );
+		$elementType  = 'post_' . $ticketPostType;
+
+		if ( ! $postLanguage || $this->sitepress->get_language_for_element( $ticket->ID, $elementType ) === $postLanguage ) {
+			return;
+		}
+
+		$trid = $this->sitepress->get_element_trid( $ticket->ID, $elementType );
+
+		if ( $trid && count( $this->sitepress->get_element_translations( $trid, $elementType ) ) > 1 ) {
+			return;
+		}
+
+		$this->sitepress->set_element_language_details( $ticket->ID, $elementType, $trid ?: null, $postLanguage );
 	}
 
 	public function synchronize_event_for_ticket( $post_id, $post, $update ) {
@@ -391,37 +406,45 @@ class WCML_The_Events_Calendar implements \IWPML_Action {
 		}
 	}
 
-	public function synchronize_venue_for_event( $post_id, $post, $update ) {
-
-		if ( $post->post_type === 'tribe_event' ) {
-
-			$venue_id = get_post_meta( $post_id, '_EventVenueID', true );
-
-			$original_event_id = $this->sitepress->get_original_element_id( $post_id, 'post_tribe_event' );
-
-			if ( $original_event_id == $post_id ) {
-				$event_trid         = $this->sitepress->get_element_trid( $post_id, 'post_tribe_venue' );
-				$event_translations = $this->sitepress->get_element_translations( $event_trid, 'post_tribe_venue' );
-
-				if ( $venue_id ) {
-					foreach ( $event_translations as $language_code => $event_translation ) {
-						if ( $event_translation->element_id != $original_event_id ) {
-							$translated_venue_id = apply_filters( 'wpml_object_id', $venue_id, 'tribe_venue', false, $language_code );
-							if ( $translated_venue_id ) {
-								update_post_meta( $event_translation->element_id, '_EventVenueID', $translated_venue_id );
-							}
-						}
-					}
-				} else {
-					foreach ( $event_translations as $language_code => $event_translation ) {
-						if ( $event_translation->element_id != $original_event_id ) {
-							delete_post_meta( $event_translation->element_id, '_EventVenueID' );
-						}
-					}
-				}
-			}
+	public function scope_linked_post_id_copy( $enabled, $postIdFrom, $postIdTo ) {
+		if ( 'tribe_events' === get_post_type( $postIdTo ) ) {
+			add_filter( 'wpml_sync_custom_field_copied_value', [ $this, 'translate_copied_linked_post_id' ], 10, 4 );
+		} else {
+			remove_filter( 'wpml_sync_custom_field_copied_value', [ $this, 'translate_copied_linked_post_id' ], 10 );
 		}
 
+		return $enabled;
+	}
+
+	public function translate_copied_linked_post_id( $value, $postIdFrom, $postIdTo, $metaKey ) {
+		if ( ! isset( self::LINKED_POST_TYPES[ $metaKey ] ) || ! is_numeric( $value ) || ! $value ) {
+			return $value;
+		}
+
+		$language = $this->sitepress->get_language_for_element( $postIdTo, 'post_tribe_events' );
+
+		if ( ! $language ) {
+			return $value;
+		}
+
+		return apply_filters( 'wpml_object_id', (int) $value, self::LINKED_POST_TYPES[ $metaKey ], true, $language );
+	}
+
+	public function translate_linked_post_ids_after_copy( $postIdFrom, $postIdTo, $metaKey ) {
+		if ( ! isset( self::LINKED_POST_TYPES[ $metaKey ] ) || 'tribe_events' !== get_post_type( $postIdTo ) ) {
+			return;
+		}
+
+		foreach ( (array) get_post_meta( $postIdTo, $metaKey, false ) as $value ) {
+			$translated = $this->translate_copied_linked_post_id( $value, $postIdFrom, $postIdTo, $metaKey );
+			if ( (string) $translated !== (string) $value ) {
+				update_post_meta( $postIdTo, $metaKey, $translated, $value );
+			}
+		}
+	}
+
+	public function is_batch_writer_callback_safe( $isSafe, $hookName, $callback ) {
+		return $isSafe || ( 'wpml_after_copy_custom_field' === $hookName && [ $this, 'translate_linked_post_ids_after_copy' ] === $callback );
 	}
 
 	public function pre_select_translated_venue() {
@@ -441,20 +464,6 @@ class WCML_The_Events_Calendar implements \IWPML_Action {
 				}
 			}
 		}
-	}
-
-	public function save_venue_for_translation( $post_id, $data, $job ) {
-
-		$original_event_id = $this->sitepress->get_original_element_id( $post_id, 'post_tribe_event' );
-		$original_venue_id = get_post_meta( $original_event_id, '_EventVenueID', true );
-
-		if ( $original_venue_id ) {
-			$translated_venue_id = apply_filters( 'wpml_object_id', $original_venue_id, 'tribe_venue', false, $job->language_code );
-			if ( $translated_venue_id ) {
-				update_post_meta( $post_id, '_EventVenueID', $translated_venue_id );
-			}
-		}
-
 	}
 
 	public function sync_rsvp_fields_on_attendee_created( $order_id, $post_id, $attendee_order_status ) {

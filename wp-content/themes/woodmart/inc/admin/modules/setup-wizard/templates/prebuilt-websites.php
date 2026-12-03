@@ -6,7 +6,6 @@
  */
 
 use XTS\Admin\Modules\Import;
-use XTS\Admin\Modules\Import\Import_Feedback;
 use XTS\Admin\Modules\Import\Remove;
 
 $wrapper_classes = '';
@@ -67,8 +66,6 @@ if ( Import::get_instance()->is_imported( 'base' ) && Remove::get_instance()->ha
 	<div class="xts-step-actions">
 		<?php $this->get_next_button( 'done' ); ?>
 	</div>
-
-	<?php Import_Feedback::get_instance()->render_first_heard_about_block(); ?>
 </div>
 
 <?php $this->show_part( 'done' ); ?>

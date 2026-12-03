@@ -2,9 +2,14 @@
 
 namespace WCML\Email\Settings;
 
+use WCML\Email\Registry;
+use WCML\PointerUi\Factory;
 use WCML\TranslationControls\Hooks as TranslationControlsBase;
 use WCML\Utilities\WcAdminPages;
 use WCML_Tracking_Link;
+use WCML_WC_Strings;
+use wpdb;
+use WPML\Core\ISitePress;
 use WPML\FP\Obj;
 
 class TranslationControls extends TranslationControlsBase {
@@ -38,6 +43,19 @@ class TranslationControls extends TranslationControlsBase {
 		'additional_content',
 	];
 
+	private $registry;
+
+	public function __construct(
+		ISitePress $sitepress,
+		WCML_WC_Strings $wcmlStrings,
+		Factory $pointerFactory,
+		wpdb $wpdb,
+		Registry $registry
+	) {
+		parent::__construct( $sitepress, $wcmlStrings, $pointerFactory, $wpdb );
+		$this->registry = $registry;
+	}
+
 	protected function addAdminPageHooks() {
 		add_action( 'woocommerce_settings_email', [ $this, 'translationInstructions' ] );
 		add_action( 'woocommerce_after_settings_email', [ $this, 'translationControls' ] );
@@ -51,6 +69,12 @@ class TranslationControls extends TranslationControlsBase {
 	private function getCurrentEmailOptionName() {
 		static $currentEmailOptionName = null;
 		if ( ! is_null( $currentEmailOptionName ) ) {
+			return $currentEmailOptionName;
+		}
+
+		$email = $this->registry->getEmailBySettingsSection( WcAdminPages::getSection() );
+		if ( $email ) {
+			$currentEmailOptionName = $email->get_option_key();
 			return $currentEmailOptionName;
 		}
 
@@ -122,8 +146,7 @@ class TranslationControls extends TranslationControlsBase {
 			->toArray();
 
 		array_walk( $itemsToProcess, function( $language, $key ) {
-			$keyParts = explode( '-', $key );
-			if ( count( $keyParts ) < 3 ) {
+			if ( ! preg_match( '/^' . self::KEY_PREFIX . '-(.+)-([^-]+)$/', $key, $keyParts ) ) {
 				return;
 			}
 
@@ -143,7 +166,9 @@ class TranslationControls extends TranslationControlsBase {
 	}
 
 	private function getEmailTextKeys() {
-		return apply_filters( 'wcml_emails_text_keys_to_translate', self::EMAIL_TEXT_KEYS );
+		$email = $this->registry->getEmailBySettingsSection( WcAdminPages::getSection() );
+
+		return apply_filters( 'wcml_emails_text_keys_to_translate', $email ? Registry::getTextKeys( $email ) : self::EMAIL_TEXT_KEYS );
 	}
 
 	private function getEmailSettings( $optionName ) {

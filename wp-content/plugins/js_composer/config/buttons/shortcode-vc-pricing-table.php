@@ -37,7 +37,7 @@ foreach ( $heading_list as $heading_name => $heading_title ) {
 	);
 
 	// This is needed to remove custom heading _tag and _align options.
-	if ( is_array( $heading ) && ! empty( $heading ) ) {
+	if ( $heading ) {
 		foreach ( $heading as $key => $param ) {
 			if ( is_array( $param ) && isset( $param['type'] ) && 'font_container' === $param['type'] ) {
 				$heading[ $key ]['value'] = 'text_align:center';
@@ -48,41 +48,58 @@ foreach ( $heading_list as $heading_name => $heading_title ) {
 	$heading_integration[ $heading_name ] = $heading;
 }
 
-require_once vc_path_dir( 'CONFIG_DIR', 'content/vc-btn-element.php' );
-$vc_btn_element_params = vc_btn_element_params();
+$wpb_btn_element_params = WPBMap::getShortCode( 'wpb_btn' );
 
-// we change some predefined values.
+// Set pricing-table specific button defaults.
 $change_param_list = [
 	'title' => [ 'value' => __( 'Get now', 'js_composer' ) ],
-	'button_block' => [ 'std' => 'true' ],
-	'align' => [ 'std' => 'center' ],
-	'custom_background' => [ 'std' => '#0088CC' ],
-	'custom_hover_background' => [ 'std' => '#0074AD' ],
-	'custom_text' => [ 'std' => '#FFFFFF' ],
-	'custom_hover_text' => [ 'std' => '#F7F7F7' ],
-	'style' => [ 'std' => 'classic' ],
+	'button_block' => [ 'settings' => [ 'default' => 'true' ] ],
+	'align' => [ 'settings' => [ 'default' => 'center' ] ],
+	'custom_background' => [
+		'settings' => [
+			'default' => '#0088CC',
+			'default_colorpicker_color' => '#0088CC',
+		],
+	],
+	'custom_hover_background' => [
+		'settings' => [
+			'default' => '#0074AD',
+			'default_colorpicker_color' => '#0074AD',
+		],
+	],
+	'custom_text' => [
+		'settings' => [
+			'default' => '#FFFFFF',
+			'default_colorpicker_color' => '#FFFFFF',
+		],
+	],
+	'custom_hover_text' => [
+		'settings' => [
+			'default' => '#F7F7F7',
+			'default_colorpicker_color' => '#F7F7F7',
+		],
+	],
+	'style' => [ 'settings' => [ 'default' => 'classic' ] ],
 ];
 
 foreach ( $change_param_list as $param_name => $param_value ) {
-	$key = array_search( $param_name, array_column( $vc_btn_element_params['params'], 'param_name' ) );
+	$key = array_search( $param_name, array_column( $wpb_btn_element_params['params'], 'param_name' ), true );
 
 	if ( false === $key ) {
 		continue;
 	}
 
-	$change_to = key( $param_value );
-	$vc_btn_element_params['params'][ $key ][ $change_to ] = $param_value[ $change_to ];
+	$wpb_btn_element_params['params'][ $key ] = array_replace_recursive( $wpb_btn_element_params['params'][ $key ], $param_value );
 
 	if ( 'button_block' === $param_name ) {
-		$vc_btn_element_params['params'][ $key ]['value'] = [ 'Yes' => 'true' ];
+		$wpb_btn_element_params['params'][ $key ]['value'] = [ 'Yes' => 'true' ];
 	}
 }
 
 $button = vc_map_integrate_shortcode(
-	$vc_btn_element_params,
+	$wpb_btn_element_params,
 	'btn_', esc_html__( 'Button', 'js_composer' ),
 	[
-		'title' => 'Get Now',
 		'exclude' => [ 'css' ],
 	],
 	[
@@ -166,7 +183,9 @@ $params = array_merge(
 			'edit_field_class' => 'vc_col-xs-6',
 			'section' => 'general',
 			'value' => [ 'yes' ],
-			'std' => 'yes',
+			'settings' => [
+				'default' => 'yes',
+			],
 		],
 		[
 			'type' => 'textarea_html',
@@ -197,6 +216,7 @@ $params = array_merge(
 	],
 	$button,
 );
+$params = vc_config()->attach_deprecated_default( $params );
 
 $default_values = [
 	'padding-top' => '30px',

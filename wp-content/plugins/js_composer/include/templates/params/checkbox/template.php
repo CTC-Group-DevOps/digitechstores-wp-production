@@ -24,7 +24,6 @@ $index = 0;
 	foreach ( $options as $label => $option_value ) :
 		$checkbox_id = $main_id . '_' . $index;
 		// NOTE!! Don't use strict compare here for BC!
-		// @codingStandardsIgnoreLine
 		$is_checked = in_array( $option_value, $current_value );
 		$index++;
 

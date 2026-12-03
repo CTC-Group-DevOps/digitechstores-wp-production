@@ -30,7 +30,9 @@ $list['vc_gitem_post_categories'] = [
 			'heading' => esc_html__( 'Alignment', 'js_composer' ),
 			'param_name' => 'alignment',
 			'value'       => vc_config()->get_text_align_param_value( [ 'justify' ] ),
-			'std' => 'center',
+			'settings' => [
+				'default' => 'center',
+			],
 			'description' => esc_html__( 'Select image alignment.', 'js_composer' ),
 			'edit_field_class' => 'vc_col-xs-6',
 		],
@@ -89,7 +91,9 @@ $list['vc_gitem_post_categories'] = [
 					'title' => esc_html__( 'Large', 'js_composer' ),
 				],
 			],
-			'std' => 'md',
+			'settings' => [
+				'default' => 'md',
+			],
 			'description' => esc_html__( 'Select category size.', 'js_composer' ),
 		],
 		vc_config()->get_extra_class_params(),
@@ -101,3 +105,4 @@ $list['vc_gitem_post_categories'] = [
 	],
 	'post_type' => Vc_Grid_Item_Editor::postType(),
 ];
+$list['vc_gitem_post_categories']['params'] = vc_config()->attach_deprecated_default( $list['vc_gitem_post_categories']['params'] );

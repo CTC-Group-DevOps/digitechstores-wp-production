@@ -59,8 +59,6 @@ class Vc_Post_Seo {
 			[
 				'id' => 'post-seo',
 				'box' => $this,
-				'can_unfiltered_html_cap' =>
-					vc_user_access()->part( 'unfiltered_html' )->checkStateAny( true, null )->get(),
 				'header_tabs_template_variables' => [
 					'categories' => $this->get_categories(),
 					'is_default_tab' => true,

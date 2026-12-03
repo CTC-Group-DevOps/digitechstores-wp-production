@@ -29,12 +29,12 @@ class WPBakeryShortCode_Vc_Progress_Bar extends WPBakeryShortCode {
 					$data = explode( '|', $value );
 					$color_index = 2;
 					$new_line = [];
-					$new_line['value'] = isset( $data[0] ) ? $data[0] : 0;
-					$new_line['label'] = isset( $data[1] ) ? $data[1] : '';
+					$new_line['value'] = $data[0];
+					$new_line['label'] = $data[1] ?? '';
 					if ( isset( $data[1] ) && preg_match( '/^\d{1,3}\%$/', $data[1] ) ) {
 						$color_index++;
 						$new_line['value'] = (float) str_replace( '%', '', $data[1] );
-						$new_line['label'] = isset( $data[2] ) ? $data[2] : '';
+						$new_line['label'] = $data[2] ?? '';
 					}
 					if ( isset( $data[ $color_index ] ) ) {
 						$new_line['customcolor'] = $data[ $color_index ];

@@ -2,8 +2,9 @@
 
 class WCML_Dependencies {
 
-	const MIN_WPML        = '5.0.0';
-	const MIN_WPML_ST     = '3.0.5';
+	const MIN_WPML        = '5.4.0';
+
+	const MIN_WPML_ST     = '5.0.0';
 	const MIN_WOOCOMMERCE = '3.9.0';
 
 	private $err_message = '';
@@ -39,9 +40,7 @@ class WCML_Dependencies {
 			if ( ! defined( 'ICL_SITEPRESS_VERSION' ) || ICL_PLUGIN_INACTIVE || is_null( $sitepress ) || ! class_exists( 'SitePress' ) ) {
 				$missing['WPML'] = self::missing_plugin_data( 'sitepress-multilingual-cms/sitepress.php', $this->tracking_link->getWpmlHome() );
 				$core_ok         = false;
-			} elseif (
-				version_compare( ICL_SITEPRESS_VERSION, self::MIN_WPML, '<' )
-			) {
+			} elseif ( ! self::is_wpml_version_supported( ICL_SITEPRESS_VERSION ) ) {
 				add_action( 'admin_notices', [ $this, '_old_wpml_warning' ] );
 				$core_ok = false;
 			} elseif ( ! $sitepress->setup() ) {
@@ -65,7 +64,7 @@ class WCML_Dependencies {
 			if ( ! defined( 'WPML_ST_VERSION' ) ) {
 				$missing['WPML String Translation'] = self::missing_plugin_data( 'wpml-string-translation/plugin.php', $this->tracking_link->getWpmlStFaq() );
 				$st_ok                              = false;
-			} elseif ( version_compare( WPML_ST_VERSION, self::MIN_WPML_ST, '<' ) ) {
+			} elseif ( ! self::is_wpml_st_version_supported( WPML_ST_VERSION ) ) {
 				add_action( 'admin_notices', [ $this, '_old_wpml_st_warning' ] );
 				$st_ok = false;
 			}
@@ -83,7 +82,11 @@ class WCML_Dependencies {
 			}
 
 			if ( $full_mode ) {
-				$this->check_for_incompatible_permalinks();
+				if ( did_action( 'init' ) ) {
+					$this->check_for_incompatible_permalinks();
+				} else {
+					add_action( 'init', [ $this, 'check_for_incompatible_permalinks' ] );
+				}
 				add_action( 'init', [ $this, 'check_for_translatable_default_taxonomies' ] );
 			}
 
@@ -93,6 +96,20 @@ class WCML_Dependencies {
 		}
 
 		return $this->allok;
+	}
+
+	private static function meets_floor( $version, $floor ) {
+		$release = preg_replace( '/-.*$/', '', (string) $version );
+
+		return version_compare( (string) $release, $floor, '>=' );
+	}
+
+	public static function is_wpml_version_supported( $wpml_version ) {
+		return self::meets_floor( $wpml_version, self::MIN_WPML );
+	}
+
+	public static function is_wpml_st_version_supported( $st_version ) {
+		return self::meets_floor( $st_version, self::MIN_WPML_ST );
 	}
 
 	public function _old_wpml_warning() {
@@ -268,7 +285,7 @@ class WCML_Dependencies {
 		return '<div class="message error inline"><p>' . $message . '</p></div>';
 	}
 
-	private function check_for_incompatible_permalinks() {
+	public function check_for_incompatible_permalinks() {
 		global $sitepress_settings, $pagenow;
 
 		$permalinks = get_option( 'woocommerce_permalinks', [ 'product_base' => '' ] );

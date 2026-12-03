@@ -18,7 +18,9 @@ $params = [
 			esc_html__( 'Media library', 'js_composer' ) => 'media_library',
 			esc_html__( 'External links', 'js_composer' ) => 'external_link',
 		],
-		'std' => 'media_library',
+		'settings' => [
+			'default' => 'media_library',
+		],
 		'description' => esc_html__( 'Select image source.', 'js_composer' ),
 		'section' => 'content',
 	],
@@ -33,7 +35,9 @@ $params = [
 			esc_html__( 'Open custom link', 'js_composer' ) => 'custom_link',
 		],
 		'description' => esc_html__( 'Select action for click action.', 'js_composer' ),
-		'std' => 'link_image',
+		'settings' => [
+			'default' => 'link_image',
+		],
 		'dependency' => [
 			'callback' => 'wpbGalleryOnClickDependency',
 		],
@@ -155,6 +159,7 @@ $params = [
 		'section' => 'options',
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Image gallery', 'js_composer' ),
@@ -163,6 +168,20 @@ return [
 	'element_default_class' => 'wpb_content_element',
 	'category' => esc_html__( 'Content', 'js_composer' ),
 	'description' => esc_html__( 'Responsive image gallery', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_gallery.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+			'args' => [ 'in_footer' => true ],
+		],
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_flexslider.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+			'args' => [ 'in_footer' => true ],
+		],
+	],
 	'params' => vc_config()->merge_default_params( $params, [ 'margin-bottom' => '35px' ] ),
 	'sections' => array_merge( [ 'content', 'options' ], vc_config()->get_advanced_sections() ),
 ];

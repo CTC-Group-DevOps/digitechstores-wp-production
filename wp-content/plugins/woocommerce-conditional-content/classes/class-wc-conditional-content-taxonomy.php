@@ -21,6 +21,60 @@ class WC_Conditional_Content_Taxonomy {
 	 */
 	public function __construct() {
 		add_action( 'init', array(&$this, 'on_woocommerce_init'), 99 );
+		add_filter( 'post_updated_messages', array( __CLASS__, 'updated_messages' ) );
+		add_filter( 'bulk_post_updated_messages', array( __CLASS__, 'bulk_updated_messages' ), 10, 2 );
+	}
+
+	/**
+	 * The edit screen notices for a content block.
+	 *
+	 * @param array $messages Messages by post type, then by message number.
+	 * @return array
+	 */
+	public static function updated_messages( $messages ) {
+		$post      = get_post();
+		$scheduled = $post instanceof WP_Post ? date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $post->post_date ) ) : '';
+
+		$messages['wccc'] = array(
+			0  => '',
+			1  => __( 'Content block updated.', 'wc_conditional_content' ),
+			2  => __( 'Custom field updated.', 'wc_conditional_content' ),
+			3  => __( 'Custom field deleted.', 'wc_conditional_content' ),
+			4  => __( 'Content block updated.', 'wc_conditional_content' ),
+			5  => false,
+			6  => __( 'Content block published.', 'wc_conditional_content' ),
+			7  => __( 'Content block saved.', 'wc_conditional_content' ),
+			8  => __( 'Content block submitted.', 'wc_conditional_content' ),
+			/* translators: %s: the date and time the content block is scheduled for. */
+			9  => sprintf( __( 'Content block scheduled for: %s.', 'wc_conditional_content' ), '<strong>' . $scheduled . '</strong>' ),
+			10 => __( 'Content block draft updated.', 'wc_conditional_content' ),
+		);
+
+		return $messages;
+	}
+
+	/**
+	 * The list table notices after a bulk action on content blocks.
+	 *
+	 * @param array $messages Messages by post type, then by action.
+	 * @param array $counts   Number of content blocks per action.
+	 * @return array
+	 */
+	public static function bulk_updated_messages( $messages, $counts ) {
+		$messages['wccc'] = array(
+			/* translators: %s: number of content blocks. */
+			'updated'   => _n( '%s content block updated.', '%s content blocks updated.', $counts['updated'], 'wc_conditional_content' ),
+			/* translators: %s: number of content blocks. */
+			'locked'    => _n( '%s content block not updated, somebody is editing it.', '%s content blocks not updated, somebody is editing them.', $counts['locked'], 'wc_conditional_content' ),
+			/* translators: %s: number of content blocks. */
+			'deleted'   => _n( '%s content block permanently deleted.', '%s content blocks permanently deleted.', $counts['deleted'], 'wc_conditional_content' ),
+			/* translators: %s: number of content blocks. */
+			'trashed'   => _n( '%s content block moved to the Trash.', '%s content blocks moved to the Trash.', $counts['trashed'], 'wc_conditional_content' ),
+			/* translators: %s: number of content blocks. */
+			'untrashed' => _n( '%s content block restored from the Trash.', '%s content blocks restored from the Trash.', $counts['untrashed'], 'wc_conditional_content' ),
+		);
+
+		return $messages;
 	}
 
 	/**
@@ -60,7 +114,9 @@ class WC_Conditional_Content_Taxonomy {
 		    'query_var' => true,
 		    'supports' => array('title', 'editor'),
 		    'has_archive' => false,
-		    'register_meta_box_cb' => array('WC_Conditional_Content_Admin_Controller', 'add_metaboxes')
+		    'register_meta_box_cb' => array('WC_Conditional_Content_Admin_Controller', 'add_metaboxes'),
+		    'show_in_rest' => true,
+		    'rest_controller_class' => 'WCCC_REST_Private_Posts_Controller',
 				)
 			)
 		);

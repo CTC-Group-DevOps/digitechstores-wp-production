@@ -50,7 +50,7 @@ class WCML_Status_Multi_Currencies_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'multi_currencies.twig';
+		return 'multi_currencies.php';
 	}
 
 }

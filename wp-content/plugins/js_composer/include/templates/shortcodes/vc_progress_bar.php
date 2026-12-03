@@ -5,16 +5,24 @@
  * This template can be overridden by copying it to yourtheme/vc_templates/vc_progress_bar.php.
  *
  * @see https://kb.wpbakery.com/docs/developers-how-tos/change-shortcodes-html-output
+ *
+ * @var WPBakeryShortCode_Vc_Progress_Bar $this
+ * @var array $atts
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
+$title = $values = $units = $css = $custombgcolor = $customtxtcolor = $el_class = $el_id = $css_animation = $striped = $animated = $add_text_shadow = $text_shadow_color = '';
+$output = '';
+$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
+$atts = $this->convertAttributesToNewProgressBar( $atts );
+
+extract( $atts );
 /**
- * Shortcode attributes
+ * Shortcode attributes.
  *
- * @var array $atts
  * @var string $title
  * @var string $values
  * @var string $units
@@ -22,20 +30,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $customtxtcolor
  * @var string $add_text_shadow
  * @var string $text_shadow_color
- * @var string $options
  * @var string $el_class
  * @var string $el_id
  * @var string $css
  * @var string $css_animation
- * Shortcode class
- * @var WPBakeryShortCode_Vc_Progress_Bar $this
+ * @var string $striped
+ * @var string $animated
  */
-$title = $values = $units = $css = $custombgcolor = $customtxtcolor = $el_class = $el_id = $css_animation = $striped = $animated = $add_text_shadow = $text_shadow_color = '';
-$output = '';
-$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
-$atts = $this->convertAttributesToNewProgressBar( $atts );
-
-extract( $atts );
 wp_enqueue_script( 'vc_waypoints' );
 
 $el_class = $this->getExtraClass( $el_class ) . $this->getCSSAnimation( $css_animation );
@@ -87,8 +88,8 @@ $max_value = 0.0;
 $graph_lines_data = [];
 foreach ( $values as $data ) {
 	$new_line = $data;
-	$new_line['value'] = isset( $data['value'] ) ? $data['value'] : 0;
-	$new_line['label'] = isset( $data['label'] ) ? $data['label'] : '';
+	$new_line['value'] = $data['value'] ?? 0;
+	$new_line['label'] = $data['label'] ?? '';
 	$new_line['bgcolor'] = $custombgcolor;
 	$new_line['txtcolor'] = $customtxtcolor;
 	if ( isset( $data['customcolor'] ) ) {

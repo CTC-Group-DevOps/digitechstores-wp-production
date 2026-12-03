@@ -85,9 +85,7 @@ class Vc_Sort {
 		$b_weight = isset( $b[ $this->key ] ) ? (int) $b[ $this->key ] : 0;
 		// To save real-ordering.
 		if ( $a_weight === $b_weight ) {
-			// @codingStandardsIgnoreLine
 			$cmp_a = array_search( $a, $this->data );
-			// @codingStandardsIgnoreLine
 			$cmp_b = array_search( $b, $this->data );
 
 			return $cmp_a - $cmp_b;

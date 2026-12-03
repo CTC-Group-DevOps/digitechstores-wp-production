@@ -13,6 +13,10 @@ class WcAdminPages {
 		return Lst::includes( Obj::prop( 'section', $_GET ), (array) $sections );
 	}
 
+	public static function getSection(): string {
+		return (string) Obj::prop( 'section', $_GET );
+	}
+
 	public static function hasSection() {
 		return (bool) Obj::prop( 'section', $_GET );
 	}
@@ -35,6 +39,10 @@ class WcAdminPages {
 
 	public static function isShippingSettings() {
 		return self::isSettingsPage() && AdminPages::isTab( 'shipping' );
+	}
+
+	public static function isGeneralSettings() {
+		return self::isSettingsPage() && 'general' === AdminPages::getCurrentTab( 'general' );
 	}
 
 	public static function isAdvancedSettings() {

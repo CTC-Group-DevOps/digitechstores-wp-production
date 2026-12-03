@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Product Bundles DB API for manipulating bundled item data in the database.
  *
  * @class    WC_PB_DB
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_DB {
 
@@ -73,6 +73,11 @@ class WC_PB_DB {
 	public static function query_bundled_items( $args ) {
 
 		global $wpdb;
+		/**
+		 * WordPress database abstraction object.
+		 *
+		 * @var \wpdb $wpdb
+		 */
 
 		$args = wp_parse_args(
 			$args,
@@ -497,7 +502,7 @@ class WC_PB_DB {
 				$wpdb->prepare(
 					"
 				DELETE FROM `{$wpdb->prefix}woocommerce_bundled_itemmeta`
-				WHERE `meta_key` IN ( 'stock_status', 'max_stock' )
+				WHERE `meta_key` IN ( 'stock_status', 'max_stock', 'max_variation_stock' )
 				AND `bundled_item_id` IN ( " . $placeholders . ' )
 			',
 					...$bundled_item_ids
@@ -514,7 +519,7 @@ class WC_PB_DB {
 			$wpdb->query(
 				"
 				DELETE FROM `{$wpdb->prefix}woocommerce_bundled_itemmeta`
-				WHERE `meta_key` IN ( 'stock_status', 'max_stock' )
+				WHERE `meta_key` IN ( 'stock_status', 'max_stock', 'max_variation_stock' )
 			"
 			);
 

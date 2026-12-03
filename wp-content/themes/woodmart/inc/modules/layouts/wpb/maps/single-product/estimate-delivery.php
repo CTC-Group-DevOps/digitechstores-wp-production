@@ -43,7 +43,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_estimate_delivery' )
 						esc_html__( 'Default', 'woodmart' )         => 'default',
 						esc_html__( 'With background', 'woodmart' ) => 'with-bg',
 					),
-					'std'              => 'default',
+					'settings'         => array( 'default' => 'default' ),
 					'edit_field_class' => 'vc_col-sm-6 vc_column',
 				),
 				/**
@@ -95,7 +95,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_product_estimate_delivery' )
 						esc_html__( 'Custom icon', 'woodmart' ) => 'icon',
 						esc_html__( 'Custom image', 'woodmart' ) => 'image',
 					),
-					'std'              => 'default',
+					'settings'         => array( 'default' => 'default' ),
 					'edit_field_class' => 'vc_col-sm-12 vc_column',
 				),
 				array(

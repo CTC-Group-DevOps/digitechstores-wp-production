@@ -3,7 +3,7 @@
  * AI icon template.
  *
  * @var string $type
- * @var string $field_id
+ * @var mixed  $field_id Optional field id, expected to be a string.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

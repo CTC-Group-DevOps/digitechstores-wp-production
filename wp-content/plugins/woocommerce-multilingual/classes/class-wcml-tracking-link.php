@@ -4,17 +4,16 @@ class WCML_Tracking_Link {
 
 	const WPML_HOME                 = 'https://wpml.org/';
 	const WPML_ST_FAQ               = 'https://wpml.org/faq/how-to-add-string-translation-to-your-site/';
-	const WPML_PURCHASE             = 'https://wpml.org/purchase/';
+	const WPML_PURCHASE             = 'https://app.wpml.org/purchase';
 	const WPML_SUPPORT              = 'https://wpml.org/forums/forum/english-support/';
-	const WPML_ACCOUNT              = 'https://wpml.org/shop/account/';
 	const WPML_AUTO_TRANSLATION_DOC = 'https://wpml.org/documentation/automatic-translation/';
 
 	const WCML_MAIN_DOC                  = 'https://wpml.org/documentation/wpml-core-and-add-on-plugins/woocommerce-multilingual/';
-	const WCML_MULTI_CURRENCY_DOC        = 'https://wpml.org/documentation/translating-your-contents/multi-currency-woocommerce/';
-	const WCML_CLEAR_CART_DOC            = 'https://wpml.org/translating-your-contents/multi-currency-and-payment-gateways-for-woocommerce/';
-	const WCML_DISPLAY_AS_TRANSLATED_DOC = 'https://wpml.org/translating-your-contents/translate-woocommerce/';
-	const WCML_TRANSLATE_EMAILS_DOC      = 'https://wpml.org/documentation/translating-your-contents/woocommerce/';
+	const WCML_MULTI_CURRENCY_DOC        = 'https://wpml.org/documentation/translating-your-contents/multi-currency-and-payment-gateways-for-woocommerce/';
+	const WCML_CLEAR_CART_DOC            = 'https://wpml.org/documentation/translating-your-contents/multi-currency-and-payment-gateways-for-woocommerce/';
+	const WCML_TRANSLATE_EMAILS_DOC      = 'https://wpml.org/documentation/wpml-core-and-add-on-plugins/woocommerce-multilingual/';
 	const WCML_TRANSLATE_EMAILS_CAMPAIGN = 'woocommerce-emails';
+	const WCML_CUSTOM_CS_TEMPLATES_DOC   = 'https://wpml.org/documentation/support/custom-currency-switcher-templates/';
 
 	const WCML_BOOKINGS_DOC                 = 'https://wpml.org/documentation/woocommerce-extensions-compatibility/translating-woocommerce-bookings-woocommerce-multilingual/';
 	const WCML_BOOKINGS_CAMPAIGN            = 'woocommerce-bookings';
@@ -59,15 +58,54 @@ class WCML_Tracking_Link {
 	}
 
 	public static function getWpmlPurchase( $isStandalone = false ) {
-		return self::generate( self::WPML_PURCHASE, false, self::getStandaloneParams( $isStandalone ) );
+		return self::toConfiguredEstate( self::generate( self::WPML_PURCHASE, false, self::getStandaloneParams( $isStandalone ) ) );
+	}
+
+	private static function toConfiguredEstate( $link ) {
+		$helper = '\WPML\Core\SharedKernel\Component\WpmlOrgClient\Domain\WpmlOrgOrigin';
+		if ( class_exists( $helper ) ) {
+			return $helper::map( $link );
+		}
+
+		$production = 'https://app.wpml.org';
+		if ( 0 !== strpos( $link, $production ) ) {
+			return $link;
+		}
+
+		return self::appOrigin( $production ) . substr( $link, strlen( $production ) );
+	}
+
+	private static function appOrigin( $production ) {
+		if ( ! defined( 'WPML_ORG_ORIGIN' ) || ! is_string( constant( 'WPML_ORG_ORIGIN' ) ) ) {
+			return $production;
+		}
+
+		$origin = rtrim( trim( (string) constant( 'WPML_ORG_ORIGIN' ) ), '/' );
+		if ( '' === $origin ) {
+			return $production;
+		}
+
+		if ( ! preg_match( '#^https?://#i', $origin ) ) {
+			$origin = 'https://' . $origin;
+		}
+
+		if ( ! preg_match( '#^(https?://)(.+)$#i', $origin, $matches ) ) {
+			return $production;
+		}
+
+		if ( 'wpml.org' === strtolower( $matches[2] ) ) {
+			return $production;
+		}
+
+		if ( 0 === strpos( strtolower( $matches[2] ), 'app.' ) ) {
+			return $origin;
+		}
+
+		return $matches[1] . 'app.' . $matches[2];
 	}
 
 	public static function getWpmlSupport() {
 		return self::generate( self::WPML_SUPPORT );
-	}
-
-	public static function getWpmlAccount() {
-		return self::generate( self::WPML_ACCOUNT );
 	}
 
 	public static function getWpmlAutoTranslationDoc() {
@@ -82,18 +120,18 @@ class WCML_Tracking_Link {
 		return self::generate( self::WCML_MULTI_CURRENCY_DOC, $id, $params );
 	}
 
-	public static function getWcmlClearCartDoc() {
-		return self::generate( self::WCML_CLEAR_CART_DOC );
+	public static function getWcmlCustomCurrencySwitcherDoc( $id = false ) {
+		return self::generate( self::WCML_CUSTOM_CS_TEMPLATES_DOC, $id );
 	}
 
-	public static function getWcmlDisplayAsTranslatedDoc( $params = [] ) {
-		return self::generate( self::WCML_DISPLAY_AS_TRANSLATED_DOC, false, $params );
+	public static function getWcmlClearCartDoc() {
+		return self::generate( self::WCML_CLEAR_CART_DOC );
 	}
 
 	public static function getWcmlTranslateEmailsDoc() {
 		return self::generate( self::WCML_TRANSLATE_EMAILS_DOC, false, [
 			'utm_campaign' => self::WCML_TRANSLATE_EMAILS_CAMPAIGN,
-		] ) . '#translate-woocommerce-emails';
+		] ) . '#multilingual-woocommerce-emails-customers-receive-notifications-in-their-language';
 	}
 
 	public static function getWcmlBookingsDoc() {

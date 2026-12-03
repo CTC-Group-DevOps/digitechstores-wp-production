@@ -13,7 +13,7 @@ $total_templates = wpbakery()->templatesPanelEditor()->loadDefaultTemplates();
 $templates_total_count = count( $total_templates );
 if ( vc_modules_manager()->is_module_on( 'vc-post-custom-layout' ) ) {
 	$custom_layout = vc_modules_manager()->get_module( 'vc-post-custom-layout' );
-	if ( $custom_layout->get_custom_layout_name() ) {
+	if ( $custom_layout && $custom_layout->get_custom_layout_name() ) {
 		$template_class = ' vc_post-custom-layout-selected';
 	} else {
 		$template_class = '';
@@ -25,7 +25,8 @@ if ( vc_modules_manager()->is_module_on( 'vc-post-custom-layout' ) ) {
 <div id="vc_no-content-helper" class="vc_welcome vc_ui-font-open-sans <?php echo esc_attr( $template_class ); ?>">
 	<div class="vc_welcome-wrapper">
 		<?php
-		if ( vc_user_access()->part( 'shortcodes' )->checkStateAny( true, 'custom', null )->get() && vc_user_access_check_shortcode_all( 'vc_row' ) && vc_user_access_check_shortcode_all( 'vc_column' ) ) :
+		$can_user_add_row_column_element = vc_user_access()->part( 'shortcodes' )->checkStateAny( true, 'custom', null )->get() && vc_user_access_check_shortcode_all( 'vc_row' ) && vc_user_access_check_shortcode_all( 'vc_column' );
+		if ( $can_user_add_row_column_element ) :
 			vc_include_template(
 				'editors/partials/start-add-element-title.tpl.php'
 			);
@@ -44,37 +45,31 @@ if ( vc_modules_manager()->is_module_on( 'vc-post-custom-layout' ) ) {
 			?>
 
 			<div class="vc_ui-btn-group vc_welcome-visible-e vc_selected-post-custom-layout-visible-e">
+				<a id="vc_no-content-add-element"
+					class="vc_general vc_ui-button vc_ui-button-shape-rounded vc_ui-button-info vc_welcome-visible-e"
+					title="<?php esc_attr_e( 'Add element', 'js_composer' ); ?>"
+					data-vc-element="add-element-action" href="#">
+					<i class="vc-composer-icon vc-c-add-circle"></i>
+					<span><?php esc_html_e( 'Add element', 'js_composer' ); ?></span>
+				</a>
 				<?php
-				if ( vc_user_access()->part( 'shortcodes' )->checkStateAny( true, 'custom', null )->get() && vc_user_access_check_shortcode_all( 'vc_row' ) && vc_user_access_check_shortcode_all( 'vc_column' ) ) :
-					?>
-					<a id="vc_no-content-add-element"
-						class="vc_general vc_ui-button vc_ui-button-shape-rounded vc_ui-button-info vc_welcome-visible-e"
-						title="<?php esc_attr_e( 'Add element', 'js_composer' ); ?>"
-						data-vc-element="add-element-action" href="#">
-						<i class="vc-composer-icon vc-c-add-circle"></i>
-						<span><?php esc_html_e( 'Add element', 'js_composer' ); ?></span>
-					</a><?php // phpcs:ignore:Squiz.PHP.EmbeddedPhp
-				endif;
 				if ( $templates_total_count > 0 && vc_user_access()->part( 'templates' )->can()->get() ) :
 					?>
 					<a id="vc_templates-more-layouts" class="vc_general vc_ui-button vc_ui-button-shape-rounded vc_ui-button-info  vc_ui-button-info vc_welcome-visible-e" href="#" title="<?php esc_attr_e( 'Add template', 'js_composer' ); ?>">
 						<i class="vc-composer-icon vc-c-template-layout"></i>
 						<span><?php esc_html_e( 'Add template', 'js_composer' ); ?></span>
-					</a><?php // phpcs:ignore:Squiz.PHP.EmbeddedPhp
+					</a>
+					<?php
 				endif;
 				?>
 			</div>
-			<?php
-			if ( vc_user_access()->part( 'shortcodes' )->checkStateAny( true, 'custom', null )->get() && vc_user_access_check_shortcode_all( 'vc_row' ) && vc_user_access_check_shortcode_all( 'vc_column' ) ) :
-				?>
-				<div class="vc_welcome-visible-ne">
-					<a id="vc_not-empty-add-element" class="vc_add-element-not-empty-button"
-						title="<?php esc_attr_e( 'Add element', 'js_composer' ); ?>" data-vc-element="add-element-action">
-						<i class="vc-composer-icon vc-c-icon-add vc_welcome-icon-be"></i>
-						<i class="vc-composer-icon vc-c-add-circle vc_welcome-icon-fe"></i>
-					</a>
-				</div>
-			<?php endif; ?>
+			<div class="vc_welcome-visible-ne">
+				<a id="vc_not-empty-add-element" class="vc_add-element-not-empty-button"
+					title="<?php esc_attr_e( 'Add element', 'js_composer' ); ?>" data-vc-element="add-element-action">
+					<i class="vc-composer-icon vc-c-add-circle vc_welcome-icon-be"></i>
+					<i class="vc-composer-icon vc-c-add-circle vc_welcome-icon-fe"></i>
+				</a>
+			</div>
 			<p class="vc_ui-help-block vc_welcome-visible-e vc_selected-post-custom-layout-visible-e">
 				<?php
 				printf( '%s&nbsp;%s.',

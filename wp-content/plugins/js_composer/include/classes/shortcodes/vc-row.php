@@ -47,6 +47,9 @@ class WPBakeryShortCode_Vc_Row extends WPBakeryShortCode {
 	protected function shortcodeScripts() {
 		wp_register_script( 'vc_jquery_skrollr_js', vc_asset_url( 'lib/vendor/dist/skrollr/dist/skrollr.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 		wp_register_script( 'vc_youtube_iframe_api_js', 'https://www.youtube.com/iframe_api', [], WPB_VC_VERSION, true );
+		wp_register_script( 'wpb_video_bg_container', vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_video_bg_container.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
+		// wpb_parallax_container relies on window.vc_initVideoBackgrounds running first; depend on it so it's always enqueued alongside.
+		wp_register_script( 'wpb_parallax_container', vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_parallax_container.min.js' ), [ 'jquery-core', 'wpb_video_bg_container' ], WPB_VC_VERSION, true );
 	}
 
 	/**
@@ -67,11 +70,14 @@ class WPBakeryShortCode_Vc_Row extends WPBakeryShortCode {
 	 */
 	public function getLayoutsControl() {
 		global $vc_row_layouts;
-		$controls_layout = '<span class="vc_row_layouts vc_control">';
+		$controls_layout = '<span class="vc_row_layouts vc_control" title="' . esc_attr__( 'Select row layout', 'js_composer' ) . '">';
+		$controls_layout .= '<i class="vc-composer-icon vc-c-layout"></i>';
+		$controls_layout .= '<span class="vc_row_layouts-dropdown" role="menu">';
 		foreach ( $vc_row_layouts as $layout ) {
-			$controls_layout .= '<a class="vc_control-set-column set_columns" data-cells="' . $layout['cells'] . '" data-cells-mask="' . $layout['mask'] . '" title="' . $layout['title'] . '"><i class="vc-composer-icon vc-c-icon-' . $layout['icon_class'] . '"></i></a> ';
+			$controls_layout .= '<a href="#" class="vc_control-set-column set_columns" data-cells="' . esc_attr( $layout['cells'] ) . '" data-cells-mask="' . esc_attr( $layout['mask'] ) . '" title="' . esc_attr( $layout['title'] ) . '" role="menuitem"><i class="vc-composer-icon vc-c-icon-' . esc_attr( $layout['icon_class'] ) . '"></i></a>';
 		}
-		$controls_layout .= '<br/><a class="vc_control-set-column set_columns custom_columns" data-cells="custom" data-cells-mask="custom" title="' . esc_attr__( 'Custom layout', 'js_composer' ) . '">' . esc_html__( 'Custom', 'js_composer' ) . '</a> ';
+		$controls_layout .= '<a href="#" class="vc_control-set-column set_columns custom_columns" data-cells="custom" data-cells-mask="custom" title="' . esc_attr__( 'Custom layout', 'js_composer' ) . '" role="menuitem"><i class="vc-composer-icon vc-c-edit"></i></a>';
+		$controls_layout .= '</span>';
 		$controls_layout .= '</span>';
 
 		return $controls_layout;
@@ -87,11 +93,6 @@ class WPBakeryShortCode_Vc_Row extends WPBakeryShortCode {
 	 */
 	public function get_column_control_settings( $extended_css = '' ) {
 		$settings = [
-			'add' => [
-				'classes' => 'column_add vc_column-add',
-				'title' => __( 'Add column', 'js_composer' ),
-				'icon' => 'vc-c-add-circle',
-			],
 			'delete' => [
 				'classes' => 'column_delete vc_column-delete',
 				'title' => __( 'Delete this row', 'js_composer' ),
@@ -120,7 +121,7 @@ class WPBakeryShortCode_Vc_Row extends WPBakeryShortCode {
 			'toggle' => [
 				'classes' => 'column_toggle vc_column-toggle',
 				'title' => __( 'Toggle row', 'js_composer' ),
-				'icon' => 'vc-c-icon-arrow_drop_down',
+				'icon' => 'vc-c-chevron-down',
 			],
 		];
 
@@ -145,13 +146,13 @@ class WPBakeryShortCode_Vc_Row extends WPBakeryShortCode {
 	 * @throws \Exception
 	 */
 	public function getColumnControls( $controls, $extended_css = '' ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
-		$output = '<div class="vc_controls vc_controls-row controls_row vc_clearfix">';
+		$output = '<div class="vc_controls vc_controls-row controls_row">';
 		$controls_end = '</div>';
 		// Create columns.
 		$controls_layout = $this->getLayoutsControl();
 
 		$control_list = $this->get_column_controls_html_list();
-		$controls_move = isset( $control_list['move'] ) ? $control_list['move'] : '';
+		$controls_move = $control_list['move'] ?? '';
 
 		$editAccess = vc_user_access_check_shortcode_edit( $this->shortcode );
 		$allAccess = vc_user_access_check_shortcode_all( $this->shortcode );
@@ -174,23 +175,23 @@ class WPBakeryShortCode_Vc_Row extends WPBakeryShortCode {
 				}
 			}
 		} else {
-			$row_edit_clone_delete = '<span class="vc_row_edit_clone_delete">';
+			// Order: move, edit, layout, clone, copy/paste, toggle, delete.
 			if ( $allAccess ) {
 				$copypaste = vc_get_template( 'editors/partials/backend_copypaste_control.tpl.php' );
-				$row_edit_clone_delete .= $control_list['delete'] . $copypaste . $control_list['clone'] . $control_list['edit'];
+				$output .= $controls_move;
+				$output .= $control_list['edit'];
+				$output .= $controls_layout;
+				$output .= $control_list['clone'];
+				$output .= $copypaste;
+				$output .= $control_list['toggle'];
+				$output .= $control_list['delete'];
 			} elseif ( $editAccess ) {
-				$row_edit_clone_delete .= $control_list['edit'];
-			}
-			$row_edit_clone_delete .= $control_list['toggle'];
-			$row_edit_clone_delete .= '</span>';
-
-			if ( $allAccess ) {
-				$output .= '<div>' . $controls_move . $controls_layout . $control_list['add'] . '</div>' . $row_edit_clone_delete . $controls_end;
-			} elseif ( $editAccess ) {
-				$output .= $row_edit_clone_delete . $controls_end;
+				$output .= $control_list['edit'];
+				$output .= $control_list['toggle'];
 			} else {
-				$output .= $row_edit_clone_delete . $controls_end;
+				$output .= $control_list['toggle'];
 			}
+			$output .= $controls_end;
 		}
 
 		return $output;
@@ -200,7 +201,7 @@ class WPBakeryShortCode_Vc_Row extends WPBakeryShortCode {
 	 * Load template.
 	 *
 	 * @param array $atts
-	 * @param null $content
+	 * @param null|string $content
 	 * @return string
 	 * @throws \Exception
 	 */
@@ -212,7 +213,7 @@ class WPBakeryShortCode_Vc_Row extends WPBakeryShortCode {
 		$column_controls = $this->getColumnControls( $this->settings( 'controls' ) );
 
 		$output .= '<div data-element_type="' . $this->settings['base'] . '" class="' . $this->cssAdminClass() . '">';
-		$output .= str_replace( '%column_size%', 1, $column_controls );
+		$output .= str_replace( '%column_size%', '1', $column_controls );
 		$output .= '<div class="wpb_element_wrapper">';
 		$output .= '<div class="vc_row vc_row-fluid wpb_row_container vc_container_for_children">';
 		if ( '' === $content && ! empty( $this->settings['default_content_in_template'] ) ) {
@@ -228,7 +229,7 @@ class WPBakeryShortCode_Vc_Row extends WPBakeryShortCode {
 				if ( ! isset( $param['param_name'] ) ) {
 					continue;
 				}
-				$param_value = isset( $atts[ $param['param_name'] ] ) ? $atts[ $param['param_name'] ] : '';
+				$param_value = $atts[ $param['param_name'] ] ?? '';
 				if ( is_array( $param_value ) ) {
 					// Get first element from the array.
 					reset( $param_value );
@@ -288,7 +289,7 @@ class WPBakeryShortCode_Vc_Row extends WPBakeryShortCode {
 
 		$has_image = false;
 		$style = '';
-		$image_url = wp_get_attachment_url( $bg_image );
+		$image_url = wp_get_attachment_url( (int) $bg_image );
 		if ( $image_url ) {
 			$has_image = true;
 			$style .= 'background-image: url(' . $image_url . ');';
@@ -322,9 +323,62 @@ class WPBakeryShortCode_Vc_Row extends WPBakeryShortCode {
 	 * Get CSS file names for vc_row shortcode.
 	 *
 	 * @since 9.0
-	 * @return array
+	 * @return string|array
 	 */
 	public function get_shortcode_css_files() {
 		return [ 'vc_row', 'content_block', 'rows_columns', 'frontend_vc_row' ];
+	}
+
+	/**
+	 * Add CSS classes for a row column gap.
+	 *
+	 * @since 9.1
+	 * @param float $gap
+	 * @param array $css_classes
+	 * @return array
+	 */
+	public function get_column_gap_css_classes( $gap, $css_classes ) {
+		if ( $gap <= 0 ) {
+			return $css_classes;
+		}
+
+		$css_classes[] = 'vc_column-gap-' . $gap; // BC: legacy class.
+		$css_classes[] = 'wpb_column-gap';
+
+		return $css_classes;
+	}
+
+	/**
+	 * Add inline style for a row column gap.
+	 *
+	 * @since 9.1
+	 * @param float $gap
+	 * @param string $raw_gap
+	 * @param array $inline_styles
+	 * @return array
+	 */
+	public function get_column_gap_inline_styles( $gap, $raw_gap, $inline_styles ) {
+		if ( $gap <= 0 ) {
+			return $inline_styles;
+		}
+
+		$inline_styles[] = '--wpb-column-gap: ' . wpb_format_with_css_unit( $raw_gap );
+
+		return $inline_styles;
+	}
+
+	/**
+	 * Get the style wrapper attribute built from inline styles.
+	 *
+	 * @since 9.1
+	 * @param array $inline_styles
+	 * @return string
+	 */
+	public function get_inline_style_wrapper_attributes( $inline_styles ) {
+		if ( empty( $inline_styles ) ) {
+			return '';
+		}
+
+		return 'style="' . esc_attr( implode( '; ', $inline_styles ) ) . '"';
 	}
 }

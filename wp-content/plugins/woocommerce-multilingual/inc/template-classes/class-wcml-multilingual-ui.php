@@ -82,7 +82,7 @@ class WCML_Multilingual_UI extends WCML_Templates_Factory {
 							'title'       => __( 'Store URLs', 'woocommerce-multilingual' ),
 							/* translators: Description under the "Store URLs" card; the arrows separate the WPML menu items, which are screen names. */
 							'description' => __( 'Translate the WooCommerce slugs (Shop, Product base, etc.) at WPML → Translations → Store URLs.', 'woocommerce-multilingual' ),
-							'url'         => apply_filters( 'wcml_bonded_target_url', '', 'store-url' ),
+							'url'         => $this->bonded_target_url( 'store-url' ),
 							/* translators: button label on the legacy WCML directory page */
 							'label'       => __( 'Open Store URLs ›', 'woocommerce-multilingual' ),
 						],
@@ -115,7 +115,7 @@ class WCML_Multilingual_UI extends WCML_Templates_Factory {
 							'title'       => __( 'WCML', 'woocommerce-multilingual' ),
 							/* translators: Description under the "WCML" card; the arrows separate the WPML menu items, which are screen names. */
 							'description' => __( 'Products, media, downloads, reviews, cart and the variation translation sync — all in WPML → Settings → WCML.', 'woocommerce-multilingual' ),
-							'url'         => apply_filters( 'wcml_bonded_target_url', '', 'settings' ),
+							'url'         => $this->bonded_target_url( 'settings' ),
 							/* translators: Button label on the "WCML" card. Verb phrase, imperative; keep the arrow at the end. */
 							'label'       => __( 'Open WCML Settings ›', 'woocommerce-multilingual' ),
 						],
@@ -124,7 +124,7 @@ class WCML_Multilingual_UI extends WCML_Templates_Factory {
 							'title'       => __( 'Multicurrency', 'woocommerce-multilingual' ),
 							/* translators: Description under the "Multicurrency" card; the arrows separate the WPML menu items, which are screen names. */
 							'description' => __( 'Configure currencies, exchange rates and currency switchers at WPML → Settings → Multicurrency.', 'woocommerce-multilingual' ),
-							'url'         => apply_filters( 'wcml_bonded_target_url', '', 'multi-currency' ),
+							'url'         => $this->bonded_target_url( 'multi-currency' ),
 							/* translators: Button label on the "Multicurrency" card. Verb phrase, imperative; keep the arrow at the end. */
 							'label'       => __( 'Open Multicurrency ›', 'woocommerce-multilingual' ),
 						],
@@ -139,7 +139,7 @@ class WCML_Multilingual_UI extends WCML_Templates_Factory {
 							'title'       => __( 'WCML status', 'woocommerce-multilingual' ),
 							/* translators: Description under the "WCML status" card. */
 							'description' => __( 'Diagnostic checks for store pages, products, taxonomies, multicurrency and plugins.', 'woocommerce-multilingual' ),
-							'url'         => apply_filters( 'wcml_bonded_target_url', '', 'status' ),
+							'url'         => $this->bonded_target_url( 'status' ),
 							/* translators: Button label on the "WCML status" card. Verb phrase, imperative; keep the arrow at the end. */
 							'label'       => __( 'Open WCML status ›', 'woocommerce-multilingual' ),
 						],
@@ -148,7 +148,7 @@ class WCML_Multilingual_UI extends WCML_Templates_Factory {
 							'title'       => __( 'Fix WCML translations', 'woocommerce-multilingual' ),
 							/* translators: Description under the "Fix WCML translations" card. */
 							'description' => __( 'Safe bulk tools to sync product variations, galleries and stock; register missing reviews; create missing attribute translations.', 'woocommerce-multilingual' ),
-							'url'         => apply_filters( 'wcml_bonded_target_url', '', 'troubleshooting-safe' ),
+							'url'         => $this->bonded_target_url( 'troubleshooting-safe' ),
 							/* translators: Button label on the "Fix WCML translations" card; the words after "Open" are that card's own title. Keep the arrow at the end. */
 							'label'       => __( 'Open Fix WCML translations ›', 'woocommerce-multilingual' ),
 						],
@@ -157,7 +157,7 @@ class WCML_Multilingual_UI extends WCML_Templates_Factory {
 							'title'       => __( 'WCML configuration log', 'woocommerce-multilingual' ),
 							/* translators: Description under the "WCML configuration log" card. */
 							'description' => __( 'Read-only snapshot of the WCML configuration. Copy when WPML Support asks.', 'woocommerce-multilingual' ),
-							'url'         => apply_filters( 'wcml_bonded_target_url', '', 'troubleshooting-config' ),
+							'url'         => $this->bonded_target_url( 'troubleshooting-config' ),
 							/* translators: Button label on the "WCML configuration log" card; the words after "Open" are that card's own title. Keep the arrow at the end. */
 							'label'       => __( 'Open WCML configuration log ›', 'woocommerce-multilingual' ),
 						],
@@ -166,7 +166,7 @@ class WCML_Multilingual_UI extends WCML_Templates_Factory {
 							'title'       => __( 'WCML translation maintenance', 'woocommerce-multilingual' ),
 							/* translators: Description under the "WCML translation maintenance" card. */
 							'description' => __( 'Advanced repair tools — only run when WPML Support asks you to.', 'woocommerce-multilingual' ),
-							'url'         => apply_filters( 'wcml_bonded_target_url', '', 'troubleshooting-advanced' ),
+							'url'         => $this->bonded_target_url( 'troubleshooting-advanced' ),
 							/* translators: Button label on the "WCML translation maintenance" card; the words after "Open" are that card's own title. Keep the arrow at the end. */
 							'label'       => __( 'Open WCML translation maintenance ›', 'woocommerce-multilingual' ),
 						],
@@ -178,6 +178,12 @@ class WCML_Multilingual_UI extends WCML_Templates_Factory {
 		];
 	}
 
+	private function bonded_target_url( $key ) {
+		$url = apply_filters( 'wcml_bonded_target_url', '', $key );
+
+		return is_string( $url ) ? $url : '';
+	}
+
 	protected function init_template_base_dir() {
 		$this->template_paths = [
 			WCML_PLUGIN_PATH . '/templates/multilingual/',
@@ -186,8 +192,8 @@ class WCML_Multilingual_UI extends WCML_Templates_Factory {
 
 	public function get_template() {
 		return self::MODE_DIRECTORY === $this->mode
-			? 'multilingual-directory.twig'
-			: 'multilingual.twig';
+			? 'multilingual-directory.php'
+			: 'multilingual.php';
 	}
 
 }

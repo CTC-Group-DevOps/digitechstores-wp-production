@@ -67,7 +67,7 @@ class Vc_AutoComplete {
 	 * vc_filter: vc_autocomplete_{shortcode_tag}_{param_name}_render - hook to define output for autocomplete item
 	 */
 	public function render( $param_id = '' ) {
-		$settings_array = isset( $this->settings['settings'] ) ? $this->settings['settings'] : [];
+		$settings_array = $this->settings['settings'] ?? [];
 
 		return WPB_Form_Field_Autocomplete::get( [ // nosemgrep - escaping handled by WPB_Form_Field_Autocomplete.
 			'id'             => wpbakery()->editForm()->get_value_control_id( $param_id, $this->settings['type'] ),

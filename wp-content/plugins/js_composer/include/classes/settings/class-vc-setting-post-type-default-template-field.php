@@ -216,7 +216,7 @@ class Vc_Setting_Post_Type_Default_Template_Field {
 			if ( empty( $template ) ) {
 				unset( $settings[ $type ] );
 			} elseif ( ! $this->isValidPostType( $type ) || ! $this->getTemplate( $template ) ) {
-				add_settings_error( $this->getFieldKey(), 1, esc_html__( 'Invalid template or post type.', 'js_composer' ) );
+				add_settings_error( $this->getFieldKey(), 'invalid_template_or_post_type', esc_html__( 'Invalid template or post type.', 'js_composer' ) );
 
 				return $settings;
 			}

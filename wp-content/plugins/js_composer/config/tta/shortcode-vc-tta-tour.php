@@ -42,7 +42,9 @@ $params = [
 		'param_name' => 'color',
 		'heading' => esc_html__( 'Inactive color', 'js_composer' ),
 		'description' => esc_html__( 'Select tour color.', 'js_composer' ),
-		'std' => '#EBEBEB',
+		'settings' => [
+			'default' => '#EBEBEB',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'styles',
 	],
@@ -51,14 +53,18 @@ $params = [
 		'param_name' => 'active_color',
 		'heading' => esc_html__( 'Active color', 'js_composer' ),
 		'description' => esc_html__( 'Select active tour color.', 'js_composer' ),
-		'std' => '#F8F8F8',
+		'settings' => [
+			'default' => '#F8F8F8',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'styles',
 	],
 	[
 		'type' => 'toggle',
 		'param_name' => 'fill_content_area',
-		'std' => 'true',
+		'settings' => [
+			'default' => 'true',
+		],
 		'heading' => esc_html__( 'Fill content area', 'js_composer' ),
 		'description' => esc_html__( 'Enable to fill the content area with the active color.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
@@ -76,7 +82,9 @@ $params = [
 			'h6' => 'h6',
 			'p' => 'p',
 		],
-		'std' => 'h4',
+		'settings' => [
+			'default' => 'h4',
+		],
 		'heading' => esc_html__( 'Title tag', 'js_composer' ),
 		'description' => esc_html__( 'Select section title tag.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
@@ -87,7 +95,9 @@ $params = [
 		'param_name' => 'alignment',
 		'heading' => esc_html__( 'Alignment', 'js_composer' ),
 		'value' => vc_config()->get_text_align_param_value( [ 'justify' ] ),
-		'std' => 'left',
+		'settings' => [
+			'default' => 'left',
+		],
 		'description' => esc_html__( 'Select tour section title alignment.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'structure',
@@ -108,13 +118,13 @@ $params = [
 		'type' => 'number',
 		'param_name' => 'spacing',
 		'settings' => [
+			'default' => '1',
 			'min' => 0,
 			'step' => 1,
 			'units' => true,
 		],
 		'heading' => esc_html__( 'Spacing', 'js_composer' ),
 		'description' => esc_html__( 'Select tour spacing.', 'js_composer' ),
-		'std' => '1',
 		'edit_field_class' => 'vc_col-xs-6',
 		'section' => 'structure',
 	],
@@ -122,11 +132,11 @@ $params = [
 		'type' => 'number',
 		'param_name' => 'gap',
 		'settings' => [
+			'default' => '0',
 			'min' => 0,
 			'step' => 1,
 			'units' => true,
 		],
-		'std' => '0',
 		'heading' => esc_html__( 'Gap', 'js_composer' ),
 		'description' => esc_html__( 'Select tour gap.', 'js_composer' ),
 		'edit_field_class' => 'vc_col-xs-6',
@@ -151,8 +161,8 @@ $params = [
 	[
 		'type' => 'number',
 		'param_name' => 'autoplay',
-		'std' => '',
 		'settings' => [
+			'default' => '',
 			'min' => 0,
 			'step' => 1,
 		],
@@ -195,7 +205,9 @@ $params = [
 		'value' => '#ebebeb',
 		'heading' => esc_html__( 'Pagination color', 'js_composer' ),
 		'description' => esc_html__( 'Select pagination color.', 'js_composer' ),
-		'std' => '#ebebeb',
+		'settings' => [
+			'default' => '#ebebeb',
+		],
 		'dependency' => [
 			'element' => 'pagination_style',
 			'not_empty' => true,
@@ -220,11 +232,14 @@ $params = [
 			'h6' => 'h6',
 			'p' => 'p',
 		],
-		'std' => 'h2',
+		'settings' => [
+			'default' => 'h2',
+		],
 		'heading' => esc_html__( 'Widget title tag', 'js_composer' ),
 		'description' => esc_html__( 'Select widget title tag.', 'js_composer' ),
 	],
 ];
+$params = vc_config()->attach_deprecated_default( $params );
 
 return [
 	'name' => esc_html__( 'Tour', 'js_composer' ),

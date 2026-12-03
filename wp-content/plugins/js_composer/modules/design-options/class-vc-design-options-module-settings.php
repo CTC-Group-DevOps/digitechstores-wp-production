@@ -127,7 +127,7 @@ class Vc_Design_Options_Module_Settings {
 	 * @since 7.7
 	 *
 	 * @param array $submit_button_attributes
-	 * @return mixed
+	 * @return array
 	 */
 	public function page_settings_tab_color_submit_attributes( $submit_button_attributes ) {
 		$submit_button_attributes['data-vc-less-path'] = vc_str_remove_protocol( vc_asset_url( 'less/js_composer.less' ) );
@@ -361,7 +361,7 @@ class Vc_Design_Options_Module_Settings {
 					'color_callback',
 				], [
 					'id' => $key,
-					'default_color' => isset( $default_colors[ $key ] ) ? $default_colors[ $key ] : '',
+					'default_color' => $default_colors[ $key ] ?? '',
 				] );
 			}
 		}
@@ -416,7 +416,7 @@ class Vc_Design_Options_Module_Settings {
 		], [
 			'info' => esc_html__( 'Content elements stack one on top other when the screen size is smaller than entered value. Change it to control when your layout stacks and adopts to a particular viewport or device size.', 'js_composer' ),
 		] );
-		$settings->addField( $tab, false, 'compiled_js_composer_less', [
+		$settings->addField( $tab, '', 'compiled_js_composer_less', [
 			$this,
 			'sanitize_compiled_js_composer_less_callback',
 		], [
@@ -667,7 +667,7 @@ class Vc_Design_Options_Module_Settings {
 	public function sanitize_margin_callback( $margin ) {
 		$margin = preg_replace( '/\s/', '', $margin );
 		if ( ! preg_match( '/^\d+(px|%|em|pt){0,1}$/', $margin ) ) {
-			add_settings_error( vc_settings()::$field_prefix . 'margin', 1, esc_html__( 'Invalid Margin value.', 'js_composer' ) );
+			add_settings_error( vc_settings()::$field_prefix . 'margin', '1', esc_html__( 'Invalid Margin value.', 'js_composer' ) );
 		}
 
 		return $margin;
@@ -684,7 +684,7 @@ class Vc_Design_Options_Module_Settings {
 	public function sanitize_gutter_callback( $gutter ) {
 		$gutter = preg_replace( '/[^\d]/', '', $gutter );
 		if ( ! $this->is_gutter_valid( $gutter ) ) {
-			add_settings_error( vc_settings()::$field_prefix . 'gutter', 1, esc_html__( 'Invalid Gutter value.', 'js_composer' ) );
+			add_settings_error( vc_settings()::$field_prefix . 'gutter', '1', esc_html__( 'Invalid Gutter value.', 'js_composer' ) );
 		}
 
 		return $gutter;
@@ -700,7 +700,7 @@ class Vc_Design_Options_Module_Settings {
 	 */
 	public function sanitize_responsive_max_callback( $responsive_max ) {
 		if ( ! $this->is_number_valid( $responsive_max ) ) {
-			add_settings_error( vc_settings()::$field_prefix . 'responsive_max', 1, esc_html__( 'Invalid "Responsive mobile" value.', 'js_composer' ) );
+			add_settings_error( vc_settings()::$field_prefix . 'responsive_max', '1', esc_html__( 'Invalid "Responsive mobile" value.', 'js_composer' ) );
 		}
 
 		return $responsive_max;
@@ -716,7 +716,7 @@ class Vc_Design_Options_Module_Settings {
 	 */
 	public function sanitize_responsive_md_callback( $responsive_md ) {
 		if ( ! $this->is_number_valid( $responsive_md ) ) {
-			add_settings_error( vc_settings()::$field_prefix . 'responsive_md', 1, esc_html__( 'Invalid "Responsive md" value.', 'js_composer' ) );
+			add_settings_error( vc_settings()::$field_prefix . 'responsive_md', '1', esc_html__( 'Invalid "Responsive md" value.', 'js_composer' ) );
 		}
 
 		return $responsive_md;
@@ -732,7 +732,7 @@ class Vc_Design_Options_Module_Settings {
 	 */
 	public function sanitize_responsive_lg_callback( $responsive_lg ) {
 		if ( ! $this->is_number_valid( $responsive_lg ) ) {
-			add_settings_error( vc_settings()::$field_prefix . 'responsive_lg', 1, esc_html__( 'Invalid "Responsive lg" value.', 'js_composer' ) );
+			add_settings_error( vc_settings()::$field_prefix . 'responsive_lg', '1', esc_html__( 'Invalid "Responsive lg" value.', 'js_composer' ) );
 		}
 
 		return $responsive_lg;
@@ -766,7 +766,7 @@ class Vc_Design_Options_Module_Settings {
 	 * Get custom css file url.
 	 *
 	 * @since 7.7
-	 * @return mixed|void
+	 * @return mixed
 	 */
 	public function use_custom_css() {
 		return get_option( vc_settings()::$field_prefix . 'use_custom', false );
@@ -776,7 +776,7 @@ class Vc_Design_Options_Module_Settings {
 	 * Get custom css version.
 	 *
 	 * @since 7.7
-	 * @return mixed|void
+	 * @return mixed
 	 */
 	public function get_custom_css_version() {
 		return get_option( vc_settings()::$field_prefix . 'less_version', false );
@@ -794,6 +794,6 @@ class Vc_Design_Options_Module_Settings {
 		add_filter( 'vc_settings-tab-submit-button-attributes-color', [ $this, 'page_settings_tab_color_submit_attributes' ] );
 		wp_enqueue_script( 'vc_less_js', vc_asset_url( 'lib/vendor/dist/less/dist/less.min.js' ), [], WPB_VC_VERSION, true );
 		wp_enqueue_script( 'wpb_design_options_module', vc_asset_url( '../modules/design-options/assets/dist/module.min.js' ), [], WPB_VC_VERSION, true );
-		wp_enqueue_style( 'wpb_design_options_module', vc_asset_url( '../modules/design-options/assets/dist/module.min.css' ), false, WPB_VC_VERSION );
+		wp_enqueue_style( 'wpb_design_options_module', vc_asset_url( '../modules/design-options/assets/dist/module.min.css' ), [], WPB_VC_VERSION );
 	}
 }

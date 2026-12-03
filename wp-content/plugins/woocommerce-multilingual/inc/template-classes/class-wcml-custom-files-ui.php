@@ -17,7 +17,6 @@ class WCML_Custom_Files_UI extends WCML_Templates_Factory {
 		$model = [
 			'product_id'   => $this->product_id,
 			'is_variation' => $this->is_variation,
-			'nonce'        => wp_nonce_field( 'wcml_save_files_option', 'wcml_save_files_option_nonce', true, false ),
 			'sync_custom'  => get_post_meta( $this->product_id, 'wcml_sync_files', true ),
 			'strings'      => [
 				/* translators: Label of the checkbox on a downloadable product that overrides the shop-wide setting for translated download files. */
@@ -39,6 +38,6 @@ class WCML_Custom_Files_UI extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'custom-files.twig';
+		return 'custom-files.php';
 	}
 }

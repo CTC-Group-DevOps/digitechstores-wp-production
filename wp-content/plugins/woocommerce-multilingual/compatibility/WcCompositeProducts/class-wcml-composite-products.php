@@ -4,6 +4,7 @@ use WCML\Options\WPML;
 use WPML\FP\Fns;
 use WPML\FP\Obj;
 use WPML\FP\Str;
+use WCML\Utilities\Resources;
 
 class WCML_Composite_Products extends WCML_Compatibility_Helper implements \IWPML_Action {
 
@@ -11,20 +12,48 @@ class WCML_Composite_Products extends WCML_Compatibility_Helper implements \IWPM
 	const META_KEY_SCENARIO = '_bto_scenario_data';
 	const FIELD_TYPE_PREFIX = 'wc_composite';
 
+	const PRIORITY_BEFORE_COMPOSITE_CART_CHECK = 1;
+
+	const PRODUCT_SETTINGS_META = [
+		'_bto_shop_price_calc',
+		'_bto_add_to_cart_form_location',
+		'_bto_edit_in_cart',
+		'_bto_aggregate_weight',
+		'_bto_sold_individually',
+		'_bto_virtual_composite',
+	];
+
+	const PRODUCT_SETTINGS_FIELD_IDS = [
+		'_bto_shop_price_calc'           => '_bto_shop_price_calc',
+		'_bto_add_to_cart_form_location' => '_bto_add_to_cart_form_location',
+		'_bto_edit_in_cart'              => '_bto_edit_in_cart',
+		'_bto_aggregate_weight'          => '_bto_aggregate_weight',
+		'_bto_virtual_composite'         => '_virtual_composite',
+	];
+
+	const PRODUCT_SETTINGS_SELECTORS = [
+		'_bto_sold_individually' => 'input[name="_bto_sold_individually"]',
+	];
+
 	private $sitepress;
 
-	public function __construct( SitePress $sitepress ) {
-		$this->sitepress = $sitepress;
+	private $woocommerce_wpml;
+
+	public function __construct( SitePress $sitepress, woocommerce_wpml $woocommerce_wpml ) {
+		$this->sitepress        = $sitepress;
+		$this->woocommerce_wpml = $woocommerce_wpml;
 	}
 
 	public function add_hooks(){
 
 		add_filter( 'woocommerce_composite_component_default_option', [ $this, 'woocommerce_composite_component_default_option' ], 10, 3 );
 		add_filter( 'wcml_cart_contents', [ $this, 'wpml_composites_compat' ], 11, 4 );
+		add_action( 'woocommerce_check_cart_items', [ $this, 'convert_cart_before_composite_check' ], self::PRIORITY_BEFORE_COMPOSITE_CART_CHECK );
 		add_filter( 'woocommerce_composite_component_options_query_args', [ $this, 'wpml_composites_transients_cache_per_language' ], 10, 3 );
 		add_action( 'wcml_before_sync_product_data', [ $this, 'sync_composite_data_across_translations' ], 10, 2 );
 		add_action( 'wpml_translation_job_saved',   [ $this, 'save_composite_data_translation' ], 10, 3 );
 		add_filter( 'wpml_tm_translation_job_data', [ $this, 'append_composite_data_translation_package' ], 10, 2 );
+		add_filter( 'wpml_config_array', [ $this, 'copy_product_settings_in_config' ] );
 
 		if( is_admin() ){
 			if ( ! WPML::useAte() ) {
@@ -37,6 +66,7 @@ class WCML_Composite_Products extends WCML_Compatibility_Helper implements \IWPM
 
 			add_filter( 'wcml_js_lock_fields_input_names', [ $this, 'wcml_js_lock_fields_input_names' ] );
 			add_filter( 'wcml_js_lock_fields_ids', [ $this, 'wcml_js_lock_fields_ids' ] );
+			add_filter( 'wcml_js_lock_fields_selectors', [ $this, 'wcml_js_lock_fields_selectors' ] );
 			add_filter( 'wcml_after_load_lock_fields_js', [ $this, 'localize_lock_fields_js' ] );
 			add_action( 'init', [ $this, 'load_assets' ] );
 
@@ -61,10 +91,101 @@ class WCML_Composite_Products extends WCML_Compatibility_Helper implements \IWPM
 
 			unset( $new_cart_data[ $new_key ] );
 
-			$new_cart_data[ $key ] = $buff;
+			$new_cart_data[ $key ] = $this->translate_cart_item_composite_data( $buff );
+
+			if ( isset( $buff['composite_children'], $buff['data'] ) && $buff['data'] instanceof WC_Product_Composite ) {
+				$this->load_translated_components( $buff['data'], (int) $buff['product_id'] );
+			}
 		}
 
 		return $new_cart_data;
+	}
+
+	public function convert_cart_before_composite_check() {
+		$cart      = function_exists( 'WC' ) ? WC()->cart : null;
+		$wcml_cart = $this->woocommerce_wpml->cart;
+
+		if (
+			! $cart instanceof WC_Cart
+			|| ! has_action( 'woocommerce_before_calculate_totals', [ $wcml_cart, 'woocommerce_calculate_totals' ] )
+		) {
+			return;
+		}
+
+		$language = $this->sitepress->get_current_language();
+
+		foreach ( $cart->cart_contents as $cart_item ) {
+			if ( ! isset( $cart_item['composite_children'], $cart_item['product_id'] ) ) {
+				continue;
+			}
+
+			$tr_product_id = apply_filters( 'wpml_object_id', $cart_item['product_id'], 'product', false, $language );
+
+			if ( $tr_product_id && (int) $tr_product_id !== (int) $cart_item['product_id'] ) {
+				$wcml_cart->woocommerce_calculate_totals( $cart );
+
+				return;
+			}
+		}
+	}
+
+	private function load_translated_components( $composite, $tr_product_id ) {
+		$composite->set_composite_data( $this->get_composite_data( $tr_product_id ) );
+		$composite->set_scenario_data( $this->get_composite_scenarios_meta( $tr_product_id ) );
+	}
+
+	private function translate_cart_item_composite_data( $cart_item ) {
+		if ( ! isset( $cart_item['composite_data'] ) || ! is_array( $cart_item['composite_data'] ) ) {
+			return $cart_item;
+		}
+
+		$language = $this->sitepress->get_current_language();
+
+		$translate_id = function ( $id, $type ) use ( $language ) {
+			$translated_id = apply_filters( 'wpml_object_id', $id, $type, false, $language );
+
+			return $translated_id ? (int) $translated_id : $id;
+		};
+
+		foreach ( $cart_item['composite_data'] as $component_id => $component ) {
+			if ( ! is_array( $component ) ) {
+				continue;
+			}
+
+			$product_id    = $component['product_id'] ?? null;
+			$tr_product_id = $product_id ? $translate_id( $product_id, 'product' ) : $product_id;
+
+			if ( ! empty( $component['variation_id'] ) ) {
+				$tr_variation_id = apply_filters( 'wpml_object_id', $component['variation_id'], 'product_variation', false, $language );
+
+				if ( isset( $component['attributes'] ) && is_array( $component['attributes'] ) ) {
+					foreach ( $component['attributes'] as $attr_key => $attribute ) {
+						$component['attributes'][ $attr_key ] = $this->woocommerce_wpml->cart->get_cart_attribute_translation(
+							$attr_key,
+							$attribute,
+							$tr_variation_id,
+							$language,
+							$product_id,
+							$tr_product_id
+						);
+					}
+				}
+
+				$component['variation_id'] = $tr_variation_id ? (int) $tr_variation_id : $component['variation_id'];
+			}
+
+			if ( $product_id ) {
+				$component['product_id'] = $tr_product_id;
+			}
+
+			if ( ! empty( $component['composite_id'] ) ) {
+				$component['composite_id'] = $translate_id( $component['composite_id'], 'product' );
+			}
+
+			$cart_item['composite_data'][ $component_id ] = $component;
+		}
+
+		return $cart_item;
 	}
 
 	public function wpml_composites_transients_cache_per_language( $args, $query_args, $component_data ) {
@@ -404,20 +525,57 @@ class WCML_Composite_Products extends WCML_Compatibility_Helper implements \IWPM
 
 	public function wcml_js_lock_fields_input_names( $names ){
 
-		$names[] = '_base_regular_price';
-		$names[] = '_base_sale_price';
 		$names[] = 'bto_style';
 
 		return $names;
 	}
 
-	public function wcml_js_lock_fields_ids( $names ){
+	public function wcml_js_lock_fields_ids( $ids ) {
+		return array_merge( (array) $ids, $this->get_copied_product_settings( self::PRODUCT_SETTINGS_FIELD_IDS ) );
+	}
 
-		$names[] = '_per_product_pricing_bto';
-		$names[] = '_per_product_shipping_bto';
-		$names[] = '_bto_hide_shop_price';
+	public function wcml_js_lock_fields_selectors( $selectors ) {
+		return array_merge( (array) $selectors, $this->get_copied_product_settings( self::PRODUCT_SETTINGS_SELECTORS ) );
+	}
 
-		return $names;
+	private function get_copied_product_settings( array $inputsByMetaKey ) {
+		$settingsFactory = wpml_load_core_tm()->settings_factory();
+
+		$isCopied = function ( $metaKey ) use ( $settingsFactory ) {
+			return WPML_COPY_CUSTOM_FIELD === $settingsFactory->post_meta_setting( $metaKey )->status();
+		};
+
+		return array_values( array_filter( $inputsByMetaKey, $isCopied, ARRAY_FILTER_USE_KEY ) );
+	}
+
+	public function copy_product_settings_in_config( $config ) {
+		if ( ! is_array( $config ) || ! isset( $config['wpml-config'] ) || ! is_array( $config['wpml-config'] ) ) {
+			return $config;
+		}
+
+		$fields = $config['wpml-config']['custom-fields']['custom-field'] ?? [];
+		if ( ! is_array( $fields ) ) {
+			return $config;
+		}
+
+		$missing = array_flip( self::PRODUCT_SETTINGS_META );
+
+		foreach ( $fields as $field ) {
+			if ( is_array( $field ) && isset( $field['value'] ) && is_string( $field['value'] ) ) {
+				unset( $missing[ $field['value'] ] );
+			}
+		}
+
+		foreach ( array_keys( $missing ) as $metaKey ) {
+			$fields[] = [
+				'value' => $metaKey,
+				'attr'  => [ 'action' => 'copy' ],
+			];
+		}
+
+		$config['wpml-config']['custom-fields']['custom-field'] = $fields;
+
+		return $config;
 	}
 
 	public function localize_lock_fields_js(){
@@ -437,7 +595,7 @@ class WCML_Composite_Products extends WCML_Compatibility_Helper implements \IWPM
 		}
 
 		if( $is_composite_edit_page || $pagenow == 'post-new.php' ){
-			wp_register_script( 'wcml-composite-js', WCML_PLUGIN_URL . '/compatibility/res/js/wcml-composite.js', [ 'jquery' ], WCML_VERSION, true );
+			wp_register_script( 'wcml-composite-js', WCML_PLUGIN_URL . '/compatibility/res/js/wcml-composite.js', [ 'jquery' ], Resources::getAssetVersion( '/compatibility/res/js/wcml-composite.js' ), true );
 			wp_enqueue_script( 'wcml-composite-js' );
 
 		}

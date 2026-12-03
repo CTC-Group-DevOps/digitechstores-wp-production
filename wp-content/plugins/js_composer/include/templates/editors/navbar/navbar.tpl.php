@@ -14,7 +14,7 @@ $class = ! empty( $css_class ) ? $css_class : 'vc_navbar';
 if ( vc_modules_manager()->is_module_on( 'vc-post-custom-layout' ) ) {
 	$custom_layout = vc_modules_manager()->get_module( 'vc-post-custom-layout' );
 
-	if ( $custom_layout->get_custom_layout_name() ) {
+	if ( $custom_layout && $custom_layout->get_custom_layout_name() ) {
 		$template_class = ' vc_post-custom-layout-selected';
 	} else {
 		$template_class = '';

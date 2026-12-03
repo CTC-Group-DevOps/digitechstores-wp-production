@@ -13,6 +13,10 @@ class Handler {
 		return $response;
 	}
 
+	public function validateBeforeInsert( $object, $request, $creating ) {
+		return $object;
+	}
+
 	public function insert( $object, $request, $creating ) {
 
 	}

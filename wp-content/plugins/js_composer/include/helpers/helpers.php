@@ -77,6 +77,25 @@ if ( ! function_exists( 'wpb_get_post_type_noun' ) ) :
 	}
 endif;
 
+if ( ! function_exists( 'wpb_has_copy_paste_param' ) ) :
+	/**
+	 * Check if at least one param has copy-paste-value option enabled.
+	 *
+	 * @param array $params
+	 * @return bool
+	 * @since 9.1
+	 */
+	function wpb_has_copy_paste_param( array $params ) {
+		foreach ( $params as $param ) {
+			if ( ! empty( $param['copy-paste-value'] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+endif;
+
 if ( ! function_exists( 'vc_include_template' ) ) :
 	/**
 	 * Include template from templates dir.
@@ -89,8 +108,9 @@ if ( ! function_exists( 'vc_include_template' ) ) :
 	 * @return mixed
 	 * @since 4.3
 	 */
-	function vc_include_template( $template, $variables = [], $once = false ) {
-		is_array( $variables ) && extract( $variables );
+	function vc_include_template( string $template, array $variables = [], bool $once = false ) {
+		extract( $variables );
+
 		if ( $once ) {
 			return require_once vc_template( $template );
 		} else {
@@ -107,7 +127,7 @@ if ( ! function_exists( 'vc_get_template' ) ) :
 	 *
 	 * @param bool $once
 	 *
-	 * @return string
+	 * @return mixed
 	 * @since 4.4
 	 */
 	function vc_get_template( $template, $variables = [], $once = false ) {
@@ -130,8 +150,8 @@ if ( ! function_exists( 'vc_post_param' ) ) :
 	 * @param string $param
 	 * @param mixed $default_value
 	 *
-	 * @param bool $check
-	 * @return null|string - null for undefined param.
+	 * @param bool|string $check
+	 * @return mixed - null for undefined param.
 	 * @since 4.2
 	 */
 	function vc_post_param( $param, $default_value = null, $check = false ) {
@@ -141,8 +161,7 @@ if ( ! function_exists( 'vc_post_param' ) ) :
 			check_ajax_referer();
 		}
 
-        // phpcs:ignore
-        return isset( $_POST[ $param ] ) ? $_POST[ $param ] : $default_value;
+		return $_POST[ $param ] ?? $default_value; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 	}
 endif;
 if ( ! function_exists( 'vc_get_param' ) ) :
@@ -151,9 +170,8 @@ if ( ! function_exists( 'vc_get_param' ) ) :
 	 *
 	 * @param string $param
 	 * @param mixed $default_value
-	 *
-	 * @param bool $check
-	 * @return null|string - null for undefined param.
+	 * @param bool|string $check
+	 * @return mixed - null for undefined param.
 	 * @since 4.2
 	 */
 	function vc_get_param( $param, $default_value = null, $check = false ) {
@@ -163,8 +181,7 @@ if ( ! function_exists( 'vc_get_param' ) ) :
 			check_ajax_referer();
 		}
 
-        // @codingStandardsIgnoreLine
-        return isset( $_GET[ $param ] ) ? $_GET[ $param ] : $default_value;
+		return $_GET[ $param ] ?? $default_value; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 	}
 endif;
 if ( ! function_exists( 'vc_request_param' ) ) :
@@ -173,8 +190,7 @@ if ( ! function_exists( 'vc_request_param' ) ) :
 	 *
 	 * @param string $param
 	 * @param mixed $default_value
-	 *
-	 * @param bool $check
+	 * @param bool|string $check
 	 * @return mixed - null for undefined param.
 	 * @since 4.4
 	 */
@@ -185,8 +201,7 @@ if ( ! function_exists( 'vc_request_param' ) ) :
 			check_ajax_referer();
 		}
 
-        // @codingStandardsIgnoreLine
-        return isset( $_REQUEST[ $param ] ) ? $_REQUEST[ $param ] : $default_value;
+		return $_REQUEST[ $param ] ?? $default_value; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 	}
 endif;
 if ( ! function_exists( 'vc_file_get_contents' ) ) :
@@ -211,8 +226,7 @@ if ( ! function_exists( 'vc_file_get_contents' ) ) :
 		}
 
 		if ( ! $output ) {
-            // @codingStandardsIgnoreLine
-            $output = file_get_contents( $filename );
+			$output = file_get_contents( $filename ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		}
 
 		return $output;
@@ -414,7 +428,7 @@ if ( ! function_exists( 'vc_htmlspecialchars_decode_deep' ) ) :
 				$value->{$key} = vc_htmlspecialchars_decode_deep( $data );
 			}
 		} elseif ( is_string( $value ) ) {
-			$value = htmlspecialchars_decode( $value );
+			$value = htmlspecialchars_decode( $value, ENT_COMPAT );
 		}
 
 		return $value;
@@ -457,7 +471,7 @@ if ( ! function_exists( 'vc_get_dropdown_option' ) ) :
 	 * Get dropdown option.
 	 *
 	 * @param array $param
-	 * @param array $value
+	 * @param mixed $value
 	 *
 	 * @return mixed|string
 	 * @since 4.2
@@ -468,7 +482,7 @@ if ( ! function_exists( 'vc_get_dropdown_option' ) ) :
 		}
 		if ( is_array( $value ) ) {
 			reset( $value );
-			$value = isset( $value['value'] ) ? $value['value'] : current( $value );
+			$value = $value['value'] ?? current( $value );
 		}
 		$value = is_string( $value ) ? $value : '';
 		$value = preg_replace( '/\s/', '_', $value );
@@ -569,7 +583,7 @@ if ( ! function_exists( 'wpb_getImageBySize' ) ) :
 	 * @since 4.2
 	 * vc_filter: vc_wpb_getimagesize - to override output of this function.
 	 */
-    function wpb_getImageBySize( $params = array() ) { // phpcs:ignore
+	function wpb_getImageBySize( $params = [] ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.FunctionNameInvalid, Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
 		$params = array_merge( [
 			'post_id' => null,
 			'attach_id' => null,
@@ -618,23 +632,21 @@ if ( ! function_exists( 'wpb_getImageBySize' ) ) :
 		} elseif ( $attach_id ) {
 			if ( is_string( $thumb_size ) ) {
 				preg_match_all( '/\d+/', $thumb_size, $thumb_matches );
-				if ( isset( $thumb_matches[0] ) ) {
-					$thumb_size = [];
-					$count = count( $thumb_matches[0] );
-					if ( $count > 1 ) {
-						$thumb_size[] = $thumb_matches[0][0]; // width.
-						$thumb_size[] = $thumb_matches[0][1]; // height.
-					} elseif ( 1 === $count ) {
-						$thumb_size[] = $thumb_matches[0][0]; // width.
-						$thumb_size[] = $thumb_matches[0][0]; // height.
-					} else {
-						$thumb_size = false;
-					}
+				$thumb_size = [];
+				$count = count( $thumb_matches[0] );
+				if ( $count > 1 ) {
+					$thumb_size[] = $thumb_matches[0][0]; // width.
+					$thumb_size[] = $thumb_matches[0][1]; // height.
+				} elseif ( 1 === $count ) {
+					$thumb_size[] = $thumb_matches[0][0]; // width.
+					$thumb_size[] = $thumb_matches[0][0]; // height.
+				} else {
+					$thumb_size = false;
 				}
 			}
 			if ( is_array( $thumb_size ) ) {
 				// Resize image to custom size.
-				$p_img = wpb_resize( $attach_id, null, $thumb_size[0], $thumb_size[1], true );
+				$p_img = wpb_resize( $attach_id, '', $thumb_size[0], $thumb_size[1], true );
 				$alt = trim( esc_attr( do_shortcode( get_post_meta( $attach_id, '_wp_attachment_image_alt', true ) ) ) );
 				$attachment = get_post( $attach_id );
 				if ( ! empty( $attachment ) ) {
@@ -685,7 +697,7 @@ if ( ! function_exists( 'wpb_get_image_data_by_source' ) ) :
 	 * @return array
 	 */
 	function wpb_get_image_data_by_source( $source, $post_id, $image_id, $img_size, $params = [] ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
-		$image_src = $alt_text = '';
+		$image_src = $alt_text = $image_label = '';
 		switch ( $source ) {
 			case 'media_library':
 			case 'featured_image':
@@ -696,7 +708,7 @@ if ( ! function_exists( 'wpb_get_image_data_by_source' ) ) :
 						$img_id = 0;
 					}
 				} else {
-					$img_id = preg_replace( '/[^\d]/', '', $image_id );
+					$img_id = preg_replace( '/[^\d]/', '', (string) $image_id );
 				}
 
 				if ( ! $img_size ) {
@@ -710,6 +722,7 @@ if ( ! function_exists( 'wpb_get_image_data_by_source' ) ) :
 					}
 				}
 				$alt_text = get_post_meta( $img_id, '_wp_attachment_image_alt', true );
+				$image_label = wpb_get_image_metadata_label( $img_id );
 
 				break;
 
@@ -723,14 +736,38 @@ if ( ! function_exists( 'wpb_get_image_data_by_source' ) ) :
 		return [
 			'image_src' => $image_src,
 			'image_alt' => $alt_text,
+			'image_label' => $image_label,
 		];
+	}
+endif;
+if ( ! function_exists( 'wpb_get_image_metadata_label' ) ) :
+	/**
+	 * Get image metadata label.
+	 *
+	 * @since 9.1
+	 * @param int $attachment_id
+	 * @return string
+	 */
+	function wpb_get_image_metadata_label( $attachment_id ) {
+		if ( ! $attachment_id ) {
+			return '';
+		}
+
+		$file = get_attached_file( $attachment_id );
+		$metadata = wp_get_attachment_metadata( $attachment_id );
+
+		if ( ! $file || ! file_exists( $file ) || empty( $metadata['width'] ) || empty( $metadata['height'] ) ) {
+			return '';
+		}
+
+		return size_format( filesize( $file ) ) . ', ' . (int) $metadata['width'] . 'x' . (int) $metadata['height'] . ' px';
 	}
 endif;
 if ( ! function_exists( 'vc_add_lazy_loading_attribute' ) ) :
 	/**
 	 * Add `loading` attribute with param lazy to attribute list.
 	 *
-	 * @param array $attributes
+	 * @param mixed $attributes
 	 * @return array
 	 * @since 7.1
 	 */
@@ -751,7 +788,7 @@ if ( ! function_exists( 'vc_get_image_by_size' ) ) :
 	 * Get image by size.
 	 *
 	 * @param int $id
-	 * @param string $size
+	 * @param string|array $size
 	 * @return array|false|mixed|string
 	 */
 	function vc_get_image_by_size( $id, $size ) { // phpcs:ignore:CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
@@ -769,23 +806,21 @@ if ( ! function_exists( 'vc_get_image_by_size' ) ) :
 		} else {
 			if ( is_string( $size ) ) {
 				preg_match_all( '/\d+/', $size, $thumb_matches );
-				if ( isset( $thumb_matches[0] ) ) {
-					$size = [];
-					$count = count( $thumb_matches[0] );
-					if ( $count > 1 ) {
-						$size[] = $thumb_matches[0][0]; // width.
-						$size[] = $thumb_matches[0][1]; // height.
-					} elseif ( 1 === $count ) {
-						$size[] = $thumb_matches[0][0]; // width.
-						$size[] = $thumb_matches[0][0]; // height.
-					} else {
-						$size = false;
-					}
+				$size = [];
+				$count = count( $thumb_matches[0] );
+				if ( $count > 1 ) {
+					$size[] = $thumb_matches[0][0]; // width.
+					$size[] = $thumb_matches[0][1]; // height.
+				} elseif ( 1 === $count ) {
+					$size[] = $thumb_matches[0][0]; // width.
+					$size[] = $thumb_matches[0][0]; // height.
+				} else {
+					$size = false;
 				}
 			}
 			if ( is_array( $size ) ) {
 				// Resize image to custom size.
-				$p_img = wpb_resize( $id, null, $size[0], $size[1], true );
+				$p_img = wpb_resize( $id, '', $size[0], $size[1], true );
 
 				return $p_img['url'];
 			}
@@ -798,12 +833,12 @@ if ( ! function_exists( 'wpb_translateColumnWidthToFractional' ) ) :
 	/**
 	 * Convert vc_col-sm-3 to 1/4
 	 *
-	 * @param string $width
+	 * @param mixed $width
 	 *
 	 * @return string
 	 * @since 4.2
 	 */
-    function wpb_translateColumnWidthToFractional( $width ) { // phpcs:ignore
+	function wpb_translateColumnWidthToFractional( $width ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.FunctionNameInvalid, Generic.Metrics.CyclomaticComplexity.TooHigh
 		switch ( $width ) {
 			case 'vc_col-sm-2':
 				$w = '1/6';
@@ -843,7 +878,7 @@ if ( ! function_exists( 'wpb_translateColumnWidthToSpan' ) ) :
 	 * @return bool|string
 	 * @since 4.2
 	 */
-    function wpb_translateColumnWidthToSpan( $width ) { // phpcs:ignore
+	function wpb_translateColumnWidthToSpan( $width ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.FunctionNameInvalid
 		$output = $width;
 		preg_match( '/(\d+)\/(\d+)/', $width, $matches );
 
@@ -926,11 +961,11 @@ if ( ! function_exists( 'wpb_get_image_thumb' ) ) :
 	 */
 	function wpb_get_image_thumb( $image, $size = 'thumbnail' ) {
 		if ( is_numeric( $image ) ) {
-			$thumb_src = wp_get_attachment_image_src( $image, $size );
+			$thumb_src = wp_get_attachment_image_src( (int) $image, $size );
 			if ( isset( $thumb_src[0] ) ) {
 				$thumb_src = $thumb_src[0];
 			} else {
-				$thumb_src = wp_get_attachment_url( $image );
+				$thumb_src = wp_get_attachment_url( (int) $image );
 			}
 		} else {
 			$thumb_src = $image;
@@ -951,16 +986,17 @@ if ( ! function_exists( 'wpb_removeNotExistingImgIDs' ) ) :
 	 */
 	function wpb_removeNotExistingImgIDs( $param_value ) { // phpcs:ignore: WordPress.NamingConventions.ValidFunctionName.FunctionNameInvalid
 		$param_value = is_null( $param_value ) ? '' : $param_value;
-		$tmp = explode( ',', $param_value );
+		$ids = array_filter( array_map( 'intval', explode( ',', $param_value ) ) );
+
+		_prime_post_caches( $ids, false );
+
 		$return_ar = [];
-		foreach ( $tmp as $id ) {
+		foreach ( $ids as $id ) {
 			if ( wp_attachment_is_image( $id ) ) {
 				$return_ar[] = $id;
 			}
 		}
-		$tmp = implode( ',', $return_ar );
-
-		return $tmp;
+		return implode( ',', $return_ar );
 	}
 endif;
 if ( ! function_exists( 'wpb_resize' ) ) :
@@ -973,7 +1009,7 @@ if ( ! function_exists( 'wpb_resize' ) ) :
 	 * @param int $height
 	 * @param bool $crop
 	 *
-	 * @return array
+	 * @return array|bool
 	 * @since 4.2
 	 */
 	function wpb_resize( $attach_id, $img_url, $width, $height, $crop = false ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
@@ -1055,14 +1091,6 @@ if ( ! function_exists( 'wpb_resize' ) ) :
 						'height' => '',
 					];
 				}
-				if ( ! is_string( $new_img_path ) ) {
-					return [
-						'url' => '',
-						'width' => '',
-						'height' => '',
-					];
-				}
-
 				$new_img_size = getimagesize( $new_img_path );
 				$new_img = str_replace( basename( $image_src[0] ), basename( $new_img_path ), $image_src[0] );
 
@@ -1209,6 +1237,12 @@ if ( ! function_exists( 'vc_convert_inner_shortcode' ) ) :
 			'el_class' => '',
 			'el_position' => '',
 		], shortcode_parse_atts( $attr_string ) ) );
+		/**
+		 * Extracted variables.
+		 *
+		 * @var string $width
+		 * @var string $el_position
+		 */
 		if ( '1/1' !== $width ) {
 			if ( preg_match( '/first/', $el_position ) ) {
 				$result .= '[vc_row_inner]';
@@ -1275,7 +1309,7 @@ if ( ! function_exists( 'vc_colorCreator' ) ) :
 	 * @return string
 	 * @since 4.2
 	 */
-    function vc_colorCreator( $colour, $per = 10 ) { // phpcs:ignore
+	function vc_colorCreator( $colour, $per = 10 ) { // phpcs:ignore:WordPress.NamingConventions.ValidFunctionName.FunctionNameInvalid
 		require_once 'class-vc-color-helper.php';
 		$color = $colour;
 		if ( stripos( $colour, 'rgba(' ) !== false ) {
@@ -1426,9 +1460,9 @@ if ( ! function_exists( 'vc_param_options_get_settings' ) ) :
 	 * Get specific param from the settings list.
 	 *
 	 * @param string $name
-	 * @param string $settings
+	 * @param mixed $settings
 	 *
-	 * @return bool
+	 * @return array|bool
 	 * @since 4.2
 	 */
 	function vc_param_options_get_settings( $name, $settings ) {
@@ -1639,17 +1673,17 @@ if ( ! function_exists( 'vc_taxonomies_types' ) ) :
 	 *
 	 * @param string|null $post_type
 	 *
-	 * @return string[]|\WP_Taxonomy[]
+	 * @return WP_Taxonomy[]
 	 */
 	function vc_taxonomies_types( $post_type = null ) {
 		global $vc_taxonomies_types;
 		if ( is_null( $vc_taxonomies_types ) || $post_type ) {
 			$query = [ 'public' => true ];
 			$vc_taxonomies_types = get_taxonomies( $query, 'objects' );
-			if ( ! empty( $post_type ) && is_array( $vc_taxonomies_types ) ) {
+			if ( ! empty( $post_type ) ) {
 				foreach ( $vc_taxonomies_types as $key => $taxonomy ) {
 					$arr = (array) $taxonomy;
-					if ( isset( $arr['object_type'] ) && ! in_array( $post_type, $arr['object_type'] ) ) {
+					if ( ! in_array( $post_type, $arr['object_type'] ) ) {
 						unset( $vc_taxonomies_types[ $key ] );
 					}
 				}
@@ -1691,7 +1725,7 @@ if ( ! function_exists( 'vc_has_class' ) ) :
 	 * @return bool
 	 */
 	function vc_has_class( $class_name, $classes ) {
-		return in_array( $class_name, explode( ' ', strtolower( $classes ), true ), true );
+		return in_array( $class_name, explode( ' ', strtolower( $classes ) ), true );
 	}
 endif;
 if ( ! function_exists( 'vc_remove_class' ) ) :
@@ -1744,23 +1778,22 @@ if ( ! function_exists( 'vc_do_shortcode' ) ) :
 	 * Do shortcode single render point.
 	 *
 	 * @param array $atts
-	 * @param null $content
-	 * @param null $tag
+	 * @param string|null $content
+	 * @param string|null $tag
 	 *
 	 * @return string
 	 * @throws \Exception
 	 */
 	function vc_do_shortcode( $atts, $content = null, $tag = null ) {
 		ob_start();
-        // @codingStandardsIgnoreStart
-        echo Vc_Shortcodes_Manager::getInstance()->getElementClass( $tag )->output( $atts, $content ); // nosemgrep - escaping handled inside templates.
-        $content = ob_get_clean();
-        global $wp_embed;
-        if ( is_object( $wp_embed ) ) {
-            $content = $wp_embed->run_shortcode( $content );
-            $content = $wp_embed->autoembed( $content );
-        }
-        // @codingStandardsIgnoreEnd
+		// phpcs:ignore:WordPress.Security.EscapeOutput
+		echo Vc_Shortcodes_Manager::getInstance()->getElementClass( $tag )->output( $atts, $content ); // nosemgrep - escaping handled inside templates.
+		$content = ob_get_clean();
+		global $wp_embed;
+		if ( is_object( $wp_embed ) ) {
+			$content = $wp_embed->run_shortcode( $content );
+			$content = $wp_embed->autoembed( $content );
+		}
 
 		return $content;
 	}
@@ -1789,15 +1822,13 @@ if ( ! function_exists( 'vc_slugify' ) ) :
 	 * Slugify string, remove all unwanted characters.
 	 *
 	 * @param string $init_str
-	 * @return string|string[]|null
+	 * @return string|null
 	 */
 	function vc_slugify( $init_str ) {
 		$init_str = strtolower( $init_str );
-		$init_str = html_entity_decode( $init_str );
+		$init_str = html_entity_decode( $init_str, ENT_COMPAT );
 		$init_str = preg_replace( '/[^\w ]+/', '', $init_str );
-		$init_str = preg_replace( '/ +/', '-', $init_str );
-
-		return $init_str;
+		return preg_replace( '/ +/', '-', $init_str );
 	}
 endif;
 if ( ! function_exists( 'vc_extract_dimensions' ) ) :
@@ -1853,50 +1884,6 @@ if ( ! function_exists( 'wpb_widget_title' ) ) :
 		return apply_filters( 'wpb_widget_title', $output, $params );
 	}
 endif;
-if ( ! function_exists( 'wpb_remove_custom_html' ) ) :
-	/**
-	 * Used to remove raw_html/raw_js elements from content.
-	 *
-	 * @param string $content
-	 * @return string|string[]|null
-	 * @since 6.3.0
-	 */
-	function wpb_remove_custom_html( $content ) {
-		if ( empty( $content ) ) {
-			return $content;
-		}
-
-		if ( vc_user_access()->part( 'unfiltered_html' )->checkStateAny( true, null )->get() ) {
-			return $content;
-		}
-
-		// custom on click.
-		$button_regex = vc_get_shortcode_regex( 'vc_btn' );
-		$content = preg_replace_callback( '/' . $button_regex . '/', 'wpb_remove_custom_onclick', $content );
-
-		$regex = '/' . vc_get_shortcode_regex( implode( '|', wpb_get_elements_with_custom_html() ) ) . '/';
-		while ( preg_match( $regex, $content ) ) {
-			$content = preg_replace( $regex, '', $content );
-		}
-
-		return $content;
-	}
-endif;
-if ( ! function_exists( 'wpb_remove_custom_onclick' ) ) :
-	/**
-	 * Remove custom onclick.
-	 *
-	 * @param array $match_list
-	 * @return string
-	 */
-	function wpb_remove_custom_onclick( $match_list ) {
-		if ( strpos( $match_list[3], 'custom_onclick' ) !== false ) {
-			return '';
-		}
-
-		return $match_list[0];
-	}
-endif;
 if ( ! function_exists( 'wpb_check_wordpress_com_env' ) ) :
 	/**
 	 * We use it only to check the current environment is wordpress.com.
@@ -1930,24 +1917,6 @@ if ( ! function_exists( 'wpb_get_post_id_for_custom_output' ) ) :
 		return $id;
 	}
 endif;
-if ( ! function_exists( 'wpb_get_elements_with_custom_html' ) ) :
-	/**
-	 * Get elements list that use custom html in our plugin core.
-	 *
-	 * @note it's elements lists that can edit only users roles that have unfiltered_html capability.
-	 * @note admin can set access to unfiltered_html cap in our role manager plugin settings for individual roles.
-	 *
-	 * @return array
-	 * @since 7.8
-	 */
-	function wpb_get_elements_with_custom_html() {
-		return apply_filters('wpb_custom_html_elements', [
-			'vc_raw_html',
-			'vc_raw_js',
-			'vc_gmaps',
-		]);
-	}
-endif;
 if ( ! function_exists( 'wpb_is_regex_valid' ) ) :
 	/**
 	 * Check if regex string is valid.
@@ -1957,15 +1926,14 @@ if ( ! function_exists( 'wpb_is_regex_valid' ) ) :
 	 * @return bool
 	 */
 	function wpb_is_regex_valid( $regex ) {
-        // @phpcs:ignore
-        return false !== @preg_match( $regex, '' );
+		return false !== @preg_match( $regex, '' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 	}
 endif;
 if ( ! function_exists( 'wpb_get_post_editor_status' ) ) :
 	/**
 	 * Get post plugin editor status for post.
 	 *
-	 * @param int $post_id
+	 * @param mixed $post_id
 	 *
 	 * @since  7.8
 	 * @return bool
@@ -2003,7 +1971,7 @@ if ( ! function_exists( 'wpb_format_with_css_unit' ) ) :
 		$pattern = '/^(\d*(?:\.\d+)?)\s*(' . implode( '|', $units ) . ')?$/';
 		preg_match( $pattern, $value, $matches );
 		$numeric_value = isset( $matches[1] ) ? (float) $matches[1] : (float) $value;
-		$unit = isset( $matches[2] ) ? $matches[2] : 'px';
+		$unit = $matches[2] ?? 'px';
 		return $numeric_value . $unit;
 	}
 endif;
@@ -2049,19 +2017,24 @@ if ( ! function_exists( 'wpb_update_id_with_preview_id' ) ) :
 			return $post_id;
 		}
 
-		if ( get_post_status( $post_id ) === 'draft' ) {
-			$preview = wp_get_latest_revision_id_and_total_count( $post_id );
-			if ( ! is_wp_error( $preview ) && ! empty( $preview['latest_id'] ) ) {
-				$post_id = $preview['latest_id'];
-			}
-		} else {
+		if ( get_post_status( $post_id ) !== 'draft' ) {
 			$preview = wp_get_post_autosave( $post_id );
-			if ( $preview ) {
-				$post_id = $preview->ID;
-			}
+
+			return $preview ? $preview->ID : $post_id;
 		}
 
-		return $post_id;
+		if ( function_exists( 'wp_get_latest_revision_id_and_total_count' ) ) {
+			$preview = wp_get_latest_revision_id_and_total_count( $post_id );
+
+			return ! is_wp_error( $preview ) && ! empty( $preview['latest_id'] ) ? (int) $preview['latest_id'] : $post_id;
+		}
+
+		$revisions = wp_get_post_revisions( $post_id, [
+			'posts_per_page' => 1,
+			'fields' => 'ids',
+		] );
+
+		return ! empty( $revisions ) ? (int) reset( $revisions ) : $post_id;
 	}
 endif;
 if ( ! function_exists( 'vc_value_from_safe' ) ) :
@@ -2076,8 +2049,7 @@ if ( ! function_exists( 'vc_value_from_safe' ) ) :
 	 */
 	function vc_value_from_safe( $value, $encode = false ) {
 		$value = is_string( $value ) ? $value : '';
-        // @codingStandardsIgnoreLine
-        $value = preg_match( '/^#E\-8_/', $value ) ? rawurldecode( base64_decode( preg_replace( '/^#E\-8_/', '', $value ) ) ) : $value;
+		$value = preg_match( '/^#E\-8_/', $value ) ? rawurldecode( base64_decode( preg_replace( '/^#E\-8_/', '', $value ) ) ) : $value; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 		if ( $encode ) {
 			$value = htmlentities( $value, ENT_COMPAT, 'UTF-8' );
 		}
@@ -2099,8 +2071,8 @@ if ( ! function_exists( 'vc_map_get_params_defaults' ) ) :
 		foreach ( $params as $param ) {
 			if ( isset( $param['param_name'] ) && 'content' !== $param['param_name'] ) {
 				$value = '';
-				if ( isset( $param['std'] ) ) {
-					$value = $param['std'];
+				if ( isset( $param['settings']['default'] ) ) {
+					$value = $param['settings']['default'];
 				} elseif ( isset( $param['value'] ) ) {
 					if ( is_array( $param['value'] ) ) {
 						$value = current( $param['value'] );
@@ -2396,10 +2368,10 @@ if ( ! function_exists( 'wpb_sort_terms_by_relevance' ) ) :
 	 * @param array $terms Array of term objects.
 	 * @param string $search Search string.
 	 * @return array Sorted array of terms.
-	 * @since 9.2
+	 * @since 9.0
 	 */
 	function wpb_sort_terms_by_relevance( $terms, $search ) {
-		if ( empty( $search ) || ! is_array( $terms ) ) {
+		if ( empty( $search ) ) {
 			return $terms;
 		}
 

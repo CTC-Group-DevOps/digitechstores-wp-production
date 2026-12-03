@@ -24,6 +24,8 @@ class WCML_WC_Admin_Duplicate_Product {
 		}
 		$element_type = apply_filters( 'wpml_element_type', get_post_type( $product_id ) );
 
+		$copies = \WCML\TranslationPolicy\Loader::productCopies();
+
 		$trid      = $this->sitepress->get_element_trid( $product_id, $element_type );
 		$orig_id   = $this->sitepress->get_original_element_id_by_trid( $trid );
 		$orig_lang = $this->woocommerce_wpml->products->get_original_product_language( $product_id );
@@ -41,9 +43,7 @@ class WCML_WC_Admin_Duplicate_Product {
 				do_action( 'wcml_after_duplicate_product', $new_id, $post_to_duplicate );
 				$this->sitepress->set_element_language_details( $new_orig_id, $element_type, null, $orig_lang );
 				$new_trid = $this->sitepress->get_element_trid( $new_orig_id, $element_type );
-				if ( get_post_meta( $orig_id, '_icl_lang_duplicate_of' ) ) {
-					update_post_meta( $new_id, '_icl_lang_duplicate_of', $new_orig_id );
-				}
+				$copies->copyMark( (int) $orig_id, (int) $new_id, (string) $this->sitepress->get_current_language(), (int) $new_orig_id );
 				$this->sitepress->set_element_language_details( $new_id, $element_type, $new_trid, $this->sitepress->get_current_language() );
 			}
 		}
@@ -92,9 +92,7 @@ class WCML_WC_Admin_Duplicate_Product {
 
 						do_action( 'wcml_after_duplicate_product', $new_id, $post_to_duplicate );
 						$this->sitepress->set_element_language_details( $new_id, $element_type, $new_trid, $translation->language_code );
-						if ( get_post_meta( $translation->element_id, '_icl_lang_duplicate_of' ) ) {
-							update_post_meta( $new_id, '_icl_lang_duplicate_of', $new_orig_id );
-						}
+						$copies->copyMark( (int) $translation->element_id, (int) $new_id, (string) $translation->language_code, (int) $new_orig_id );
 						$duplicated_products['translations'][] = $new_id;
 					}
 				}

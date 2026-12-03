@@ -6,7 +6,7 @@
  * @var string $param_id
  * @var array $settings
  * @var array $dropdown_atts
- * @var array $container_class
+ * @var string $container_class
  * @var string $edit_field_class
  * @since 9.0
  */

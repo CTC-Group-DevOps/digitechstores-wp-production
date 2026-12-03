@@ -1,91 +1,39 @@
 <?php
 
-use WPML\Core\Twig_Environment;
-use WPML\Core\Twig_Error_Syntax;
-use WPML\Core\Twig_Error_Runtime;
-use WPML\Core\Twig_Error_Loader;
-use WPML\Core\Twig_Loader_Filesystem;
+use WCML\Templates\PhpTemplate;
 
-abstract class WCML_Templates_Factory extends WPML_Templates_Factory {
+abstract class WCML_Templates_Factory {
+
+	protected $template_paths;
+
+	public function __construct() {
+		$this->init_template_base_dir();
+	}
+
+	abstract protected function init_template_base_dir();
+
+	abstract public function get_template();
+
+	abstract public function get_model();
 
 	public function get_view( $template = null, $model = null ) {
-		$output = '';
-		$this->maybe_init_twig();
-
-		if ( null === $model ) {
-			$model = $this->get_model();
-		}
 		if ( null === $template ) {
 			$template = $this->get_template();
 		}
 
-		$this->before_render();
-
-		try {
-			$output = $this->twig->render( $template, $model );
-		} catch ( RuntimeException $e ) {
-			if ( $this->is_caching_enabled() ) {
-				$this->disable_twig_cache();
-				unset( $this->twig );
-				$this->maybe_init_twig();
-				$output = $this->get_view( $template, $model );
-			} else {
-				$this->add_exception_notice( $e );
-			}
-		} catch ( \WPML\Core\Twig\Error\SyntaxError $e ) {
-			$message = 'Invalid Twig template string: ' . $e->getRawMessage() . "\n" . $template;
-			$this->get_wp_api()->error_log( $message );
+		if ( null === $model ) {
+			$model = $this->get_model();
 		}
 
-		return $output;
+		$this->before_render();
+
+		return PhpTemplate::render( $template, $model, (array) $this->template_paths );
+	}
+
+	public function show( $template = null, $model = null ) {
+		echo $this->get_view( $template, $model );
 	}
 
 	protected function before_render() {
-
-	}
-
-	protected function maybe_init_twig() {
-		if ( $this->twig instanceof Twig_Environment ) {
-			return;
-		}
-			$loader = $this->get_twig_loader();
-
-			$environment_args = [];
-
-			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-				$environment_args['debug'] = true;
-			}
-
-			if ( $this->is_caching_enabled() ) {
-				$wpml_cache_directory  = new WPML_Cache_Directory( $this->get_wp_api() );
-				$this->cache_directory = $wpml_cache_directory->get( 'twig' );
-
-				if ( $this->cache_directory ) {
-					$environment_args['cache']       = $this->cache_directory;
-					$environment_args['auto_reload'] = true;
-				} else {
-					$this->disable_twig_cache();
-				}
-			}
-
-			$this->twig = $this->get_twig_environment( $loader, $environment_args );
-			if ( is_array( $this->custom_functions ) ) {
-				foreach ( $this->custom_functions as $custom_function ) {
-					$this->twig->addFunction( $custom_function );
-				}
-			}
-			if ( is_array( $this->custom_filters ) ) {
-				foreach ( $this->custom_filters as $custom_filter ) {
-					$this->twig->addFilter( $custom_filter );
-				}
-			}
-	}
-
-	protected function get_twig_loader() {
-		return new Twig_Loader_Filesystem( $this->template_paths );
-	}
-
-	private function get_twig_environment( $loader, $environment_args ): Twig_Environment {
-		return new Twig_Environment( $loader, $environment_args );
 	}
 }

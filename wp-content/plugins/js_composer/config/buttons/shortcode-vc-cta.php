@@ -31,7 +31,7 @@ $h2_custom_heading = vc_map_integrate_shortcode(
 );
 
 // This is needed to remove custom heading _tag and _align options.
-if ( is_array( $h2_custom_heading ) && ! empty( $h2_custom_heading ) ) {
+if ( ! empty( $h2_custom_heading ) ) {
 	foreach ( $h2_custom_heading as $key => $param ) {
 		if ( is_array( $param ) && isset( $param['type'] ) && 'font_container' === $param['type'] ) {
 			$h2_custom_heading[ $key ]['value'] = '';
@@ -58,7 +58,7 @@ $h4_custom_heading = vc_map_integrate_shortcode(
 
 
 // This is needed to remove custom heading _tag and _align options.
-if ( is_array( $h4_custom_heading ) && ! empty( $h4_custom_heading ) ) {
+if ( ! empty( $h4_custom_heading ) ) {
 	foreach ( $h4_custom_heading as $key => $param ) {
 		if ( is_array( $param ) && isset( $param['type'] ) && 'font_container' === $param['type'] ) {
 			$h4_custom_heading[ $key ]['value'] = 'tag:h4';
@@ -67,7 +67,7 @@ if ( is_array( $h4_custom_heading ) && ! empty( $h4_custom_heading ) ) {
 }
 
 $button = vc_map_integrate_shortcode(
-	'vc_btn',
+	'wpb_btn',
 	'btn_',
 	esc_html__( 'Button', 'js_composer' ),
 	[
@@ -93,7 +93,7 @@ array_unshift($button, [
 	],
 	'group' => esc_html__( 'Button', 'js_composer' ),
 	'section' => 'general',
-	'integrated_shortcode' => 'vc_btn',
+	'integrated_shortcode' => 'wpb_btn',
 	'integrated_shortcode_field' => 'btn_',
 	'dependency' => [
 		'element'   => 'add_button',
@@ -195,7 +195,9 @@ $params = array_merge(
 			'heading' => esc_html__( 'Text align', 'js_composer' ),
 			'param_name' => 'txt_align',
 			'value' => vc_config()->get_text_align_param_value(),
-			'std' => 'left',
+			'settings' => [
+				'default' => 'left',
+			],
 			'description' => esc_html__( 'Select text alignment in "Call to Action" block.', 'js_composer' ),
 			'section' => 'general',
 		],
@@ -210,7 +212,9 @@ $params = array_merge(
 			'type' => 'dropdown',
 			'heading' => esc_html__( 'Shape', 'js_composer' ),
 			'param_name' => 'shape',
-			'std' => 'rounded',
+			'settings' => [
+				'default' => 'rounded',
+			],
 			'value' => [
 				esc_html__( 'Square', 'js_composer' ) => 'square',
 				esc_html__( 'Rounded', 'js_composer' ) => 'rounded',
@@ -231,7 +235,9 @@ $params = array_merge(
 				esc_html__( '3d', 'js_composer' ) => '3d',
 				esc_html__( 'Custom', 'js_composer' ) => 'custom',
 			],
-			'std' => 'classic',
+			'settings' => [
+				'default' => 'classic',
+			],
 			'description' => esc_html__( 'Select call to action display style.', 'js_composer' ),
 			'section' => 'style',
 			'edit_field_class' => 'vc_col-xs-6',
@@ -316,6 +322,7 @@ $params = array_merge(
 	],
 	$icon
 );
+$params = vc_config()->attach_deprecated_default( $params );
 
 $default_values = [
 	'padding-top' => '28px',

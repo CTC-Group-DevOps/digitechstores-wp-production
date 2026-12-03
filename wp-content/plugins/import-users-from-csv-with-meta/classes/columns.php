@@ -190,7 +190,7 @@ class ACUI_Columns{
 	
 		$restricted_lower = array_map( 'strtolower', $acui_restricted_fields );
 		$visible_columns = is_array( $headers ) ? array_filter( $headers, function( $col ) use ( $restricted_lower ) {
-			return !in_array( strtolower( $col ), $restricted_lower );
+			return !in_array( strtolower( $col ), $restricted_lower ) && !ACUIHelper()->is_forbidden_meta_key_name( $col );
 		} ) : array();
 
 		if( !empty( $visible_columns ) ):
@@ -229,7 +229,7 @@ class ACUI_Columns{
             $values = array();
 
 			foreach ( $headers as $column ){
-				if( in_array( strtolower( $column ), array_map( 'strtolower', $acui_restricted_fields ) ) )
+				if( in_array( strtolower( $column ), array_map( 'strtolower', $acui_restricted_fields ) ) || ACUIHelper()->is_forbidden_meta_key( $column, $user_id ) )
 					continue;
 	
 				$column_sanitized = str_replace(" ", "_", $column );

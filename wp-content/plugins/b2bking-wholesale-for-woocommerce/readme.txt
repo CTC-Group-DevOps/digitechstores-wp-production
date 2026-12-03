@@ -1,15 +1,15 @@
 === B2BKing — Ultimate WooCommerce B2B and Wholesale Plugin — Wholesale Prices, Bulk Order Form & More ===
-Plugin URI: https://kingsplugins.com/woocommerce-wholesale/b2bking/
+Plugin URI: https://b2bkingplugin.com
 Contributors: WebWizardsDev
-Donate link: https://webwizards.dev
+Donate link: https://kingsplugins.com
 Tags: 	wholesale prices, woocommerce b2b, woocommerce wholesale, b2b, wholesale
-Author URI: webwizards.dev
+Author URI: https://kingsplugins.com
 Author: WebWizards
 Requires at least: 4.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 5.6.20
-Stable tag: 5.2.61
-Version: 5.2.61
+Stable tag: 5.2.80
+Version: 5.2.80
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 B2BKing is the complete solution for running a Wholesale, B2B or B2B + B2C hybrid store with WooCommerce.
@@ -18,7 +18,7 @@ B2BKing is the complete solution for running a Wholesale, B2B or B2B + B2C hybri
 
 **B2BKing® is the complete solution for running a Wholesale, B2B or B2B + B2C hybrid store with WooCommerce.**
 
-🥇 **Highest Rated** B2B & Wholesale plugin: **4.95/5 stars** from [215+ reviews](https://b2bkingplugin.com/reviews/ "B2BKing reviews on WordPress.org, CodeCanyon, Capterra and G2") on WordPress.org, CodeCanyon, Capterra and G2
+🥇 **Highest Rated** B2B & Wholesale plugin: **4.95/5 stars** from [216+ reviews](https://b2bkingplugin.com/reviews/ "B2BKing reviews on WordPress.org, CodeCanyon, Capterra and G2") on WordPress.org, CodeCanyon, Capterra and G2
 
 🏆 **Most Featured** B2B Solution - Highlighted by WPLift, WPMayor, Envato, BusinessBloomer, GreenGeeks, LearnWoo and top WP industry sites.
 
@@ -55,7 +55,7 @@ Example: Give B2B buyers a 10% discount on all products with a single rule.
 
 == Free Plugin: Key Features ==
 * Set **wholesale prices (different prices for the same product)** for simple and variable products.
-* **Organize customers into groups** and set different prices, discounts or conditions for each group.
+* **Organize customers into groups** and set different prices, discounts or conditions for each group ([role-based pricing](https://b2bkingplugin.com/woocommerce-role-based-pricing-prices-by-user-role/ "role-based pricing")).
 * Set different **payment methods** for each user or user group.
 * Set different **shipping methods** for each user or user group.
 * Configure **discount percentages** (e.g. 10% discount on all products for Wholesale buyers) easily with dynamic rules.
@@ -66,6 +66,8 @@ Example: Give B2B buyers a 10% discount on all products with a single rule.
 * Email notifications when a new customer requires approval, or when a customer account has been approved.
 
 == B2BKing Premium Features ==
+
+New to B2B selling? Read our [complete guide to WooCommerce B2B stores](https://b2bkingplugin.com/woocommerce-b2b/ "complete guide to WooCommerce B2B stores").
 
 == Business Registration & Custom Fields ==
 
@@ -89,12 +91,16 @@ With the business registration feature you can configure comprehensive registrat
 
 == Private Store ==
 
+[How to hide prices in WooCommerce](https://b2bkingplugin.com/woocommerce-hide-prices-until-logged-in-private-store-plugin/ "How to hide prices in WooCommerce")
+
 * Hide prices for logged out users
 * Hide shop & products completely
 * Require logged out users to request quotes
 * Hide prices for specific products only
 
 == Supports both B2B and hybrid B2B + B2C sites ==
+
+[How to sell both B2B and B2C with WooCommerce](https://b2bkingplugin.com/sell-both-b2b-and-b2c-with-woocommerce-how-to-set-up-a-hybrid-store/ "How to sell both B2B and B2C with WooCommerce")
 
 * Dedicated mode for B2B-only sites
 * Dedicated mode for hybrid B2B + B2C sites
@@ -103,12 +109,16 @@ With the business registration feature you can configure comprehensive registrat
 
 == Invoice Payment Gateway ==
 
+[How to enable Net 30 payment terms in WooCommerce](https://b2bkingplugin.com/how-to-enable-net-30-payment-terms-in-woocommerce-b2b/ "How to enable Net 30 payment terms in WooCommerce")
+
 * Easily add an invoice payment gateway to your site
 * Customers can order without immediate payment
 * Compatible with popular PDF invoice plugins
 * Enable invoice payments for B2B customers only
 
 == Tiered Pricing ==
+
+[Learn more about tiered pricing & price tables](https://b2bkingplugin.com/woocommerce-tiered-pricing-price-table/ "Learn more about tiered pricing & price tables")
 
 * Easily set up different prices based on quantity ordered
 * Stunning tiered pricing table is automatically generated
@@ -123,9 +133,22 @@ With the business registration feature you can configure comprehensive registrat
 
 == Wholesale Prices ==
 
+[Complete guide to WooCommerce wholesale prices](https://b2bkingplugin.com/woocommerce-wholesale-prices/ "Complete guide to WooCommerce wholesale prices")
+
 * Show both retail and wholesale prices to your business users
 * Configure amount or percentage discounts
 * Set up different prices directly for each user or group
+
+== Customer-Specific Pricing ==
+
+[Learn more about customer-specific pricing](https://b2bkingplugin.com/woocommerce-customer-specific-pricing-per-user-prices/ "Learn more about customer-specific pricing")
+
+* Set negotiated prices for individual customers, no extra groups or rules needed
+* Set a regular price, sale price and quantity tiers for each customer and product
+* Manage customer prices from the product page, Customers page or user profile
+* Import and export customer price lists via CSV, including multiple customers at once
+* Each customer only sees their own prices once logged in
+* Works with group prices and discounts: customer prices override only where set
 
 == Content Restriction Shortcode ==
 
@@ -142,6 +165,8 @@ With the business registration feature you can configure comprehensive registrat
 * Both users and store admins can initiate conversations.
 
 == Quote Requests ==
+
+[Learn more about quote requests](https://b2bkingplugin.com/woocommerce-request-a-quote-plugin-for-business-wholesale/ "Learn more about quote requests")
 
 * Users can request custom quotes for specific products and quantities
 * Quote requests initiate conversations where terms can be discussed
@@ -176,6 +201,8 @@ With the business registration feature you can configure comprehensive registrat
 * Send offers by email
 
 == Minimum and Maximum Order Rules ==
+
+[Complete guide to minimum order amounts & quantities](https://b2bkingplugin.com/woocommerce-minimum-order-quantity-and-amount/ "Complete guide to minimum order amounts & quantities")
 
 * Configure minimum and maximum order quantity or value
 * Can be configured for the entire order, for specific categories, or specific products
@@ -235,11 +262,6 @@ With the business registration feature you can configure comprehensive registrat
 * Parent account can approve or reject an employee order
 * Parent account can pay for subaccount orders
 
-== Customer-Specific Pricing ==
-
-* You can set prices for specific products and specific individual users (by username).
-* Through wholesale prices you can also configure prices for entire user groups or group discounts
-
 == Custom Taxes and Fees ==
 
 * You can add and configure custom taxes and fees through rules
@@ -283,14 +305,15 @@ With the business registration feature you can configure comprehensive registrat
 
 == Powerful Integrations ==
 
-* [SalesKing](https://kingsplugins.com/woocommerce-b2b/salesking/ "SalesKing") - Powerful Sales Reps & Sales Agents Plugin - Agents can place orders on behalf of your B2B customers
+* [SalesKing](https://b2bkingplugin.com/sales-agents-reps/ "SalesKing") - Powerful Sales Reps & Sales Agents Plugin - Agents can place orders on behalf of your B2B customers
 
-* [MarketKing](https://kingsplugins.com/woocommerce-multivendor/marketking/ "MarketKing") - Powerful Multivendor Marketplace Plugin - Build a WooCommerce B2B Marketplace using both B2BKing and MarketKing
+* [MarketKing](https://marketkingplugin.com/ "MarketKing") - Powerful Multivendor Marketplace Plugin - Build a WooCommerce B2B Marketplace using both B2BKing and MarketKing
 
 == And much more... ==
 
 * **Many more features** and integrations across features
 * **New features constantly added. Get in touch with us for pre-sales questions.**
+* See how B2BKing compares to other [WooCommerce B2B plugins](https://b2bkingplugin.com/best-woocommerce-b2b-plugins/ "WooCommerce B2B plugins")
 
 👉 [Get B2BKing - The Ultimate WooCommerce Wholesale & B2B Plugin](https://b2bkingplugin.com "Get B2BKing - The Ultimate WooCommerce Wholesale & B2B Plugin")
 

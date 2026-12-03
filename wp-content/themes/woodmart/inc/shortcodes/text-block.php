@@ -147,6 +147,6 @@ if ( ! function_exists( 'woodmart_shortcode_text_block' ) ) {
 		</div>
 		<?php
 
-		return apply_filters( 'vc_shortcode_output', ob_get_clean(), new WD_WPBakeryShortCodeFix(), $atts, 'woodmart_text_block' );
+		return apply_filters( 'vc_shortcode_output', ob_get_clean(), new WD_WPBakeryShortCodeFix( 'woodmart_text_block' ), $atts, 'woodmart_text_block' );
 	}
 }

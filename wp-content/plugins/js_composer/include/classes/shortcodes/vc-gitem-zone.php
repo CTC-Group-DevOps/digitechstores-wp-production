@@ -23,7 +23,7 @@ class WPBakeryShortCode_Vc_Gitem_Zone extends WPBakeryShortCodesContainer {
 	/**
 	 * Data attribute with href value for lightbox.
 	 *
-	 * @var string
+	 * @var null|string
 	 */
 	public $lightbox_rel;
 }

@@ -29,8 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					role="tab"
 			>
 			<?php
-			// @codingStandardsIgnoreLine
-			print $v['name'];
+			print $v['name']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			?>
 			</button>
 		</li>

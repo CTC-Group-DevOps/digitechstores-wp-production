@@ -59,7 +59,7 @@ if ( ! function_exists( 'woodmart_get_vc_map_single_post_author_meta' ) ) {
 						'left'   => WOODMART_ASSETS_IMAGES . '/settings/align/left.jpg',
 						'right'  => WOODMART_ASSETS_IMAGES . '/settings/align/right.jpg',
 					),
-					'std'          => 'left',
+					'settings'     => array( 'default' => 'left' ),
 					'wood_tooltip' => true,
 				),
 

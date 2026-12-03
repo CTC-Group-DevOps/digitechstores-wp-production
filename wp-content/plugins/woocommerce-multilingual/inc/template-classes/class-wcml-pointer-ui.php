@@ -29,8 +29,8 @@ class WCML_Pointer_UI extends WCML_Templates_Factory {
 
         $model = [
             'pointer'       => md5( rand( 0, 100 ) ),
-            'selector'      => $this->selector,
-            'insert_method' => $this->method,
+            'selector'      => (string) $this->selector,
+            'insert_method' => (string) $this->method,
             'description'   => [
                 'content'       => $this->content,
                 'trnsl_title'   => $this->anchor,
@@ -51,7 +51,7 @@ class WCML_Pointer_UI extends WCML_Templates_Factory {
     }
 
     public function get_template() {
-        return 'pointer-ui.twig';
+        return 'pointer-ui.php';
     }
 
 

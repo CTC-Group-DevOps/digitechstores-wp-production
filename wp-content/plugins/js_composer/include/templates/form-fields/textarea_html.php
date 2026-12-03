@@ -4,7 +4,7 @@
  *
  * @var string $id             Field id attribute.
  * @var string $name           Field name attribute.
- * @var string $value          Field value.
+ * @var mixed  $value          Field value, may be filtered to a non-string by vc_form_fields_render_field_..._param_value.
  * @var string $editor_class   CSS classes for the editor.
  * @var bool   $media_buttons  Whether to show media buttons.
  * @var bool   $wpautop        Whether to use wpautop.

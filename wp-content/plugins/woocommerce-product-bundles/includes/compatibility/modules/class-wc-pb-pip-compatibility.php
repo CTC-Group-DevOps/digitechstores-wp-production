@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Print Invoices & Packing Lists Integration.
  *
- * @version  8.5.16
+ * @version  8.5.17
  */
 class WC_PB_PIP_Compatibility {
 
@@ -273,13 +273,20 @@ class WC_PB_PIP_Compatibility {
 					} elseif ( ! isset( $row_item['wc_pb_item_data'] ) || ! isset( $row_item['wc_pb_item_data']['bundled_by'] ) ) {
 						$sorted_rows[] = $row_item;
 					} else {
-						// if there is bundled_by, search for the parent item.
+						// If there is bundled_by, search for the parent item.
+						// Search all table rows: with category grouping the parent may sit in another row, and it already pulls its children in from every row.
+						// Bundled items whose parent is missing from the order (e.g. the bundle line item was removed) are still listed on their own.
 						$bundled_by   = $row_item['wc_pb_item_data']['bundled_by'];
 						$found_parent = false;
-						foreach ( $table_row_data['items'] as $row_item_inner ) {
-							if ( $row_item_inner['wc_pb_item_data']['bundle_cart_key'] === $bundled_by ) {
-								$found_parent = true;
-								break;
+						foreach ( $table_rows as $table_row_data_inner ) {
+							if ( empty( $table_row_data_inner['items'] ) ) {
+								continue;
+							}
+							foreach ( $table_row_data_inner['items'] as $row_item_inner ) {
+								if ( isset( $row_item_inner['wc_pb_item_data'] ) && isset( $row_item_inner['wc_pb_item_data']['bundle_cart_key'] ) && $row_item_inner['wc_pb_item_data']['bundle_cart_key'] === $bundled_by ) {
+									$found_parent = true;
+									break 2;
+								}
 							}
 						}
 						if ( ! $found_parent ) {
@@ -340,10 +347,10 @@ class WC_PB_PIP_Compatibility {
 	/**
 	 * Add 'bundled-product' class to pip row classes.
 	 *
-	 * @param  array      $classes Array of classes.
-	 * @param  WC_Product $product Product object.
-	 * @param  array      $item Order item.
-	 * @param  string     $type Document type.
+	 * @param  array                 $classes Array of classes.
+	 * @param  WC_Product            $product Product object.
+	 * @param  WC_Order_Item_Product $item Order item.
+	 * @param  string                $type Document type.
 	 * @return array
 	 */
 	public static function bundled_item_class( $classes, $product, $item, $type ) {  // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
@@ -456,9 +463,9 @@ class WC_PB_PIP_Compatibility {
 	/**
 	 * Prevent bundled order items from being sorted/categorized.
 	 *
-	 * @param  boolean  $uncategorize Whether to uncategorize the item.
-	 * @param  array    $order_item Order item.
-	 * @param  WC_Order $order Order object.
+	 * @param  boolean               $uncategorize Whether to uncategorize the item.
+	 * @param  WC_Order_Item_Product $order_item Order item.
+	 * @param  WC_Order              $order Order object.
 	 * @return boolean
 	 */
 	public static function group_bundled_items_as_uncategorized( $uncategorize, $order_item, $order ) {

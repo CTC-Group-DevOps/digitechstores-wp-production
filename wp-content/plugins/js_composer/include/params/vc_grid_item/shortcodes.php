@@ -54,7 +54,9 @@ $zone_params = [
 		'heading' => esc_html__( 'Use featured image on background', 'js_composer' ),
 		'param_name' => 'featured_image',
 		'value' => [ 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'description' => esc_html__( 'Note: Featured image overwrites background image and color from "Design Options".', 'js_composer' ),
 	],
 	[
@@ -75,6 +77,7 @@ $zone_params = [
 	],
 	vc_config()->get_extra_class_params( false ),
 ];
+$zone_params = vc_config()->attach_deprecated_default( $zone_params );
 $post_data_params = [
 	$vc_gitem_add_link_param,
 	$vc_gitem_add_link_target_param,
@@ -101,7 +104,9 @@ $custom_fonts_width_checkbox_params = [
 		'param_name' => 'use_custom_fonts',
 		'description' => esc_html__( 'Enable custom font option.', 'js_composer' ),
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 	],
 	[
@@ -147,7 +152,9 @@ $custom_fonts_width_checkbox_params = [
 			'value' => [ 'yes' ],
 		],
 		'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-		'std' => '',
+		'settings' => [
+			'default' => '',
+		],
 		'edit_field_class' => 'vc_col-xs-6',
 	],
 	[
@@ -172,6 +179,7 @@ $custom_fonts_width_checkbox_params = [
 		],
 	],
 ];
+$custom_fonts_width_checkbox_params = vc_config()->attach_deprecated_default( $custom_fonts_width_checkbox_params );
 $custom_fonts_params = array_merge(
 	[
 		[
@@ -219,7 +227,8 @@ $shortcode_files = [
 	'vc_text_separator',
 	'vc_icon',
 	'vc_single_image',
-	'vc_btn',
+	'deprecated/vc_btn',
+	'wpb_btn',
 	'vc_custom_heading',
 	'vc_empty_space',
 ];
@@ -228,6 +237,11 @@ foreach ( $shortcode_files as $shortcode_file ) {
 	require $shortcodes_dir . $shortcode_file . '.php';
 }
 
+/**
+ * Each required file above populates $list by side effect (e.g. $list['vc_gitem'] = [...]).
+ * phpstan can't see through the dynamic requires above, so it treats $list as always empty
+ * here; suppressed via phpstan.neon (foreach.emptyArray) instead of an @var override.
+ */
 foreach ( $list as $key => $value ) {
 	if ( isset( $list[ $key ]['params'] ) ) {
 		$list[ $key ]['params'] = array_values( $list[ $key ]['params'] );

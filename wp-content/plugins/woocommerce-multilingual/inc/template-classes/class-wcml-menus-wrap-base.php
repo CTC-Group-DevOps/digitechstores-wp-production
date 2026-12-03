@@ -14,6 +14,11 @@ abstract class WCML_Menu_Wrap_Base extends WCML_Templates_Factory {
 		return array_merge(
 			[
 				'can_operate_options' => current_user_can( 'wpml_operate_woocommerce_multilingual' ),
+				'can_manage_options'  => false,
+				'is_bonded'           => false,
+				'is_standalone'       => false,
+				'set_up_wizard_run'   => false,
+				'menu'                => [],
 			],
 			$this->get_child_model()
 		);
@@ -28,7 +33,7 @@ abstract class WCML_Menu_Wrap_Base extends WCML_Templates_Factory {
 	}
 
 	public function get_template() {
-		return 'menus-wrap.twig';
+		return 'menus-wrap.php';
 	}
 
 }

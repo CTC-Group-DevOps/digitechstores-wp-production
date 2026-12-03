@@ -20,6 +20,35 @@ class Main extends Singleton {
 		add_action( 'init', array( $this, 'include_files' ), 10 );
 
 		add_action( 'elementor/documents/register', array( $this, 'register_elementor_document_types' ) );
+		add_filter( 'elementor/documents/get/post_id', array( $this, 'fix_elementor_document_type' ) );
+	}
+
+	/**
+	 * Fix Elementor document type for floating blocks and popups that were saved with a wrong type.
+	 *
+	 * Posts edited while the document types were not registered got a generic type
+	 * (e.g. "wp-post") in the "_elementor_template_type" meta. Elementor prefers this meta
+	 * over the post type, so the floating block / popup settings were missing in the editor.
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return int
+	 */
+	public function fix_elementor_document_type( $post_id ) {
+		$doc_post_id = wp_is_post_autosave( $post_id ) ? wp_get_post_parent_id( $post_id ) : $post_id;
+		$post_type   = get_post_type( $doc_post_id );
+
+		if ( ! in_array( $post_type, array( 'wd_floating_block', 'wd_popup' ), true ) ) {
+			return $post_id;
+		}
+
+		$template_type = get_post_meta( $doc_post_id, '_elementor_template_type', true );
+
+		if ( $template_type && $template_type !== $post_type ) {
+			update_post_meta( $doc_post_id, '_elementor_template_type', $post_type );
+		}
+
+		return $post_id;
 	}
 
 	/**

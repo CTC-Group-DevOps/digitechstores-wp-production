@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
-return [
+$element = [
 	'name' => esc_html__( 'Old Tabs', 'js_composer' ),
 	'base' => 'vc_tabs',
 	'show_settings_on_create' => false,
@@ -20,6 +20,18 @@ return [
 	'deprecated' => '4.6',
 	'content_element' => false,
 	'description' => esc_html__( 'Tabbed content', 'js_composer' ),
+	'view_enqueue_js'  => [
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/vc_tabs.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+		[
+			'url' => vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_prepare_tab_content.min.js' ),
+			'deps' => [ 'jquery-core' ],
+			'is_optimized' => true,
+		],
+	],
 	'params' => [
 		[
 			'type' => 'textfield',
@@ -38,7 +50,9 @@ return [
 				10,
 				15,
 			],
-			'std' => 0,
+			'settings' => [
+				'default' => 0,
+			],
 			'description' => esc_html__( 'Auto rotate tabs each X seconds.', 'js_composer' ),
 		],
 		[
@@ -60,3 +74,5 @@ return [
 ',
 	'js_view' => 'VcTabsView',
 ];
+$element['params'] = vc_config()->attach_deprecated_default( $element['params'] );
+return $element;

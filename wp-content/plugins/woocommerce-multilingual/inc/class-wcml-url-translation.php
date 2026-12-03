@@ -5,12 +5,13 @@ use WCML\Utilities\WCTaxonomies;
 
 class WCML_Url_Translation {
 	const WC_STRING_CONTEXT = 'WooCommerce Endpoints';
-	
+	const PRODUCT_QUERY_VAR = 'product';
 
 	private $woocommerce_wpml;
 	private $sitepress;
 	private $wpdb;
 	private $attributeBaseReplacements = [];
+	private $rewriteRulesMemo;
 
 	public $default_product_base;
 	public $default_product_category_base;
@@ -64,6 +65,7 @@ class WCML_Url_Translation {
 			1,
 			1
 		);
+		add_filter( 'pre_update_option_rewrite_rules', [ $this, 'force_default_shop_page_base_in_rewrite_rules' ], 1, 1 );
 		add_filter( 'option_rewrite_rules', [ $this, 'translate_bases_in_rewrite_rules' ], 0, 1 );
 		foreach ( [ 'wpml_st_add_string_translation', 'wpml_st_string_updated', 'woocommerce_attribute_added', 'woocommerce_attribute_updated', 'woocommerce_attribute_deleted', 'switch_blog' ] as $action ) {
 			add_action( $action, [ $this, 'resetAttributeBaseReplacements' ] );
@@ -74,10 +76,12 @@ class WCML_Url_Translation {
 		\WCML\Request\Ajax::register( 'wcml_update_base_translation', [ 'authorize' => [ 'WCML_Capabilities', 'canManageWcml' ], 'description' => 'WCML manager (shop manager or administrator role, WCML_Capabilities::canManageWcml)', 'nonce' => [ 'wcml_update_base_translation', 'wcml_nonce' ] ], [ $this, 'wcml_update_base_translation' ] );
 		add_filter( 'redirect_canonical', [ $this, 'check_wc_tax_url_on_redirect' ], 10, 2 );
 		add_filter( 'query_vars', [ $this, 'translate_query_var_for_product' ] );
+		add_filter( 'request', [ $this, 'map_translated_product_base_query_var' ] );
 		add_filter( 'wp_redirect', [ $this, 'encode_shop_slug' ] );
 		add_action( 'switch_blog', [ $this, 'maybe_remove_query_vars_filter' ] );
 
-		add_filter( 'post_type_link', [ $this, 'translate_product_post_type_link' ], 10, 2 );
+		add_filter( 'wc_product_post_type_link_product_cat', [ $this, 'pick_product_cat_in_product_language' ], 5, 3 );
+		add_filter( 'wc_product_post_type_link_product_cat', [ $this, 'translate_uncategorized_product_cat_slug' ], 20, 3 );
 
 		if ( empty( $this->woocommerce_wpml->settings['url_translation_set_up'] ) ) {
 
@@ -432,6 +436,23 @@ class WCML_Url_Translation {
 	}
 
 	public function translate_bases_in_rewrite_rules( $value ) {
+		if ( null === $this->rewriteRulesMemo && class_exists( '\WPML\Utilities\RequestMemo' ) ) {
+			$this->rewriteRulesMemo = \WPML\Utilities\RequestMemo::forRewriteRules();
+		}
+
+		if ( $this->rewriteRulesMemo ) {
+			return $this->rewriteRulesMemo->rewriteRules(
+				$value,
+				function ( $value ) {
+					return $this->build_translated_bases_in_rewrite_rules( $value );
+				}
+			);
+		}
+
+		return $this->build_translated_bases_in_rewrite_rules( $value );
+	}
+
+	private function build_translated_bases_in_rewrite_rules( $value ) {
 
 		if ( ! empty( $value ) ) {
 			$value = $this->translate_wc_default_taxonomies_bases_in_rewrite_rules( $value );
@@ -497,9 +518,10 @@ class WCML_Url_Translation {
 			$taxonomy_obj = get_taxonomy( WCTaxonomies::TAXONOMY_PREFIX_ATTRIBUTE . $attribute->attribute_name );
 
 			if ( isset( $taxonomy_obj->rewrite['slug'] ) ) {
-				$exp            = explode( '/', trim( $taxonomy_obj->rewrite['slug'], '/' ) );
+				$rewrite_slug   = trim( $taxonomy_obj->rewrite['slug'], '/' );
+				$exp            = explode( '/', $rewrite_slug );
 				$slug           = join( '/', array_slice( $exp, 0, count( $exp ) - 1 ) );
-				$attribute_slug = preg_replace( '#^' . preg_quote( $slug, '#' ) . '/#', '', $taxonomy_obj->rewrite['slug'] );
+				$attribute_slug = preg_replace( '#^' . preg_quote( $slug, '#' ) . '/#', '', $rewrite_slug );
 
 				$slug_translation = $slug ? apply_filters( 'wpml_translate_single_string', $slug, Strings::TRANSLATION_DOMAIN, Strings::getStringName( 'attribute' ) ) : '';
 
@@ -540,38 +562,56 @@ class WCML_Url_Translation {
 	}
 
 	public function translate_shop_page_base_in_rewrite_rules( $value ) {
+		$slugs = $this->get_shop_page_slugs();
+
+		return $slugs ? $this->replace_shop_page_base( $value, $slugs['default'], $slugs['current'] ) : $value;
+	}
+
+	public function force_default_shop_page_base_in_rewrite_rules( $value ) {
+		if ( empty( $value ) || ! is_array( $value ) ) {
+			return $value;
+		}
+
+		$slugs = $this->get_shop_page_slugs();
+
+		return $slugs ? $this->replace_shop_page_base( $value, $slugs['current'], $slugs['default'] ) : $value;
+	}
+
+	private function get_shop_page_slugs() {
 		$current_shop_id = wc_get_page_id( 'shop' );
 		$default_shop_id = apply_filters( 'wpml_object_id', $current_shop_id, 'page', true, $this->sitepress->get_default_language() );
 
 		if ( is_null( get_post( $current_shop_id ) ) || is_null( get_post( $default_shop_id ) ) ) {
-			return $value;
+			return null;
 		}
 
 		$current_slug = urldecode( get_page_uri( $current_shop_id ) );
 		$default_slug = urldecode( get_page_uri( $default_shop_id ) );
 
-		if ( $current_slug != $default_slug ) {
-			$default_slug_match = preg_quote( $default_slug, '#' );
+		return $current_slug != $default_slug ? [
+			'current' => $current_slug,
+			'default' => $default_slug,
+		] : null;
+	}
 
-			$buff_value = [];
-			foreach ( (array) $value as $k => $v ) {
+	private function replace_shop_page_base( $value, $from_slug, $to_slug ) {
+		$from_slug_match = preg_quote( $from_slug, '#' );
 
-				if ( preg_match( '#^' . $default_slug_match . '/\?\$$#', $k ) ||
-					 preg_match( '#^' . $default_slug_match . '/\(?feed#', $k ) ||
-					 preg_match( '#^' . $default_slug_match . '/page#', $k )
-				) {
+		$buff_value = [];
+		foreach ( (array) $value as $k => $v ) {
 
-					$k = preg_replace( '#^' . $default_slug_match . '/#', addcslashes( $current_slug, '\\$' ) . '/', $k );
-				}
+			if ( preg_match( '#^' . $from_slug_match . '/\?\$$#', $k ) ||
+				 preg_match( '#^' . $from_slug_match . '/\(?feed#', $k ) ||
+				 preg_match( '#^' . $from_slug_match . '/page#', $k )
+			) {
 
-				$buff_value[ $k ] = $v;
+				$k = preg_replace( '#^' . $from_slug_match . '/#', addcslashes( $to_slug, '\\$' ) . '/', $k );
 			}
 
-			$value = $buff_value;
-			unset( $buff_value );
+			$buff_value[ $k ] = $v;
 		}
 
-		return $value;
+		return $buff_value;
 	}
 
 	public function replace_bases_in_rewrite_rules( $value, $pattern, $replacement_pattern, $replacement ) {
@@ -594,25 +634,20 @@ class WCML_Url_Translation {
 		global $wp_rewrite, $wpml_term_translations;
 		static $no_recursion_flag;
 
-		$wc_taxonomies = wc_get_attribute_taxonomies();
-		foreach ( $wc_taxonomies as $v ) {
-			$wc_taxonomies_wc_format[] = WCTaxonomies::TAXONOMY_PREFIX_ATTRIBUTE . $v->attribute_name;
-		}
+		if ( ( WCTaxonomies::isProductCategoryOrAttribute( $taxonomy ) || WCTaxonomies::isProductTag( $taxonomy ) ) && ! $no_recursion_flag ) {
 
-		if ( ( WCTaxonomies::isProductAttribute( $taxonomy ) || WCTaxonomies::isProductTag( $taxonomy ) || ( ! empty( $wc_taxonomies_wc_format ) && in_array( $taxonomy, $wc_taxonomies_wc_format ) ) ) && ! $no_recursion_flag ) {
+			if ( ! is_null( $wpml_term_translations ) ) {
+				$term_language = $term->term_id ? $wpml_term_translations->get_element_lang_code( $term->term_taxonomy_id ) : false;
+			} else {
+				$term_language = $term->term_id ? $this->sitepress->get_language_for_element( $term->term_taxonomy_id, 'tax_' . $taxonomy ) : false;
+			}
 
-			$cache_key = 'termlink#' . $taxonomy . '#' . $term->term_id;
+			$cache_key = 'termlink#' . $taxonomy . '#' . $term->term_id . '#' . $term_language . '#' . md5( $termlink );
 			if ( $link = wp_cache_get( $cache_key, 'terms' ) ) {
 				$termlink = $link;
 			} else {
 
 				$no_recursion_flag = false;
-
-				if ( ! is_null( $wpml_term_translations ) ) {
-					$term_language = $term->term_id ? $wpml_term_translations->get_element_lang_code( $term->term_taxonomy_id ) : false;
-				} else {
-					$term_language = $term->term_id ? $this->sitepress->get_language_for_element( $term->term_taxonomy_id, 'tax_' . $taxonomy ) : false;
-				}
 
 				if ( $term_language ) {
 
@@ -626,10 +661,10 @@ class WCML_Url_Translation {
 						$buff = $wp_rewrite->extra_permastructs[ $taxonomy ]['struct'];
 
 						if ( $base_translated !== $base ) {
-							$wp_rewrite->extra_permastructs[ $taxonomy ]['struct'] = preg_replace( '#^' . preg_quote( $base, '#' ) . '/(.*)#', addcslashes( $base_translated, '\\$' ) . '/$1', $wp_rewrite->extra_permastructs[ $taxonomy ]['struct'] );
+							$wp_rewrite->extra_permastructs[ $taxonomy ]['struct'] = preg_replace( '#^(/?)' . preg_quote( $base, '#' ) . '/(.*)#', '${1}' . addcslashes( $base_translated, '\\$' ) . '/$2', $wp_rewrite->extra_permastructs[ $taxonomy ]['struct'] );
 						}
 
-						$attribute_slug             = preg_replace( '#^' . preg_quote( $base, '#' ) . '/([^/]+)/.+$#', '$1', $wp_rewrite->extra_permastructs[ $taxonomy ]['struct'] );
+						$attribute_slug             = preg_replace( '#^/?' . preg_quote( $base, '#' ) . '/([^/]+)/.+$#', '$1', $buff );
 						$attribute_slug_default     = preg_replace( '#^pa_#', '', $taxonomy );
 						$attribute_slug_translation = apply_filters(
 							'wpml_translate_single_string',
@@ -643,8 +678,8 @@ class WCML_Url_Translation {
 
 							if ( $base ) {
 								$wp_rewrite->extra_permastructs[ $taxonomy ]['struct'] = preg_replace(
-									'#^' . preg_quote( $base_translated, '#' ) . '/([^/]+)/(.+)$#',
-									addcslashes( $base_translated, '\\$' ) . '/' . addcslashes( $attribute_slug_translation, '\\$' ) . '/$2',
+									'#^(/?)' . preg_quote( $base_translated, '#' ) . '/([^/]+)/(.+)$#',
+									'${1}' . addcslashes( $base_translated, '\\$' ) . '/' . addcslashes( $attribute_slug_translation, '\\$' ) . '/$3',
 									$wp_rewrite->extra_permastructs[ $taxonomy ]['struct']
 								);
 							} else {
@@ -916,26 +951,61 @@ class WCML_Url_Translation {
 	}
 
 	public function translate_query_var_for_product( $public_query_vars ) {
+		$translated_base = $this->get_translated_product_base_query_var();
 
-		$product_permalink = $this->woocommerce_wpml->strings->product_permalink_slug();
-		$string_language   = $this->woocommerce_wpml->strings->get_string_language( $product_permalink, Strings::TRANSLATION_DOMAIN, Strings::getStringName( 'product' ) );
-
-		if ( $this->sitepress->get_current_language() != $string_language ) {
-			$translated_slug = $this->get_translated_product_base_by_lang( false, $product_permalink );
-
-			if ( isset( $_GET[ $translated_slug ] ) ) {
-				$buff = $_GET[ $translated_slug ];
-				unset( $_GET[ $translated_slug ] );
-				$_GET[ $product_permalink ] = $buff;
-			}
+		if ( $translated_base && ! in_array( $translated_base, $public_query_vars, true ) ) {
+			$public_query_vars[] = $translated_base;
 		}
 
 		return $public_query_vars;
 	}
 
+	public function map_translated_product_base_query_var( $query_vars ) {
+		$translated_base = $this->get_translated_product_base_query_var();
+
+		if ( $translated_base && isset( $query_vars[ $translated_base ] ) && is_string( $query_vars[ $translated_base ] ) && '' !== $query_vars[ $translated_base ] ) {
+			$product_slug = $query_vars[ $translated_base ];
+			unset( $query_vars[ $translated_base ] );
+
+			$query_vars[ self::PRODUCT_QUERY_VAR ] = $product_slug;
+			$query_vars['post_type']               = 'product';
+			$query_vars['name']                    = $product_slug;
+		}
+
+		return $query_vars;
+	}
+
+	private function get_translated_product_base_query_var() {
+		$product_permalink = $this->woocommerce_wpml->strings->product_permalink_slug();
+		$string_language   = $this->woocommerce_wpml->strings->get_string_language( $product_permalink, Strings::TRANSLATION_DOMAIN, Strings::getStringName( 'product' ) );
+
+		if ( $this->sitepress->get_current_language() === $string_language ) {
+			return null;
+		}
+
+		$translated_base = $this->get_translated_product_base_by_lang( false, $product_permalink );
+
+		if ( ! is_string( $translated_base ) || '' === $translated_base || $translated_base === $product_permalink || self::PRODUCT_QUERY_VAR === $translated_base ) {
+			return null;
+		}
+
+		if ( $this->is_query_var_of_another_type( $translated_base ) ) {
+			return null;
+		}
+
+		return $translated_base;
+	}
+
+	private function is_query_var_of_another_type( $query_var ) {
+		$post_types = array_diff( get_post_types( [ 'query_var' => $query_var ] ), [ 'product' ] );
+
+		return ! empty( $post_types ) || ! empty( get_taxonomies( [ 'query_var' => $query_var ] ) );
+	}
+
 	public function maybe_remove_query_vars_filter() {
 		if ( ! is_plugin_active( basename( $this->sitepress->get_wp_api()->constant( 'WPML_ST_PATH' ) ) . '/plugin.php' ) ) {
 			remove_filter( 'query_vars', [ $this, 'translate_query_var_for_product' ] );
+			remove_filter( 'request', [ $this, 'map_translated_product_base_query_var' ] );
 		}
 	}
 
@@ -965,30 +1035,142 @@ class WCML_Url_Translation {
 		return $location;
 	}
 
-	public function translate_product_post_type_link( $permalink, $post ) {
-
-		if ( 'product' !== $post->post_type || false === strpos( $permalink, '/uncategorized/' ) ) {
-			return $permalink;
+	public function pick_product_cat_in_product_language( $term, $terms, $post ) {
+		if (
+			! is_object( $term )
+			|| ! isset( $term->taxonomy )
+			|| ! WCTaxonomies::isProductCategory( $term->taxonomy )
+			|| 'product' !== $post->post_type
+		) {
+			return $term;
 		}
 
 		$permalinks = wc_get_permalink_structure();
+		if ( false === strpos( (string) $permalinks['product_rewrite_slug'], '%product_cat%' ) ) {
+			return $term;
+		}
 
-		if ( preg_match( '`/(.+)(/%product_cat%)`', $permalinks['product_rewrite_slug'] ) ) {
-			$find             = 'uncategorized';
-			$element_language = $this->sitepress->get_language_for_element( $post->ID, 'post_product' );
-			$replace          = $this->woocommerce_wpml->strings->get_translation_from_woocommerce_mo_file( 'slug' . chr( 4 ) . $find, $element_language, false );
+		$language = apply_filters( 'wpml_element_language_code', null, [ 'element_id' => $post->ID, 'element_type' => 'post_product' ] );
+		if ( ! $language ) {
+			return $term;
+		}
 
-			if ( ! is_null( $replace ) ) {
-				$permalink = str_replace( $find, $replace, $permalink );
+		$picked = $this->withoutTermAdjustment(
+			function () use ( $post, $language ) {
+				return $this->pickStoredProductCatInLanguage( (int) $post->ID, (string) $post->post_type, (string) $language );
+			}
+		);
+
+		return $picked ? $picked : $term;
+	}
+
+	private function pickStoredProductCatInLanguage( $productId, $postType, $language ) {
+		$taxonomy = 'product_cat';
+
+		$stored = get_object_term_cache( $productId, $taxonomy );
+		if ( false === $stored ) {
+			update_object_term_cache( [ $productId ], $postType );
+			$stored = get_object_term_cache( $productId, $taxonomy );
+		}
+		if ( ! is_array( $stored ) || ! $stored ) {
+			return null;
+		}
+
+		$inLanguage = [];
+		$changed    = false;
+		foreach ( $stored as $storedTerm ) {
+			if ( empty( $storedTerm->term_id ) ) {
+				continue;
+			}
+
+			$termId = (int) apply_filters( 'wpml_object_id', (int) $storedTerm->term_id, $taxonomy, true, $language );
+			if ( $termId !== (int) $storedTerm->term_id ) {
+				$changed    = true;
+				$storedTerm = get_term( $termId, $taxonomy );
+				if ( ! is_object( $storedTerm ) || is_wp_error( $storedTerm ) ) {
+					return null;
+				}
+			}
+
+			$inLanguage[ $termId ] = $storedTerm;
+		}
+
+		if ( ! $changed ) {
+			return null;
+		}
+
+		$candidates = array_values( $inLanguage );
+		usort(
+			$candidates,
+			function ( $a, $b ) {
+				$byName = strcasecmp( (string) $a->name, (string) $b->name );
+
+				return $byName ? $byName : (int) $a->term_id - (int) $b->term_id;
+			}
+		);
+
+		$deepest      = $candidates[0];
+		$deepestDepth = $deepest->parent ? count( get_ancestors( (int) $deepest->term_id, $taxonomy ) ) : 0;
+		foreach ( $candidates as $candidate ) {
+			if ( ! $candidate->parent || (int) $candidate->term_id === (int) $deepest->term_id ) {
+				continue;
+			}
+
+			$depth = count( get_ancestors( (int) $candidate->term_id, $taxonomy ) );
+			if ( $depth > $deepestDepth ) {
+				$deepest      = $candidate;
+				$deepestDepth = $depth;
 			}
 		}
 
-		return $permalink;
+		return $deepest;
+	}
+
+	private function withoutTermAdjustment( callable $read ) {
+		$adjustment = [ $this->sitepress, 'get_term_adjust_id' ];
+		$removed    = remove_filter( 'get_term', $adjustment, 1 );
+
+		try {
+			return $read();
+		} finally {
+			if ( $removed ) {
+				add_filter( 'get_term', $adjustment, 1, 1 );
+			}
+		}
+	}
+
+	public function translate_uncategorized_product_cat_slug( $term, $terms, $post ) {
+		if ( ! is_object( $term ) || 'uncategorized' !== $term->slug || 'product' !== $post->post_type ) {
+			return $term;
+		}
+
+		$permalinks = wc_get_permalink_structure();
+		if ( ! preg_match( '`/(.+)(/%product_cat%)`', $permalinks['product_rewrite_slug'] ) ) {
+			return $term;
+		}
+
+		$language = $this->sitepress->get_language_for_element( $post->ID, 'post_product' );
+		$slug     = $this->woocommerce_wpml->strings->get_translation_from_woocommerce_mo_file( 'slug' . chr( 4 ) . 'uncategorized', $language, false );
+		if ( ! is_string( $slug ) || '' === $slug || $term->slug === $slug ) {
+			return $term;
+		}
+
+		$translated       = clone $term;
+		$translated->slug = $slug;
+
+		return $translated;
 	}
 
 	public function translate_product_post_type_link_product_cat_when_display_as_translated( $primary_term, $terms, $post ) {
 		if ( 'product' === $post->post_type && WCTaxonomies::isProductCategory( $primary_term->taxonomy ) ) {
-			$translated_term_id = apply_filters( 'wpml_object_id', $primary_term->term_id, $primary_term->taxonomy, true );
+			$language = apply_filters( 'wpml_element_language_code', null, [ 'element_id' => $post->ID, 'element_type' => 'post_' . $post->post_type ] );
+
+			$current_language_post_id = apply_filters( 'wpml_object_id', $post->ID, $post->post_type, false );
+			if ( apply_filters( 'wpml_default_language', null ) === $language && ! ( $current_language_post_id && 'publish' === get_post_status( $current_language_post_id ) ) ) {
+				$language = null;
+			}
+
+			$translated_term_id = apply_filters( 'wpml_object_id', $primary_term->term_id, $primary_term->taxonomy, true, $language );
 
 			return get_term( $translated_term_id, $primary_term->taxonomy );
 		}

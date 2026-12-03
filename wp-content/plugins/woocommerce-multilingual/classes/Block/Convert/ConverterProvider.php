@@ -37,6 +37,7 @@ class ConverterProvider {
 				break;
 
 			case 'woocommerce/featured-product':
+			case 'woocommerce/single-product':
 				$converter = new BlockAttributes(
 					[
 						[

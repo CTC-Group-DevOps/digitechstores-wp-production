@@ -31,138 +31,141 @@ if ( woodmart_get_opt( 'white_label' ) ) {
 			</div>
 		</div>
 		<div class="xts-col">
-			<?php
-			new XTS\Admin\Modules\Dashboard\Menu(
-				array(
-					'items' => array(
-						array(
-							'link'       => array(
-								'url' => admin_url( 'admin.php?page=xts_theme_settings' ),
-							),
-							'type'       => 'page',
-							'slug'       => 'xts_theme_settings',
-							'icon'       => 'theme-settings',
-							'text'       => esc_html__( 'Theme settings', 'woodmart' ),
-							'condition'  => current_user_can( apply_filters( 'woodmart_capability_menu_page', 'manage_options', 'xts_theme_settings' ) ),
-							'child_menu' => array(
-								'items' => array(
-									array(
-										'link' => array(
-											'url' => admin_url( 'admin.php?page=xts_theme_settings_presets' ),
+			<div class="xts-header-top">
+				<?php
+				new XTS\Admin\Modules\Dashboard\Menu(
+					array(
+						'items' => array(
+							array(
+								'link'       => array(
+									'url' => admin_url( 'admin.php?page=xts_theme_settings' ),
+								),
+								'type'       => 'page',
+								'slug'       => 'xts_theme_settings',
+								'icon'       => 'theme-settings',
+								'text'       => esc_html__( 'Theme settings', 'woodmart' ),
+								'condition'  => current_user_can( apply_filters( 'woodmart_capability_menu_page', 'manage_options', 'xts_theme_settings' ) ),
+								'child_menu' => array(
+									'items' => array(
+										array(
+											'link' => array(
+												'url' => admin_url( 'admin.php?page=xts_theme_settings_presets' ),
+											),
+											'type' => 'page',
+											'slug' => 'xts_theme_settings_presets',
+											'icon' => 'cog',
+											'text' => esc_html__( 'Presets', 'woodmart' ),
 										),
-										'type' => 'page',
-										'slug' => 'xts_theme_settings_presets',
-										'icon' => 'cog',
-										'text' => esc_html__( 'Presets', 'woodmart' ),
+										array(
+											'link' => array(
+												'url' => admin_url( 'admin.php?page=xts_theme_settings_backup' ),
+											),
+											'type' => 'page',
+											'slug' => 'xts_theme_settings_backup',
+											'icon' => 'round-right',
+											'text' => esc_html__( 'Backup', 'woodmart' ),
+										),
 									),
-									array(
-										'link' => array(
-											'url' => admin_url( 'admin.php?page=xts_theme_settings_backup' ),
+								),
+							),
+							array(
+								'link'      => array(
+									'url' => admin_url( 'admin.php?page=xts_prebuilt_websites' ),
+								),
+								'type'      => 'page',
+								'slug'      => 'xts_prebuilt_websites',
+								'icon'      => 'dummy-content',
+								'condition' => woodmart_get_opt( 'dummy_import', '1' ) && current_user_can( apply_filters( 'woodmart_capability_menu_page', 'manage_options', 'xts_prebuilt_websites' ) ),
+								'text'      => esc_html__( 'Prebuilt websites', 'woodmart' ),
+							),
+							array(
+								'link'      => array(
+									'url' => admin_url( 'admin.php?page=xts_license' ),
+								),
+								'type'      => 'page',
+								'slug'      => 'xts_license',
+								'icon'      => 'key',
+								'condition' => woodmart_get_opt( 'white_label_theme_license_tab', '1' ) && current_user_can( apply_filters( 'woodmart_capability_menu_page', 'manage_options', 'xts_license' ) ),
+								'text'      => esc_html__( 'Theme license', 'woodmart' ),
+								'class'     => woodmart_is_license_activated() ? '' : 'xts-license-not-activated',
+							),
+							array(
+								'link' => array(
+									'url' => admin_url( 'admin.php?page=xts_plugins' ),
+								),
+								'type' => 'page',
+								'slug' => 'xts_plugins',
+								'icon' => 'puzzle',
+								'text' => esc_html__( 'Plugins', 'woodmart' ),
+							),
+							array(
+								'link'       => array(
+									'url' => admin_url( 'admin.php?page=xts_patcher' ),
+								),
+								'type'       => 'page',
+								'slug'       => 'xts_patcher',
+								'icon'       => 'tools',
+								'text'       => esc_html__( 'Tools', 'woodmart' ),
+								'condition'  => current_user_can( apply_filters( 'woodmart_capability_menu_page', 'manage_options', 'xts_plugins' ) ),
+								'child_menu' => array(
+									'items' => array(
+										array(
+											'link' => array(
+												'url' => admin_url( 'admin.php?page=xts_patcher' ),
+											),
+											'type' => 'page',
+											'slug' => 'xts_patcher',
+											'icon' => 'cog',
+											'text' => esc_html__( 'Patcher', 'woodmart' ),
 										),
-										'type' => 'page',
-										'slug' => 'xts_theme_settings_backup',
-										'icon' => 'round-right',
-										'text' => esc_html__( 'Backup', 'woodmart' ),
+										array(
+											'link' => array(
+												'url' => admin_url( 'admin.php?page=xts_status' ),
+											),
+											'type' => 'page',
+											'slug' => 'xts_status',
+											'icon' => 'status',
+											'text' => esc_html__( 'Status', 'woodmart' ),
+										),
+										array(
+											'link'      => array(
+												'url' => admin_url( 'admin.php?page=xts_whats_new' ),
+											),
+											'type'      => 'page',
+											'slug'      => 'xts_whats_new',
+											'icon'      => 'file-text',
+											'condition' => woodmart_get_opt( 'white_label_whats_new_tab', '1' ),
+											'text'      => esc_html__( 'What’s New', 'woodmart' ),
+										),
+										array(
+											'link'      => array(
+												'url' => admin_url( 'admin.php?page=xts_mcp' ),
+											),
+											'type'      => 'page',
+											'slug'      => 'xts_mcp',
+											'icon'      => 'ai',
+											'text'      => esc_html__( 'MCP', 'woodmart' ),
+											'condition' => defined( 'WOODMART_MCP_VERSION' ),
+										),
+										array(
+											'link'      => array(
+												'url' => admin_url( 'admin.php?page=xts_ai_block_queue' ),
+											),
+											'type'      => 'page',
+											'slug'      => 'xts_ai_block_queue',
+											'icon'      => 'ai-queue',
+											'text'      => esc_html__( 'AI Block Queue', 'woodmart' ),
+											'condition' => defined( 'WOODMART_MCP_VERSION' ),
+										),
 									),
 								),
 							),
 						),
-						array(
-							'link'      => array(
-								'url' => admin_url( 'admin.php?page=xts_prebuilt_websites' ),
-							),
-							'type'      => 'page',
-							'slug'      => 'xts_prebuilt_websites',
-							'icon'      => 'dummy-content',
-							'condition' => woodmart_get_opt( 'dummy_import', '1' ) && current_user_can( apply_filters( 'woodmart_capability_menu_page', 'manage_options', 'xts_prebuilt_websites' ) ),
-							'text'      => esc_html__( 'Prebuilt websites', 'woodmart' ),
-						),
-						array(
-							'link'      => array(
-								'url' => admin_url( 'admin.php?page=xts_license' ),
-							),
-							'type'      => 'page',
-							'slug'      => 'xts_license',
-							'icon'      => 'key',
-							'condition' => woodmart_get_opt( 'white_label_theme_license_tab', '1' ) && current_user_can( apply_filters( 'woodmart_capability_menu_page', 'manage_options', 'xts_license' ) ),
-							'text'      => esc_html__( 'Theme license', 'woodmart' ),
-							'class'     => woodmart_is_license_activated() ? '' : 'xts-license-not-activated',
-						),
-						array(
-							'link' => array(
-								'url' => admin_url( 'admin.php?page=xts_plugins' ),
-							),
-							'type' => 'page',
-							'slug' => 'xts_plugins',
-							'icon' => 'puzzle',
-							'text' => esc_html__( 'Plugins', 'woodmart' ),
-						),
-						array(
-							'link'       => array(
-								'url' => admin_url( 'admin.php?page=xts_patcher' ),
-							),
-							'type'       => 'page',
-							'slug'       => 'xts_patcher',
-							'icon'       => 'tools',
-							'text'       => esc_html__( 'Tools', 'woodmart' ),
-							'condition'  => current_user_can( apply_filters( 'woodmart_capability_menu_page', 'manage_options', 'xts_plugins' ) ),
-							'child_menu' => array(
-								'items' => array(
-									array(
-										'link' => array(
-											'url' => admin_url( 'admin.php?page=xts_patcher' ),
-										),
-										'type' => 'page',
-										'slug' => 'xts_patcher',
-										'icon' => 'cog',
-										'text' => esc_html__( 'Patcher', 'woodmart' ),
-									),
-									array(
-										'link' => array(
-											'url' => admin_url( 'admin.php?page=xts_status' ),
-										),
-										'type' => 'page',
-										'slug' => 'xts_status',
-										'icon' => 'status',
-										'text' => esc_html__( 'Status', 'woodmart' ),
-									),
-									array(
-										'link'      => array(
-											'url' => admin_url( 'admin.php?page=xts_whats_new' ),
-										),
-										'type'      => 'page',
-										'slug'      => 'xts_whats_new',
-										'icon'      => 'file-text',
-										'condition' => woodmart_get_opt( 'white_label_whats_new_tab', '1' ),
-										'text'      => esc_html__( 'What’s New', 'woodmart' ),
-									),
-									array(
-										'link'      => array(
-											'url' => admin_url( 'admin.php?page=xts_mcp' ),
-										),
-										'type'      => 'page',
-										'slug'      => 'xts_mcp',
-										'icon'      => 'ai',
-										'text'      => esc_html__( 'MCP', 'woodmart' ),
-										'condition' => defined( 'WOODMART_MCP_VERSION' ),
-									),
-									array(
-										'link'      => array(
-											'url' => admin_url( 'admin.php?page=xts_ai_block_queue' ),
-										),
-										'type'      => 'page',
-										'slug'      => 'xts_ai_block_queue',
-										'icon'      => 'ai-queue',
-										'text'      => esc_html__( 'AI Block Queue', 'woodmart' ),
-										'condition' => defined( 'WOODMART_MCP_VERSION' ),
-									),
-								),
-							),
-						),
-					),
-				)
-			);
-			?>
+					)
+				);
+				?>
+				<?php XTS\Admin\Modules\Dashboard\Announcements::get_instance()->render_button(); ?>
+			</div>
 			<?php
 			new XTS\Admin\Modules\Dashboard\Menu(
 				array(

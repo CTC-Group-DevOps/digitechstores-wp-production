@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	die( '-1' );
 }
 
-return [
+$element = [
 	'name' => esc_html__( 'Inner Row', 'js_composer' ),
 	'content_element' => false,
 	'is_container' => true,
@@ -31,16 +31,18 @@ return [
 			// Inner param name.
 			'description' => esc_html__( 'If enabled the row won\'t be visible on the public side of your website. You can switch it back any time.', 'js_composer' ),
 			'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-			'std' => '',
+			'settings' => [
+				'default' => '',
+			],
 		],
 		[
 			'type' => 'number',
 			'heading' => esc_html__( 'Column gap', 'js_composer' ),
 			'param_name' => 'gap',
 			'value' => '0',
-			'std' => '0',
 			'description' => esc_html__( 'Select gap between columns in row.', 'js_composer' ),
 			'settings' => [
+				'default' => '0',
 				'units' => true,
 				'min' => 0,
 			],
@@ -50,7 +52,9 @@ return [
 			'heading' => esc_html__( 'Content position', 'js_composer' ),
 			'param_name' => 'content_placement',
 			'value' => vc_config()->get_vertical_position_param_value(),
-			'std' => '',
+			'settings' => [
+				'default' => '',
+			],
 			'description' => esc_html__( 'Select content position within columns.', 'js_composer' ),
 		],
 		[
@@ -59,7 +63,9 @@ return [
 			'param_name' => 'equal_height',
 			'description' => esc_html__( 'If enabled, columns will be set to equal height.', 'js_composer' ),
 			'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-			'std' => '',
+			'settings' => [
+				'default' => '',
+			],
 			'edit_field_class' => 'vc_col-xs-6',
 		],
 		[
@@ -68,7 +74,9 @@ return [
 			'param_name' => 'rtl_reverse',
 			'description' => esc_html__( 'If enabled, columns will be reversed in RTL.', 'js_composer' ),
 			'value' => [ esc_html__( 'Yes', 'js_composer' ) => 'yes' ],
-			'std' => '',
+			'settings' => [
+				'default' => '',
+			],
 			'edit_field_class' => 'vc_col-xs-6',
 		],
 		vc_config()->get_extra_class_params(),
@@ -81,3 +89,5 @@ return [
 	],
 	'js_view' => 'VcRowView',
 ];
+$element['params'] = vc_config()->attach_deprecated_default( $element['params'] );
+return $element;

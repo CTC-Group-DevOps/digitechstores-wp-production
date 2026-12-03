@@ -12,7 +12,16 @@ class WCML_Admin_Cookie {
 		if ( null === $expiration ) {
 			$expiration = time() + DAY_IN_SECONDS;
 		}
-		wc_setcookie( $this->name, $value, $expiration );
+		add_filter( 'woocommerce_set_cookie_options', [ $this, 'add_samesite' ], 10, 2 );
+		wc_setcookie( $this->name, $value, $expiration, is_ssl() );
+		remove_filter( 'woocommerce_set_cookie_options', [ $this, 'add_samesite' ], 10 );
+	}
+
+	public function add_samesite( $options, $name ) {
+		if ( $this->name === $name ) {
+			$options['samesite'] = 'Lax';
+		}
+		return $options;
 	}
 
 	public function get_value() {

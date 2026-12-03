@@ -30,7 +30,7 @@ class Vc_Pages_Group extends Vc_Page {
 	/**
 	 * The path to the template used for rendering.
 	 *
-	 * @var mixed
+	 * @var string
 	 */
 	protected $templatePath;
 
@@ -81,7 +81,7 @@ class Vc_Pages_Group extends Vc_Page {
 	/**
 	 * Get the path to the template used for rendering.
 	 *
-	 * @return mixed
+	 * @return string
 	 */
 	public function getTemplatePath() {
 		return $this->templatePath;
@@ -90,7 +90,7 @@ class Vc_Pages_Group extends Vc_Page {
 	/**
 	 * Set the path to the template used for rendering.
 	 *
-	 * @param mixed $templatePath
+	 * @param string $templatePath
 	 *
 	 * @return $this
 	 */

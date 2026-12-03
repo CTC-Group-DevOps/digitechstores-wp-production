@@ -38,6 +38,9 @@ class WPBakeryShortCode_VC_Column extends WPBakeryShortCode {
 	protected function shortcodeScripts() {
 		wp_register_script( 'vc_jquery_skrollr_js', vc_asset_url( 'lib/vendor/dist/skrollr/dist/skrollr.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
 		wp_register_script( 'vc_youtube_iframe_api_js', 'https://www.youtube.com/iframe_api', [], WPB_VC_VERSION, true );
+		wp_register_script( 'wpb_video_bg_container', vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_video_bg_container.min.js' ), [ 'jquery-core' ], WPB_VC_VERSION, true );
+		// wpb_parallax_container relies on window.vc_initVideoBackgrounds running first; depend on it so it's always enqueued alongside.
+		wp_register_script( 'wpb_parallax_container', vc_asset_url( 'js/shortcodes/frontend/functionality/wpb_parallax_container.min.js' ), [ 'jquery-core', 'wpb_video_bg_container' ], WPB_VC_VERSION, true );
 	}
 
 	/**
@@ -49,7 +52,18 @@ class WPBakeryShortCode_VC_Column extends WPBakeryShortCode {
 	 * @return array
 	 */
 	public function get_column_control_settings( $extended_css = '' ) {
-		$settings = [
+		$settings = [];
+		$move_access = vc_user_access()->part( 'dragndrop' )->checkStateAny( true, null )->get();
+
+		if ( $move_access ) {
+			$settings['move'] = [
+				'classes' => 'column_move vc_column-move',
+				'title'   => __( 'Drag to move this column', 'js_composer' ),
+				'icon'    => 'vc-c-param-group-dragndrop',
+			];
+		}
+
+		$settings += [
 			'edit'  => [
 				'classes' => 'column_edit vc_column-edit',
 				'title'   => __( 'Edit this column', 'js_composer' ),
@@ -99,13 +113,15 @@ class WPBakeryShortCode_VC_Column extends WPBakeryShortCode {
 		$controls_end = '</div>';
 
 		$control_list = $this->get_column_controls_html_list( $extended_css );
+		$controls_move = $control_list['move'] ?? '';
 		$controls_edit = $control_list['edit'];
 		$controls_paste = $control_list['paste'];
 		$controls_delete = $control_list['delete'];
-		$controls_add = isset( $control_list['add'] ) ? $control_list['add'] : '';
+		$controls_add = $control_list['add'] ?? '';
 
 		$editAccess = vc_user_access_check_shortcode_edit( $this->shortcode );
 		$allAccess = vc_user_access_check_shortcode_all( $this->shortcode );
+		$controls_menu = $this->getColumnControlsMenu( $extended_css, $editAccess, $allAccess );
 		if ( is_array( $controls ) && ! empty( $controls ) ) {
 			foreach ( $controls as $control ) {
 				if ( 'add' === $control || ( $editAccess && 'edit' === $control ) || $allAccess ) {
@@ -124,9 +140,9 @@ class WPBakeryShortCode_VC_Column extends WPBakeryShortCode {
 			return $output . $controls_end;
 		} elseif ( is_string( $controls ) && 'full' === $controls ) {
 			if ( $allAccess ) {
-				return $output . $controls_add . $controls_edit . $controls_paste . $controls_delete . $controls_end;
+				return $output . $controls_move . $controls_add . $controls_edit . $controls_paste . $controls_delete . $controls_menu . $controls_end;
 			} elseif ( $editAccess ) {
-				return $output . $controls_add . $controls_edit . $controls_paste . $controls_end;
+				return $output . $controls_add . $controls_edit . $controls_paste . $controls_menu . $controls_end;
 			}
 
 			return $output . $controls_add . $controls_end;
@@ -139,12 +155,62 @@ class WPBakeryShortCode_VC_Column extends WPBakeryShortCode {
 			return $output . $controls_end;
 		}
 		if ( $allAccess ) {
-			return $output . $controls_add . $controls_edit . $controls_paste . $controls_delete . $controls_end;
+			return $output . $controls_move . $controls_add . $controls_edit . $controls_paste . $controls_delete . $controls_menu . $controls_end;
 		} elseif ( $editAccess ) {
-			return $output . $controls_add . $controls_edit . $controls_paste . $controls_end;
+			return $output . $controls_add . $controls_edit . $controls_paste . $controls_menu . $controls_end;
 		}
 
 		return $output . $controls_add . $controls_end;
+	}
+
+	/**
+	 * Get responsive column controls menu.
+	 *
+	 * @param string $extended_css
+	 * @param bool $edit_access
+	 * @param bool $all_access
+	 * @return string
+	 */
+	protected function getColumnControlsMenu( $extended_css, $edit_access, $all_access ) {
+		if ( false !== strpos( $extended_css, 'bottom-controls' ) ) {
+			return '';
+		}
+
+		$settings = $this->get_column_control_settings( $extended_css );
+		$actions = [
+			'add' => [
+				'label' => esc_html__( 'Add element', 'js_composer' ),
+				'allowed' => ! empty( $settings['add'] ),
+			],
+			'edit' => [
+				'label' => esc_html__( 'Edit column', 'js_composer' ),
+				'allowed' => $edit_access || $all_access,
+			],
+			'paste' => [
+				'label' => esc_html__( 'Paste', 'js_composer' ),
+				'allowed' => $edit_access || $all_access,
+			],
+			'delete' => [
+				'label' => esc_html__( 'Delete column', 'js_composer' ),
+				'allowed' => $all_access,
+			],
+		];
+		$menu_actions = [];
+
+		foreach ( $actions as $action => $action_settings ) {
+			if ( empty( $settings[ $action ] ) || empty( $action_settings['allowed'] ) ) {
+				continue;
+			}
+
+			$menu_actions[ $action ] = [
+				'icon' => $settings[ $action ]['icon'],
+				'label' => $action_settings['label'],
+			];
+		}
+
+		return vc_get_template( 'editors/partials/backend_column_controls_menu.tpl.php', [
+			'actions' => $menu_actions,
+		] );
 	}
 
 	/**
@@ -181,9 +247,9 @@ class WPBakeryShortCode_VC_Column extends WPBakeryShortCode {
 			'btn-warning',
 		];
 		$value = str_ireplace( $old_names, $new_names, $value );
-		$param_name = isset( $param['param_name'] ) ? $param['param_name'] : '';
-		$type = isset( $param['type'] ) ? $param['type'] : '';
-		$class = isset( $param['class'] ) ? $param['class'] : '';
+		$param_name = $param['param_name'] ?? '';
+		$type = $param['type'] ?? '';
+		$class = $param['class'] ?? '';
 
 		if ( isset( $param['holder'] ) && 'hidden' !== $param['holder'] ) {
 			$output .= '<' . $param['holder'] . ' class="wpb_vc_param_value ' . $param_name . ' ' . $type . ' ' . $class . '" name="' . $param_name . '">' . $value . '</' . $param['holder'] . '>';
@@ -196,15 +262,15 @@ class WPBakeryShortCode_VC_Column extends WPBakeryShortCode {
 	 * Get admin output.
 	 *
 	 * @param array $atts
-	 * @param null $content
+	 * @param null|string $content
 	 *
 	 * @return string
 	 */
 	public function contentAdmin( $atts, $content = null ) { // phpcs:ignore:Generic.Metrics.CyclomaticComplexity.TooHigh, CognitiveComplexity.Complexity.MaximumComplexity.TooHigh
-		$width = '';
 		$atts = vc_map_get_attributes( $this->getShortcode(), $atts );
-		// @codingStandardsIgnoreLine
 		extract( $atts );
+
+		$width = $atts['width'] ?? '';
 		$this->atts = $atts;
 
 		$output = '';
@@ -257,13 +323,13 @@ class WPBakeryShortCode_VC_Column extends WPBakeryShortCode {
 			$output .= '<div ' . $this->mainHtmlBlockParams( $width, $i ) . '>';
 			$output .= str_replace( '%column_size%', wpb_translateColumnWidthToFractional( $width[ $i ] ), $column_controls );
 			$output .= '<div class="wpb_element_wrapper">';
-			$output .= '<div ' . $this->containerHtmlBlockParams( $width, $i ) . '>';
+			$output .= '<div ' . $this->containerHtmlBlockParams( '', '' ) . '>';
 			$output .= do_shortcode( shortcode_unautop( $content ) );
 			$output .= '</div>';
 			if ( isset( $this->settings['params'] ) ) {
 				$inner = '';
 				foreach ( $this->settings['params'] as $param ) {
-					$param_value = isset( ${$param['param_name']} ) ? ${$param['param_name']} : '';
+					$param_value = ${$param['param_name']} ?? '';
 					if ( is_array( $param_value ) ) {
 						// Get first element from the array.
 						reset( $param_value );
@@ -294,7 +360,7 @@ class WPBakeryShortCode_VC_Column extends WPBakeryShortCode {
 	/**
 	 * Get main html block params.
 	 *
-	 * @param string $width
+	 * @param array $width
 	 * @param int $i
 	 *
 	 * @return string
@@ -309,12 +375,21 @@ class WPBakeryShortCode_VC_Column extends WPBakeryShortCode {
 	/**
 	 * Get container html block classes.
 	 *
-	 * @param string $width
-	 * @param int $i
+	 * @since 9.1 The `$width` and `$i` parameters are deprecated and unused.
+	 *
+	 * @param string $deprecated Not used.
+	 * @param string $deprecated_2 Not used.
 	 *
 	 * @return string
 	 */
-	public function containerHtmlBlockParams( $width, $i ) {
+	public function containerHtmlBlockParams( $deprecated, $deprecated_2 ) {
+		if ( '' !== $deprecated ) {
+			_deprecated_argument( __METHOD__, '9.1', '$width' );
+		}
+		if ( '' !== $deprecated_2 ) {
+			_deprecated_argument( __METHOD__, '9.1', '$i' );
+		}
+
 		return 'class="wpb_column_container vc_container_for_children"';
 	}
 
