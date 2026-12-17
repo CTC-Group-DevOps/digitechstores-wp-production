@@ -1,4 +1,0 @@
-{"type":"request_started","ts":1796460904.88226795196533203125,"logUid":"6b13d168d7657","requestUrl":"background:wpml-ate-handshake","requestParams":{"background":"wpml-ate-handshake"},"requestDateTime":"2026-12-05T08:55:04Z","blogId":0,"timestamp_utc":"2026-12-05T08:55:04.882Z","elapsed_ms":0,"php_pid":1606575}
-{"type":"group_started","ts":1796460904.88753509521484375,"groupId":2,"label":"ATE level handshake run","data":{"trigger":"cron"},"timestamp_utc":"2026-12-05T08:55:04.887Z","elapsed_ms":5,"php_pid":1606575}
-{"type":"group_finished","ts":1796460904.91590404510498046875,"groupId":2,"timestamp_utc":"2026-12-05T08:55:04.915Z","elapsed_ms":34,"php_pid":1606575}
-{"type":"request_finished","ts":1796460904.916078090667724609375,"hasErrorLogs":false,"requestParams":{"background":"wpml-ate-handshake"},"stringIdsByBatchId":[],"ids":[],"timestamp_utc":"2026-12-05T08:55:04.916Z","elapsed_ms":34,"php_pid":1606575}
